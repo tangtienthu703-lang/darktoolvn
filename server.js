@@ -7,7 +7,7 @@ const path = require('path');
 const crypto = require('crypto');
 
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+const HOST = '0.0.0.0';
 
 const DIR = __dirname;
 const DATA_FILE = process.env.DATA_FILE || path.join(DIR, 'data.json');
