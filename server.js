@@ -268,6 +268,7 @@ async function handleApi(req, res, url) {
       part: 'snippet',
       type: 'video',
       videoEmbeddable: 'true',
+      videoSyndicated: 'true', // chỉ lấy video phát được ngoài youtube.com, giảm lỗi MV bị chặn
       maxResults: '12',
       q,
       key: YT_KEY,
