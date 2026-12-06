@@ -330,7 +330,6 @@ html[data-theme="light"] .pill{color:#5b21b6}
 .bgm-list .rel-link{cursor:pointer;width:100%;background:none;border:0;text-align:left;color:inherit}
 .bgm-list .on-track{border:1px solid var(--border-hi)}
 .bgm-add{display:inline-flex;margin-top:12px;cursor:pointer}
-#bgmBtn.on{color:var(--cyan);border-color:var(--border-hi)}
 .mt-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:14px;margin-top:16px}
 .mt-panel{padding:12px}
 .mt-head{display:flex;align-items:center;gap:10px;margin-bottom:10px}
@@ -497,6 +496,53 @@ html[data-theme="light"] .header-music-title{color:#6d28d9}
 .header-music-drop-channel{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hm-ext{color:var(--muted);text-decoration:none;font-size:14px;padding:4px 6px;border-radius:8px;flex-shrink:0}
 .hm-ext:hover{color:var(--text);background:var(--surface-hi)}
+
+/* ===== Chủ đề Hồng neon nháy: nút và logo phát sáng nhịp chậm, tiêu đề ánh hồng chạy, nền hồng trôi ===== */
+@keyframes pinkPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,46,138,0),0 0 14px -2px rgba(255,46,138,.45)}50%{box-shadow:0 0 0 5px rgba(255,46,138,.14),0 0 34px 2px rgba(255,46,138,.9)}}
+@keyframes pinkShimmer{from{background-position:0% 50%}to{background-position:100% 50%}}
+@keyframes pinkDrift{from{transform:translate3d(0,0,0) scale(1.08)}to{transform:translate3d(-2%,1.5%,0) scale(1.12)}}
+@keyframes pinkFlash{0%{opacity:0}18%{opacity:1}100%{opacity:0}}
+.pink-flash{position:fixed;inset:0;z-index:9998;pointer-events:none;background:radial-gradient(circle at 50% 45%,rgba(255,46,138,.55),rgba(255,46,138,.12) 55%,transparent 75%);animation:pinkFlash 1s ease-out forwards}
+html[data-accent="pinkneon"] body::before{background:radial-gradient(900px 520px at 12% -8%,rgba(255,46,138,.28),transparent 62%),radial-gradient(760px 480px at 100% 105%,rgba(255,110,199,.2),transparent 60%),var(--bg);animation:pinkDrift 9s ease-in-out infinite alternate}
+html[data-accent="pinkneon"] .btn,
+html[data-accent="pinkneon"] .chip.on{animation:pinkPulse 2.4s ease-in-out infinite}
+html[data-accent="pinkneon"] .logo{background:linear-gradient(135deg,#ff2e8a,#ff6ec7,#ffd1ec,#ff2e8a);background-size:250% 250%;animation:pinkPulse 2.4s ease-in-out infinite,pinkShimmer 4s linear infinite}
+html[data-accent="pinkneon"] .grad{background:linear-gradient(90deg,#ff2e8a,#ffd1ec,#ff6ec7,#ff2e8a);background-size:250% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:pinkShimmer 3.5s linear infinite}
+html[data-accent="pinkneon"] .card{border-color:rgba(255,46,138,.32);box-shadow:var(--shadow),0 0 28px -16px rgba(255,46,138,.85)}
+html[data-accent="pinkneon"] .nav-item.active{background:linear-gradient(90deg,rgba(255,46,138,.3),rgba(255,110,199,.12));box-shadow:inset 0 0 0 1px rgba(255,46,138,.55),0 0 22px -6px rgba(255,46,138,.85)}
+/* Hạt lấp lánh bay lên, chỉ có ở chủ đề Hồng neon nháy */
+#pinkSparks{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+#pinkSparks i{position:absolute;bottom:-24px;border-radius:50%;background:#ffd1ec;box-shadow:0 0 8px 2px rgba(255,46,138,.85);opacity:0;animation:pinkRise linear infinite}
+@keyframes pinkRise{0%{transform:translateY(0) scale(.4);opacity:0}12%{opacity:1}55%{opacity:.6}100%{transform:translateY(-110vh) scale(1.1);opacity:0}}
+/* Gợn nước khi bấm chọn chủ đề */
+.pink-ripple{position:fixed;z-index:9998;pointer-events:none;border-radius:50%;transform:translate(-50%,-50%);width:0;height:0;opacity:0;border:2px solid rgba(255,46,138,.9);box-shadow:0 0 26px rgba(255,46,138,.6),inset 0 0 22px rgba(255,46,138,.35);animation:pinkRipple 1.7s cubic-bezier(.2,.7,.3,1) forwards}
+@keyframes pinkRipple{0%{width:0;height:0;opacity:.95;border-radius:50%}35%{border-radius:44% 56% 52% 48% / 52% 44% 56% 48%}70%{border-radius:56% 44% 48% 52% / 46% 56% 44% 54%}100%{width:230vmax;height:230vmax;opacity:0;border-radius:50%}}
+/* Sóng nước trôi nền, chỉ có ở chủ đề Hồng neon nháy */
+#pinkSparks .pw{position:fixed;left:0;right:0;bottom:0;overflow:hidden;pointer-events:none;z-index:-1}
+#pinkSparks .pw-track{display:flex;width:200%;height:100%;animation:pwMove linear infinite}
+#pinkSparks .pw svg{width:50%;height:100%;flex:none;display:block;fill:#ff2e8a}
+@keyframes pwMove{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+/* Nhuộm hồng toàn giao diện: nền, mặt thẻ, viền, chữ (chế độ tối) */
+html[data-accent="pinkneon"]:not([data-theme="light"]){--bg:#14040d;--bg2:#1d0616;--surface:rgba(255,46,138,.08);--surface-solid:#1d0816;--surface-hi:rgba(255,46,138,.15);--border:rgba(255,46,138,.24);--border-hi:rgba(255,46,138,.6);--text:#fff0f7;--muted:#e0a3c4;--faint:#8f5b78;--shadow:0 1px 0 rgba(255,200,230,.05) inset,0 24px 50px -26px rgba(255,46,138,.35)}
+html[data-accent="pinkneon"]:not([data-theme="light"]) .sidebar{background:linear-gradient(180deg,rgba(64,6,38,.92),rgba(22,3,15,.95))}
+html[data-accent="pinkneon"]:not([data-theme="light"]) .topbar{background:rgba(30,4,20,.6)}
+html[data-accent="pinkneon"]:not([data-theme="light"]) .card{background:linear-gradient(160deg,rgba(255,46,138,.12),rgba(40,6,26,.6))}
+/* Chế độ sáng: nền hồng phấn */
+html[data-accent="pinkneon"][data-theme="light"]{--bg:#fff4f9;--bg2:#ffe6f1;--surface:rgba(255,255,255,.78);--surface-solid:#fff;--surface-hi:rgba(255,255,255,.92);--border:rgba(255,46,138,.22);--border-hi:rgba(255,46,138,.55);--text:#3a0a24;--muted:#8a4c6c;--faint:#c9a0b6}
+/* Chat chung */
+.chat-card{padding:0;overflow:hidden}
+.chat-list{height:58vh;min-height:320px;overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:10px}
+.chat-msg{max-width:72%;padding:10px 13px;border-radius:14px;background:var(--surface-hi);border:1px solid var(--border);align-self:flex-start}
+.chat-msg.mine{align-self:flex-end;background:linear-gradient(135deg,rgba(var(--vr),.28),rgba(var(--vr),.1));border-color:rgba(var(--vr),.35)}
+.chat-meta{display:flex;gap:8px;align-items:baseline;margin-bottom:3px;font-size:12px}
+.chat-meta small{color:var(--muted)}
+.chat-del{margin-left:auto;background:none;border:0;color:var(--muted);cursor:pointer;font-size:12px;padding:0 4px}
+.chat-del:hover{color:var(--err)}
+.chat-text{white-space:pre-wrap;word-break:break-word;font-size:14px;line-height:1.45}
+.chat-empty{margin:auto;color:var(--muted);text-align:center;padding:24px}
+.chat-form{display:flex;gap:10px;padding:14px;border-top:1px solid var(--border)}
+.chat-form .inp{flex:1;width:auto}
+.chat-card .msg{padding:0 14px 12px}
 </style>
 </head>
 <body>
@@ -577,6 +623,9 @@ html[data-theme="light"] .header-music-title{color:#6d28d9}
         <div class="avatar" id="sbAvatar"></div>
         <div class="t"><b id="sbUser"></b><small>Thành viên DarkTool</small></div>
       </div>
+      <a class="nav-item" href="#/chat"><span class="fi" data-ic="pen" data-s="18"></span><span class="t">Chat chung</span></a>
+      <a class="nav-item" href="#/novamail"><span class="fi" data-ic="send" data-s="18"></span><span class="t">NovaMails</span></a>
+      <a class="nav-item" href="#/donate"><span class="fi" data-ic="heart" data-s="18"></span><span class="t">Ủng hộ</span></a>
       <a class="nav-item" href="#/contact"><span class="fi" data-ic="send" data-s="18"></span><span class="t">Liên hệ &amp; MXH</span></a>
       <a class="nav-item" href="#/profile"><span class="fi" data-ic="user" data-s="18"></span><span class="t">Hồ sơ</span></a>
       <a class="nav-item" href="#/settings"><span class="fi" data-ic="settings" data-s="18"></span><span class="t">Cài đặt</span></a>
@@ -606,7 +655,6 @@ html[data-theme="light"] .header-music-title{color:#6d28d9}
           <div class="header-music-dropdown" id="headerMusicDropdown" role="listbox" aria-live="polite"></div>
         </div>
         <button class="icon-btn" id="dlAppBtn" type="button" title="Tải toàn bộ DarkTool (.html)" aria-label="Tải toàn bộ web"></button>
-        <button class="icon-btn" id="bgmBtn" type="button" title="Nhạc nền" aria-label="Nhạc nền" style="font-size:18px">♫</button>
         <button class="icon-btn hidden" id="pwaBtn" type="button" title="Cài DarkTool như ứng dụng" aria-label="Cài ứng dụng"></button>
         <button class="icon-btn" id="bgBtn" type="button" title="Bật/tắt hình nền động" aria-label="Hình nền động"></button>
         <button class="icon-btn" id="themeBtn" type="button" aria-label="Đổi giao diện"></button>
@@ -1891,7 +1939,7 @@ function buildNav(){
   let h='';
   if(!q){
     const L=(hash,icon,label,extra='')=>`<a class="nav-item" href="${hash}">${ic(icon,18)}<span class="t">${label}</span>${extra}</a>`;
-    h+='<div class="grp">Trang chủ</div>'+L('#/dashboard','home','Tổng quan')+L('#/favorites','star','Yêu thích',`<span class="badge">${favs().length}</span>`)+L('#/history','clock','Lịch sử')+L('#/novamail','send','NovaMails')+L('#/languages','globe','Ngôn ngữ thế giới')+L('#/community','user','Cộng đồng & Góp ý')+L('#/multi','layers','Chế độ Đa nhiệm')+L('#/insights','star','Dashboard thông minh')+L('#/image','img','Image Studio')+L('#/pdf','ext','PDF Studio')+L('#/builder','sparkle','Tạo tool của bạn')+L('#/video','ext','Video Studio')+L('#/donate','heart','Ủng hộ')+L('#/apps','layers','Ứng dụng máy tính')+(MEP&&MEP.admin?L('#/admin','user','Quản trị'):'');
+    h+='<div class="grp">Trang chủ</div>'+L('#/dashboard','home','Tổng quan')+L('#/favorites','star','Yêu thích',`<span class="badge">${favs().length}</span>`)+L('#/history','clock','Lịch sử')+L('#/languages','globe','Ngôn ngữ thế giới')+L('#/community','user','Cộng đồng & Góp ý')+L('#/multi','layers','Chế độ Đa nhiệm')+L('#/insights','star','Dashboard thông minh')+L('#/image','img','Image Studio')+L('#/pdf','ext','PDF Studio')+L('#/builder','sparkle','Tạo tool của bạn')+L('#/video','ext','Video Studio')+L('#/apps','layers','Ứng dụng máy tính')+(MEP&&MEP.admin?L('#/admin','user','Quản trị'):'');
   }
   let g='';
   TOOLS.forEach(t=>{
@@ -2266,7 +2314,7 @@ function initFeatures(){
   document.addEventListener('click',e=>{const c=e.target.closest('[data-codecopy]');if(c){copyText(APP_CODE[c.dataset.codecopy].code);return}const d=e.target.closest('[data-codedl]');if(d){const k=APP_CODE[d.dataset.codedl];download(k.file,new Blob([k.code],{type:'text/plain;charset=utf-8'}))}});
   document.addEventListener('click',e=>{const b=e.target.closest('[data-apptab]');if(!b)return;activeApp=b.dataset.apptab;document.querySelectorAll('[data-apptab]').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('[data-appp]').forEach(x=>x.classList.toggle('hidden',x.dataset.appp!==activeApp));if(activeApp==='sys')renderSys()});
   document.addEventListener('keydown',e=>{if(location.hash!=='#/apps'||activeApp!=='calc'||!$('calcPad'))return;const map={'*':'×','/':'÷','Enter':'=','=':'=','Backspace':'⌫','Escape':'C'};const k=map[e.key]||(/^[0-9.+\-()%]$/.test(e.key)?e.key:null);if(!k)return;e.preventDefault();calcPress(k)});
-  document.addEventListener('click',e=>{const b=e.target.closest('[data-acc]');if(!b)return;applyAccent(b.dataset.acc);document.querySelectorAll('[data-acc]').forEach(x=>x.classList.toggle('on',x===b))});
+  document.addEventListener('click',e=>{const b=e.target.closest('[data-acc]');if(!b)return;applyAccent(b.dataset.acc);if(b.dataset.acc==='pinkneon'){const r=b.getBoundingClientRect();pinkBurst(r.left+r.width/2,r.top+r.height/2)}document.querySelectorAll('[data-acc]').forEach(x=>x.classList.toggle('on',x===b))});
   applyAccent(store.get(ACC_KEY,'black'));
   $('sig').innerHTML=sigHTML();
   initBgm();
@@ -2496,13 +2544,41 @@ function initBuilder(){
 
 /* ===== Chủ đề màu giao diện ===== */
 const ACC_KEY='darktool_accent_v3';
-const ACCENTS={black:['Đen (mặc định)','#f5f5f5','#a3a3a3','#e5e5e5'],clay:['Đất nung','#c2643a','#a34d2a','#e8a57c'],violet:['Tím neon','#8b5cf6','#3b82f6','#22d3ee'],ocean:['Đại dương','#0ea5e9','#0284c7','#67e8f9'],emerald:['Lục bảo','#10b981','#059669','#6ee7b7'],sunset:['Hoàng hôn','#f97316','#ec4899','#fbbf24'],rose:['Hồng','#f43f5e','#ec4899','#fb7185'],mono:['Trung tính','#94a3b8','#64748b','#e2e8f0']};
+const ACCENTS={black:['Đen (mặc định)','#f5f5f5','#a3a3a3','#e5e5e5'],clay:['Đất nung','#c2643a','#a34d2a','#e8a57c'],violet:['Tím neon','#8b5cf6','#3b82f6','#22d3ee'],ocean:['Đại dương','#0ea5e9','#0284c7','#67e8f9'],emerald:['Lục bảo','#10b981','#059669','#6ee7b7'],sunset:['Hoàng hôn','#f97316','#ec4899','#fbbf24'],rose:['Hồng','#f43f5e','#ec4899','#fb7185'],mono:['Trung tính','#94a3b8','#64748b','#e2e8f0'],pinkneon:['Hồng neon nháy','#ff2e8a','#ff6ec7','#ffc2e6']};
+function togglePinkSparks(on){
+  let box=document.getElementById('pinkSparks');
+  if(!on){if(box)box.remove();return}
+  if(box)return;
+  box=document.createElement('div');box.id='pinkSparks';box.setAttribute('aria-hidden','true');
+  // Ba lớp sóng nước trôi ngang, mỗi lớp một tốc độ và độ cao
+  const svg='<svg viewBox="0 0 1440 160" preserveAspectRatio="none"><path d="M0,88 C180,40 360,130 540,88 C720,46 900,130 1080,88 C1260,46 1350,110 1440,88 L1440,160 L0,160 Z"/></svg>';
+  const waves=[[120,14,.5,'normal'],[84,20,.32,'reverse'],[52,28,.2,'normal']];
+  let h='';
+  waves.forEach(([hh,sp,op,dir])=>{
+    h+=`<div class="pw" style="height:${hh}px;opacity:${op}"><div class="pw-track" style="animation-duration:${sp}s;animation-direction:${dir}">${svg}${svg}</div></div>`;
+  });
+  for(let i=0;i<26;i++){
+    const x=(Math.random()*100).toFixed(1),d=(Math.random()*12).toFixed(2),t=(7+Math.random()*7).toFixed(2),z=(3+Math.random()*6).toFixed(1);
+    h+=`<i style="left:${x}%;width:${z}px;height:${z}px;animation-duration:${t}s;animation-delay:-${d}s"></i>`;
+  }
+  box.innerHTML=h;document.body.appendChild(box);
+}
+// Bấm chọn: lóe hồng, rồi ba vòng gợn nước lan ra từ nút vừa bấm
+function pinkBurst(x,y){
+  [0,.22,.44].forEach(delay=>{
+    const r=document.createElement('div');r.className='pink-ripple';
+    r.style.left=x+'px';r.style.top=y+'px';r.style.animationDelay=delay+'s';
+    document.body.appendChild(r);
+    setTimeout(()=>r.remove(),1900+delay*1000);
+  });
+  const f=document.createElement('div');f.className='pink-flash';document.body.appendChild(f);setTimeout(()=>f.remove(),1100);
+}
 function applyAccent(k){
   if(!ACCENTS[k])k='black';
   const [,v,b,c]=ACCENTS[k],st=document.documentElement.style;
   const rgb=v.slice(1).match(/../g).map(h=>parseInt(h,16)).join(',');
   st.setProperty('--violet',v);st.setProperty('--blue',b);st.setProperty('--cyan',c);st.setProperty('--vr',rgb);
-  document.documentElement.dataset.accent=k;store.set(ACC_KEY,k);
+  document.documentElement.dataset.accent=k;store.set(ACC_KEY,k);togglePinkSparks(k==='pinkneon');
 }
 function themeHTML(){
   const cur=store.get(ACC_KEY,'black');
@@ -2535,7 +2611,6 @@ function bgmToggle(){const a=bgmEl();if(a.paused)bgmPlay();else a.pause()}
 function bgmUI(){
   const a=bgmEl(),playing=!a.paused&&!a.ended;
   $('bgmPlay').textContent=playing?'❚❚ Tạm dừng':'▶ Phát';
-  $('bgmBtn').classList.toggle('on',playing);
   const f=s=>isFinite(s)?Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0'):'0:00';
   $('bgmTime').textContent=f(a.currentTime)+' / '+f(a.duration);
   $('bgmSeek').value=a.duration?a.currentTime/a.duration*100:0;
@@ -2549,7 +2624,6 @@ function initBgm(){
   bgmList();
   ['play','pause','timeupdate','ended'].forEach(ev=>a.addEventListener(ev,()=>{bgmUI();if(ev==='ended'){if(bgmState.loop&&bgmTracks.length>1)bgmLoad(bgmState.idx+1,true)}}));
   a.addEventListener('error',()=>{if(a.getAttribute('src'))$('bgmName').textContent='Không tìm thấy hoặc không phát được: '+bgmTracks[bgmState.idx].name});
-  $('bgmBtn').onclick=()=>$('bgmPanel').classList.toggle('hidden');
   $('bgmClose').onclick=()=>$('bgmPanel').classList.add('hidden');
   $('bgmPlay').onclick=bgmToggle;
   $('bgmPrev').onclick=()=>bgmLoad(bgmState.idx-1,true);
@@ -2925,6 +2999,57 @@ function codeHTML(){
     card('cpp','C++: thông tin RAM và ổ đĩa (sysinfo.cpp)','Dùng API của Windows. Biên dịch bằng Visual Studio, hoặc g++ với MinGW.');
 }
 
+/* ===== Chat chung: mọi thành viên đã đăng nhập cùng trò chuyện, quản trị viên có thể xóa tin ===== */
+let chatTimer=null,chatKey='',chatForceBottom=false;
+function chatHTML(){
+  return `<div class="page-head"><h1>Chat chung</h1><p>Trò chuyện với mọi thành viên DarkTool. Tối đa 300 ký tự mỗi tin, mỗi người gửi tối đa 5 tin trong 10 giây.</p></div>
+  <section class="card chat-card">
+    <div class="chat-list" id="chatList"><div class="chat-empty">Đang tải tin nhắn...</div></div>
+    <form class="chat-form" id="chatForm" autocomplete="off"><input class="inp" id="chatInput" maxlength="300" placeholder="Nhập tin nhắn..."><button class="btn" type="submit">Gửi</button></form>
+    <div class="msg" id="chatMsg"></div>
+  </section>`;
+}
+function chatTime(t){return new Date(t).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'})}
+function renderChat(list){
+  const box=$('chatList');if(!box)return;
+  const canDel=!!(MEP&&MEP.admin);
+  const key=list.map(x=>x.id).join(',')+(canDel?'|a':'');
+  if(key===chatKey&&!chatForceBottom)return;
+  const atBottom=box.scrollHeight-box.scrollTop-box.clientHeight<80;
+  chatKey=key;
+  box.innerHTML=list.length?list.map(x=>`<div class="chat-msg${x.author===me?' mine':''}"><div class="chat-meta"><b>${esc(x.author)}</b><small>${chatTime(x.t)}</small>${canDel?`<button class="chat-del" data-cdel="${esc(x.id)}" type="button" title="Xóa tin nhắn" aria-label="Xóa tin nhắn">✕</button>`:''}</div><div class="chat-text">${esc(x.text)}</div></div>`).join(''):'<div class="chat-empty">Chưa có tin nhắn nào. Hãy là người đầu tiên lên tiếng!</div>';
+  if(atBottom||chatForceBottom)box.scrollTop=box.scrollHeight;
+  chatForceBottom=false;
+}
+async function pollChat(){
+  const r=await api('GET','/api/chat');
+  if(r.ok)renderChat(r.data.messages||[]);
+}
+function initChat(){
+  const box=$('chatList');if(!box)return;
+  if(!SRV.on){box.innerHTML='';return msg('chatMsg','Chat cần chạy qua máy chủ DARKTOOL (node server.js).',false)}
+  chatKey='';chatForceBottom=true;
+  pollChat();
+  clearInterval(chatTimer);
+  chatTimer=setInterval(()=>{if(!$('chatList')){clearInterval(chatTimer);return}pollChat()},4000);
+  box.onclick=async e=>{
+    const b=e.target.closest('[data-cdel]');if(!b)return;
+    if(!confirm('Xóa tin nhắn này?'))return;
+    const r=await api('DELETE','/api/admin/chat/'+encodeURIComponent(b.dataset.cdel));
+    if(!r.ok)return msg('chatMsg',r.data.error||'Không xóa được tin nhắn.',false);
+    chatKey='';pollChat();
+  };
+  $('chatForm').onsubmit=async e=>{
+    e.preventDefault();
+    const inp=$('chatInput'),text=inp.value.trim();
+    if(!text)return;
+    const r=await api('POST','/api/chat',{text});
+    if(!r.ok)return msg('chatMsg',r.data.error||'Không gửi được tin nhắn.',false);
+    inp.value='';msg('chatMsg','',true);
+    chatForceBottom=true;pollChat();
+  };
+}
+
 /* ===== Quyền riêng tư, tài khoản (đổi mật khẩu, xóa tài khoản), quản trị ===== */
 function privacyHTML(){
   const items=[
@@ -2995,7 +3120,7 @@ function parseHash(){
   if(h==='/music')return{page:'dashboard'};
   if(['/insights','/image','/pdf','/builder','/video','/donate','/apps','/privacy','/admin'].includes(h))return{page:h.slice(1)};
   const p=h.replace(/^\//,'');
-  if(['favorites','history','contact','profile','settings','novamail','languages','community'].includes(p))return{page:p};
+  if(['favorites','history','contact','profile','settings','novamail','languages','community','chat'].includes(p))return{page:p};
   return{page:'404'};
 }
 function route(){
@@ -3005,7 +3130,7 @@ function route(){
   updateActive();crumbs(r);closeMenu();
   render(r);window.scrollTo(0,0);
 }
-const PAGE_NAMES={dashboard:'Tổng quan',favorites:'Yêu thích',history:'Lịch sử',contact:'Liên hệ & Mạng xã hội',profile:'Hồ sơ',settings:'Cài đặt',novamail:'NovaMails · Dịch vụ Mail',languages:'Ngôn ngữ thế giới',community:'Cộng đồng & Góp ý',multi:'Chế độ Đa nhiệm',insights:'Dashboard thông minh',builder:'Tạo tool của bạn',video:'Video Studio',donate:'Ủng hộ DARKTOOL',apps:'Ứng dụng máy tính',privacy:'Quyền riêng tư',admin:'Quản trị',image:'Image Studio',pdf:'PDF Studio','404':'Không tìm thấy'};
+const PAGE_NAMES={dashboard:'Tổng quan',favorites:'Yêu thích',history:'Lịch sử',contact:'Liên hệ & Mạng xã hội',profile:'Hồ sơ',settings:'Cài đặt',novamail:'NovaMails · Dịch vụ Mail',languages:'Ngôn ngữ thế giới',community:'Cộng đồng & Góp ý',multi:'Chế độ Đa nhiệm',insights:'Dashboard thông minh',builder:'Tạo tool của bạn',video:'Video Studio',donate:'Ủng hộ DARKTOOL',apps:'Ứng dụng máy tính',chat:'Chat chung',privacy:'Quyền riêng tư',admin:'Quản trị',image:'Image Studio',pdf:'PDF Studio','404':'Không tìm thấy'};
 function crumbs(r){
   const t=r.page==='tool'&&TOOLS.find(x=>x.id===r.id);
   $('crumbs').innerHTML=t?`<span>${PAGE_NAMES.dashboard}</span> / <b>${esc(t.name)}</b>`:`<b>${PAGE_NAMES[r.page]}</b>`;
@@ -3028,6 +3153,7 @@ function render(r){
   else if(r.page==='video'){v.innerHTML=videoHTML();initVideo()}
   else if(r.page==='donate'){v.innerHTML=donateHTML();initDonate()}
   else if(r.page==='apps'){v.innerHTML=appsHTML();initApps()}
+  else if(r.page==='chat'){v.innerHTML=chatHTML();initChat()}
   else if(r.page==='privacy'){v.innerHTML=privacyHTML()}
   else if(r.page==='admin'){v.innerHTML=adminHTML();initAdmin()}
   else if(r.page==='history')v.innerHTML=histHTML();

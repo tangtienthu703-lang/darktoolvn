@@ -30,11 +30,17 @@ if (fs.existsSync(DATA_FILE)) {
   }
 }
 if (!db.secret) db.secret = crypto.randomBytes(32).toString('hex');
+if (!Array.isArray(db.chat)) db.chat = [];
 
 function saveNow() {
-  const tmp = DATA_FILE + '.tmp';
-  fs.writeFileSync(tmp, JSON.stringify(db));
-  fs.renameSync(tmp, DATA_FILE);
+  try {
+    fs.mkdirSync(path.dirname(DATA_FILE), { recursive: true });
+    const tmp = DATA_FILE + '.tmp';
+    fs.writeFileSync(tmp, JSON.stringify(db));
+    fs.renameSync(tmp, DATA_FILE);
+  } catch (e) {
+    console.error('Lưu dữ liệu lỗi:', e.message);
+  }
 }
 let saveTimer = null;
 function save() {
@@ -110,9 +116,22 @@ function readBody(req) {
 }
 
 // Giới hạn đăng nhập và đăng ký: tối đa 15 lần mỗi phút cho mỗi địa chỉ
+// Trên Render mọi yêu cầu đi qua proxy: lấy IP thật từ X-Forwarded-For (phần tử cuối do proxy thêm vào)
+function clientIp(req) {
+  const xff = String(req.headers['x-forwarded-for'] || '').split(',').map(x => x.trim()).filter(Boolean);
+  return xff.length ? xff[xff.length - 1] : req.socket.remoteAddress;
+}
 const hits = new Map();
+// Dọn bộ nhớ: bỏ các IP không còn lượt gần đây
+setInterval(() => {
+  const now = Date.now();
+  for (const [ip, list] of hits) {
+    const live = list.filter(t => now - t < 60000);
+    if (live.length) hits.set(ip, live); else hits.delete(ip);
+  }
+}, 5 * 60000).unref();
 function limited(req, res) {
-  const ip = req.socket.remoteAddress, now = Date.now();
+  const ip = clientIp(req), now = Date.now();
   const list = (hits.get(ip) || []).filter(t => now - t < 60000);
   list.push(now);
   hits.set(ip, list);
@@ -325,6 +344,7 @@ async function handleApi(req, res, url) {
     if (!checkPassword(String(b.password ?? ''), db.users[me])) return fail(res, 401, 'Mật khẩu không đúng.');
     delete db.users[me];
     db.posts = db.posts.filter(x => x.author !== me);
+    db.chat = db.chat.filter(x => x.author !== me);
     db.posts.forEach(x => { x.votes = x.votes.filter(u => u !== me); });
     save();
     return send(res, 200, { ok: true });
@@ -362,6 +382,38 @@ async function handleApi(req, res, url) {
     return send(res, 200, { ok: true });
   }
 
+  // ---------- Chat chung ----------
+  if (m === 'GET' && p === '/api/chat') {
+    const me = authUser(req);
+    if (!me) return fail(res, 401, 'Chưa đăng nhập.');
+    return send(res, 200, { messages: db.chat.slice(-100) });
+  }
+
+  if (m === 'POST' && p === '/api/chat') {
+    const me = authUser(req);
+    if (!me) return fail(res, 401, 'Chưa đăng nhập.');
+    if (chatLimited(me)) return fail(res, 429, 'Bạn nhắn quá nhanh, chờ vài giây rồi gửi tiếp.');
+    const b = await readBody(req);
+    const text = clean(b.text, 300);
+    if (!text) return fail(res, 400, 'Tin nhắn đang trống.');
+    const item = { id: crypto.randomBytes(6).toString('hex'), author: me, text, t: Date.now() };
+    db.chat.push(item);
+    if (db.chat.length > 300) db.chat.splice(0, db.chat.length - 300);
+    save();
+    return send(res, 201, item);
+  }
+
+  const cdel = p.match(/^\/api\/admin\/chat\/([a-f0-9]+)$/);
+  if (m === 'DELETE' && cdel) {
+    const me = authUser(req);
+    if (!me || !isAdmin(me)) return fail(res, 403, 'Chỉ quản trị viên.');
+    const i = db.chat.findIndex(x => x.id === cdel[1]);
+    if (i < 0) return fail(res, 404, 'Không tìm thấy tin nhắn.');
+    db.chat.splice(i, 1);
+    save();
+    return send(res, 200, { ok: true });
+  }
+
   if (m === 'POST' && p === '/api/visit') {
     if (limited(req, res)) return;
     db.stats = db.stats || { visits: 0 };
@@ -383,8 +435,34 @@ const YT_CACHE_MS = 10 * 60 * 1000; // nhớ kết quả 10 phút để tiết k
 const ytCache = new Map();
 
 // ---------- Quản trị, sao lưu, chống spam ----------
-const ADMINS = (process.env.ADMIN_USERS || '').split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
+// ---------- Tài khoản quản trị mặc định ----------
+// Mặc định tên là "admin". Muốn đặt tên và mật khẩu riêng, đặt biến ADMIN_USER và ADMIN_PASS trước khi chạy.
+// - Không đặt ADMIN_PASS: nếu chưa có tài khoản thì tạo với mật khẩu ngẫu nhiên, in ra màn hình một lần.
+// - Có ADMIN_PASS: mật khẩu tài khoản này luôn được đặt theo ADMIN_PASS mỗi lần khởi động.
+const ADMIN_USER = key(process.env.ADMIN_USER || 'admin');
+const ADMIN_PASS = process.env.ADMIN_PASS || '';
+const ADMINS = [...new Set([ADMIN_USER, ...(process.env.ADMIN_USERS || '').split(',').map(x => x.trim().toLowerCase()).filter(Boolean)])];
 const isAdmin = k => ADMINS.includes(k);
+
+function ensureAdminAccount() {
+  if (!USER_RE.test(ADMIN_USER)) {
+    console.error(`ADMIN_USER "${ADMIN_USER}" không hợp lệ (3-24 ký tự: chữ, số, dấu _ . -).`);
+    return;
+  }
+  const u = db.users[ADMIN_USER];
+  if (!u) {
+    const pw = ADMIN_PASS || crypto.randomBytes(9).toString('base64url');
+    db.users[ADMIN_USER] = { ...hashPassword(pw), created: Date.now(), profile: {} };
+    saveNow();
+    console.log(`Đã tạo tài khoản quản trị "${ADMIN_USER}".` +
+      (ADMIN_PASS ? '' : ` Mật khẩu: ${pw}  (chỉ hiện một lần, hãy đổi ngay hoặc đặt ADMIN_PASS).`));
+  } else if (ADMIN_PASS && !checkPassword(ADMIN_PASS, u)) {
+    Object.assign(u, hashPassword(ADMIN_PASS));
+    saveNow();
+    console.log(`Đã cập nhật mật khẩu tài khoản quản trị "${ADMIN_USER}" theo ADMIN_PASS.`);
+  }
+}
+ensureAdminAccount();
 const BACKUP_DIR = path.join(path.dirname(DATA_FILE), 'backups');
 function backupNow() {
   try {
@@ -400,6 +478,16 @@ function backupNow() {
 }
 // Mỗi người chỉ gửi tối đa 5 góp ý trong 10 phút
 const postHits = new Map();
+// Chat chung: mỗi người gửi tối đa 5 tin trong 10 giây
+const chatHits = new Map();
+function chatLimited(user) {
+  const now = Date.now();
+  const list = (chatHits.get(user) || []).filter(t => now - t < 10000);
+  if (list.length >= 5) return true;
+  list.push(now);
+  chatHits.set(user, list);
+  return false;
+}
 function postLimited(user) {
   const now = Date.now();
   const list = (postHits.get(user) || []).filter(t => now - t < 10 * 60000);
