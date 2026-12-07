@@ -30,17 +30,12 @@ if (fs.existsSync(DATA_FILE)) {
   }
 }
 if (!db.secret) db.secret = crypto.randomBytes(32).toString('hex');
-if (!Array.isArray(db.chat)) db.chat = [];
+db.launch = db.launch || { items: [], tx: [] };
 
 function saveNow() {
-  try {
-    fs.mkdirSync(path.dirname(DATA_FILE), { recursive: true });
-    const tmp = DATA_FILE + '.tmp';
-    fs.writeFileSync(tmp, JSON.stringify(db));
-    fs.renameSync(tmp, DATA_FILE);
-  } catch (e) {
-    console.error('Lưu dữ liệu lỗi:', e.message);
-  }
+  const tmp = DATA_FILE + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify(db));
+  fs.renameSync(tmp, DATA_FILE);
 }
 let saveTimer = null;
 function save() {
@@ -98,13 +93,13 @@ function send(res, code, obj) {
 }
 const fail = (res, code, msg) => send(res, code, { error: msg });
 
-function readBody(req) {
+function readBody(req, max = MAX_BODY) {
   return new Promise((ok, err) => {
     let size = 0;
     const chunks = [];
     req.on('data', c => {
       size += c.length;
-      if (size > MAX_BODY) { err(new Error('TOO_LARGE')); req.destroy(); }
+      if (size > max) { err(new Error('TOO_LARGE')); req.destroy(); }
       else chunks.push(c);
     });
     req.on('end', () => {
@@ -116,22 +111,9 @@ function readBody(req) {
 }
 
 // Giới hạn đăng nhập và đăng ký: tối đa 15 lần mỗi phút cho mỗi địa chỉ
-// Trên Render mọi yêu cầu đi qua proxy: lấy IP thật từ X-Forwarded-For (phần tử cuối do proxy thêm vào)
-function clientIp(req) {
-  const xff = String(req.headers['x-forwarded-for'] || '').split(',').map(x => x.trim()).filter(Boolean);
-  return xff.length ? xff[xff.length - 1] : req.socket.remoteAddress;
-}
 const hits = new Map();
-// Dọn bộ nhớ: bỏ các IP không còn lượt gần đây
-setInterval(() => {
-  const now = Date.now();
-  for (const [ip, list] of hits) {
-    const live = list.filter(t => now - t < 60000);
-    if (live.length) hits.set(ip, live); else hits.delete(ip);
-  }
-}, 5 * 60000).unref();
 function limited(req, res) {
-  const ip = clientIp(req), now = Date.now();
+  const ip = req.socket.remoteAddress, now = Date.now();
   const list = (hits.get(ip) || []).filter(t => now - t < 60000);
   list.push(now);
   hits.set(ip, list);
@@ -287,7 +269,6 @@ async function handleApi(req, res, url) {
       part: 'snippet',
       type: 'video',
       videoEmbeddable: 'true',
-      videoSyndicated: 'true', // chỉ lấy video phát được ngoài youtube.com, giảm lỗi MV bị chặn
       maxResults: '12',
       q,
       key: YT_KEY,
@@ -344,8 +325,8 @@ async function handleApi(req, res, url) {
     if (!checkPassword(String(b.password ?? ''), db.users[me])) return fail(res, 401, 'Mật khẩu không đúng.');
     delete db.users[me];
     db.posts = db.posts.filter(x => x.author !== me);
-    db.chat = db.chat.filter(x => x.author !== me);
     db.posts.forEach(x => { x.votes = x.votes.filter(u => u !== me); });
+    purgeLaunch(me);
     save();
     return send(res, 200, { ok: true });
   }
@@ -382,38 +363,6 @@ async function handleApi(req, res, url) {
     return send(res, 200, { ok: true });
   }
 
-  // ---------- Chat chung ----------
-  if (m === 'GET' && p === '/api/chat') {
-    const me = authUser(req);
-    if (!me) return fail(res, 401, 'Chưa đăng nhập.');
-    return send(res, 200, { messages: db.chat.slice(-100) });
-  }
-
-  if (m === 'POST' && p === '/api/chat') {
-    const me = authUser(req);
-    if (!me) return fail(res, 401, 'Chưa đăng nhập.');
-    if (chatLimited(me)) return fail(res, 429, 'Bạn nhắn quá nhanh, chờ vài giây rồi gửi tiếp.');
-    const b = await readBody(req);
-    const text = clean(b.text, 300);
-    if (!text) return fail(res, 400, 'Tin nhắn đang trống.');
-    const item = { id: crypto.randomBytes(6).toString('hex'), author: me, text, t: Date.now() };
-    db.chat.push(item);
-    if (db.chat.length > 300) db.chat.splice(0, db.chat.length - 300);
-    save();
-    return send(res, 201, item);
-  }
-
-  const cdel = p.match(/^\/api\/admin\/chat\/([a-f0-9]+)$/);
-  if (m === 'DELETE' && cdel) {
-    const me = authUser(req);
-    if (!me || !isAdmin(me)) return fail(res, 403, 'Chỉ quản trị viên.');
-    const i = db.chat.findIndex(x => x.id === cdel[1]);
-    if (i < 0) return fail(res, 404, 'Không tìm thấy tin nhắn.');
-    db.chat.splice(i, 1);
-    save();
-    return send(res, 200, { ok: true });
-  }
-
   if (m === 'POST' && p === '/api/visit') {
     if (limited(req, res)) return;
     db.stats = db.stats || { visits: 0 };
@@ -423,9 +372,31 @@ async function handleApi(req, res, url) {
   }
 
   if (m === 'GET' && p === '/api/stats') {
-    return send(res, 200, { visits: (db.stats && db.stats.visits) || 0, users: Object.keys(db.users).length, posts: db.posts.length });
+    return send(res, 200, { visits: (db.stats && db.stats.visits) || 0, users: Object.keys(db.users).length, posts: db.posts.length, tools: db.launch.items.filter(i => i.status === 'approved').length });
   }
 
+  // Thông báo: tool được nhận thanh toán, được duyệt hoặc bị từ chối
+  if (m === 'GET' && p === '/api/notifications') {
+    const me = authUser(req);
+    if (!me) return fail(res, 401, 'Cần đăng nhập.');
+    const seen = db.users[me].seenAt || 0;
+    const events = [];
+    db.launch.items.filter(i => i.owner === me).forEach(i => {
+      if (i.paidAt) events.push({ title: 'Đã nhận thanh toán', text: `Tool "${i.name}" đã nhận phí, đang chờ duyệt.`, time: i.paidAt });
+      if (i.decidedAt && i.status === 'approved') events.push({ title: 'Tool đã được duyệt', text: `"${i.name}" đã hiển thị trong Tool Online.`, time: i.decidedAt });
+      if (i.decidedAt && i.status === 'rejected') events.push({ title: 'Tool chưa được duyệt', text: `"${i.name}"${i.reason ? ': ' + i.reason : '.'}`, time: i.decidedAt });
+    });
+    const items = events.sort((a, b) => b.time - a.time).slice(0, 30).map(n => ({ ...n, read: n.time <= seen }));
+    return send(res, 200, { unread: items.filter(n => !n.read).length, items });
+  }
+  if (m === 'POST' && p === '/api/notifications/read') {
+    const me = authUser(req);
+    if (!me) return fail(res, 401, 'Cần đăng nhập.');
+    db.users[me].seenAt = Date.now();
+    save();
+    return send(res, 200, { ok: true });
+  }
+  if (await handleLaunchApi(req, res, url)) return;
   return fail(res, 404, 'Không có API này.');
 }
 
@@ -435,34 +406,8 @@ const YT_CACHE_MS = 10 * 60 * 1000; // nhớ kết quả 10 phút để tiết k
 const ytCache = new Map();
 
 // ---------- Quản trị, sao lưu, chống spam ----------
-// ---------- Tài khoản quản trị mặc định ----------
-// Mặc định tên là "admin". Muốn đặt tên và mật khẩu riêng, đặt biến ADMIN_USER và ADMIN_PASS trước khi chạy.
-// - Không đặt ADMIN_PASS: nếu chưa có tài khoản thì tạo với mật khẩu ngẫu nhiên, in ra màn hình một lần.
-// - Có ADMIN_PASS: mật khẩu tài khoản này luôn được đặt theo ADMIN_PASS mỗi lần khởi động.
-const ADMIN_USER = key(process.env.ADMIN_USER || 'admin');
-const ADMIN_PASS = process.env.ADMIN_PASS || '';
-const ADMINS = [...new Set([ADMIN_USER, ...(process.env.ADMIN_USERS || '').split(',').map(x => x.trim().toLowerCase()).filter(Boolean)])];
+const ADMINS = (process.env.ADMIN_USERS || '').split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
 const isAdmin = k => ADMINS.includes(k);
-
-function ensureAdminAccount() {
-  if (!USER_RE.test(ADMIN_USER)) {
-    console.error(`ADMIN_USER "${ADMIN_USER}" không hợp lệ (3-24 ký tự: chữ, số, dấu _ . -).`);
-    return;
-  }
-  const u = db.users[ADMIN_USER];
-  if (!u) {
-    const pw = ADMIN_PASS || crypto.randomBytes(9).toString('base64url');
-    db.users[ADMIN_USER] = { ...hashPassword(pw), created: Date.now(), profile: {} };
-    saveNow();
-    console.log(`Đã tạo tài khoản quản trị "${ADMIN_USER}".` +
-      (ADMIN_PASS ? '' : ` Mật khẩu: ${pw}  (chỉ hiện một lần, hãy đổi ngay hoặc đặt ADMIN_PASS).`));
-  } else if (ADMIN_PASS && !checkPassword(ADMIN_PASS, u)) {
-    Object.assign(u, hashPassword(ADMIN_PASS));
-    saveNow();
-    console.log(`Đã cập nhật mật khẩu tài khoản quản trị "${ADMIN_USER}" theo ADMIN_PASS.`);
-  }
-}
-ensureAdminAccount();
 const BACKUP_DIR = path.join(path.dirname(DATA_FILE), 'backups');
 function backupNow() {
   try {
@@ -478,16 +423,6 @@ function backupNow() {
 }
 // Mỗi người chỉ gửi tối đa 5 góp ý trong 10 phút
 const postHits = new Map();
-// Chat chung: mỗi người gửi tối đa 5 tin trong 10 giây
-const chatHits = new Map();
-function chatLimited(user) {
-  const now = Date.now();
-  const list = (chatHits.get(user) || []).filter(t => now - t < 10000);
-  if (list.length >= 5) return true;
-  list.push(now);
-  chatHits.set(user, list);
-  return false;
-}
 function postLimited(user) {
   const now = Date.now();
   const list = (postHits.get(user) || []).filter(t => now - t < 10 * 60000);
@@ -534,6 +469,296 @@ function serveFile(req, res, name) {
     if (req.method === 'HEAD') return res.end();
     fs.createReadStream(file).pipe(res);
   });
+}
+
+// ---------- Đăng & Ra mắt tool (launchpad) ----------
+// Cấu hình bằng biến môi trường: LAUNCH_FEE, LAUNCH_BANK_CODE, LAUNCH_BANK_ACCOUNT, LAUNCH_BANK_HOLDER, LAUNCH_WEBHOOK_KEY
+const LAUNCH_FEE = Number(process.env.LAUNCH_FEE) || 5000;
+const LAUNCH_BANK = {
+  code: process.env.LAUNCH_BANK_CODE || 'MB',
+  account: process.env.LAUNCH_BANK_ACCOUNT || '',
+  holder: process.env.LAUNCH_BANK_HOLDER || '',
+};
+const LAUNCH_WEBHOOK_KEY = process.env.LAUNCH_WEBHOOK_KEY || '';
+const LAUNCH_CATS = ['AI & Machine Learning', 'Developer Tools', 'SaaS & Web Apps', 'Templates & Boilerplates', 'Productivity & Utilities', 'Open Source', 'Cloud & DevOps', 'E-Commerce & Bán Hàng', 'Game'];
+const LAUNCH_MODELS = ['free', 'freemium', 'paid'];
+const LAUNCH_MAX_PER_USER = 20;
+const LAUNCH_BODY_MAX = 6 * 1024 * 1024; // đủ cho logo + 5 ảnh chụp đã nén
+const LAUNCH_IMG_LIMIT = { logo: 400 * 1024, shot: 700 * 1024 };
+const LAUNCH_IMG_DIR = path.join(path.dirname(DATA_FILE), 'launch-img');
+const LAUNCH_ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const LAUNCH_IMG_RE = /^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/;
+const LAUNCH_FILE_RE = /^\/api\/launch\/img\/([a-f0-9]{12}-(?:logo|s[0-4])\.(?:png|jpg|webp))$/;
+const LAUNCH_MIME = { png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp' };
+
+const xesc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function launchBadgeSvg(item) {
+  const name = xesc(String(item.name).slice(0, 26));
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="260" height="54" viewBox="0 0 260 54" role="img" aria-label="Featured on DARKTOOL: ${name}"><rect x="0.5" y="0.5" width="259" height="53" rx="14" fill="#0b0f1a" stroke="#7c3aed"/><text x="16" y="21" font-family="Arial,Helvetica,sans-serif" font-size="10" font-weight="700" fill="#a5b4fc" letter-spacing="1.2">FEATURED ON DARKTOOL</text><text x="16" y="41" font-family="Arial,Helvetica,sans-serif" font-size="15" font-weight="700" fill="#ffffff">${name}</text></svg>`;
+}
+const launchPublic = i => ({
+  id: i.id, name: i.name, tagline: i.tagline, desc: i.desc, url: i.url, video: i.video,
+  logo: i.logo, cats: i.cats, model: i.model, shots: i.shots, status: i.status, code: i.code,
+  fee: i.fee, claimed: i.claimed, created: i.created, paidAt: i.paidAt, reason: i.reason,
+});
+const launchApproved = i => ({ id: i.id, name: i.name, tagline: i.tagline, url: i.url, logo: i.logo, cats: i.cats, model: i.model, owner: i.owner, created: i.created });
+
+function launchCode() {
+  let c;
+  do {
+    c = 'DTL';
+    for (let i = 0; i < 6; i++) c += LAUNCH_ALPHA[crypto.randomInt(LAUNCH_ALPHA.length)];
+  } while (db.launch.items.some(x => x.code === c));
+  return c;
+}
+
+function launchVideoOk(v) {
+  let u;
+  try { u = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(v) ? v : 'https://' + v); } catch (e) { return false; }
+  if (u.protocol !== 'https:') return false;
+  const host = u.hostname.replace(/^www\./, '');
+  return /(^|\.)(youtube\.com|youtu\.be|loom\.com|vimeo\.com)$/.test(host) || /\.mp4$/i.test(u.pathname);
+}
+
+function decodeLaunchImg(s, max) {
+  const m = typeof s === 'string' ? LAUNCH_IMG_RE.exec(s) : null;
+  if (!m) return null;
+  const buf = Buffer.from(m[2], 'base64');
+  if (!buf.length || buf.length > max) return null;
+  return { buf, ext: m[1] === 'jpeg' ? 'jpg' : m[1] };
+}
+
+function saveLaunchImg(id, name, img) {
+  fs.mkdirSync(LAUNCH_IMG_DIR, { recursive: true });
+  const file = `${id}-${name}.${img.ext}`;
+  fs.writeFileSync(path.join(LAUNCH_IMG_DIR, file), img.buf);
+  return '/api/launch/img/' + file;
+}
+
+function removeLaunchImgs(item) {
+  [item.logo, ...(item.shots || [])].forEach(u => {
+    if (!u) return;
+    try { fs.unlinkSync(path.join(LAUNCH_IMG_DIR, path.basename(u))); } catch (e) { /* file đã mất thì bỏ qua */ }
+  });
+}
+
+// Xóa toàn bộ tool của một tài khoản (gọi khi người dùng xóa tài khoản)
+function purgeLaunch(user) {
+  db.launch.items.filter(x => x.owner === user).forEach(removeLaunchImgs);
+  db.launch.items = db.launch.items.filter(x => x.owner !== user);
+}
+
+function launchValidate(b) {
+  const name = clean(b.name, 60), tagline = clean(b.tagline, 120), desc = clean(b.desc, 2000);
+  if (!name) return 'Nhập tên sản phẩm.';
+  if (!tagline) return 'Nhập tagline ngắn gọn.';
+  if (desc.length < 40) return 'Mô tả chi tiết cần ít nhất 40 ký tự.';
+  const raw = clean(b.url, 300);
+  let url;
+  try { url = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(raw) ? raw : 'https://' + raw); } catch (e) { return 'Link website không hợp lệ.'; }
+  if (url.protocol !== 'https:' || !url.hostname.includes('.')) return 'Website phải dùng HTTPS và là tên miền hợp lệ.';
+  const video = clean(b.video, 300);
+  if (video && !launchVideoOk(video)) return 'Link video chưa hợp lệ. Dùng YouTube, Loom, Vimeo hoặc link .mp4 (https).';
+  const cats = [...new Set(Array.isArray(b.cats) ? b.cats.filter(c => LAUNCH_CATS.includes(c)) : [])];
+  if (cats.length < 1 || cats.length > 2) return 'Chọn 1–2 danh mục hợp lệ.';
+  if (!LAUNCH_MODELS.includes(b.model)) return 'Chọn mô hình định giá.';
+  const logoImg = decodeLaunchImg(b.logo, LAUNCH_IMG_LIMIT.logo);
+  if (!logoImg) return 'Logo không hợp lệ hoặc quá lớn (PNG, JPG hoặc WebP, tối đa 400KB).';
+  const shotsRaw = Array.isArray(b.shots) ? b.shots : [];
+  if (shotsRaw.length > 5) return 'Tối đa 5 ảnh chụp.';
+  const shotImgs = shotsRaw.map(s => decodeLaunchImg(s, LAUNCH_IMG_LIMIT.shot));
+  if (shotImgs.some(x => !x)) return 'Ảnh chụp không hợp lệ hoặc quá lớn (tối đa 700KB mỗi ảnh).';
+  return { name, tagline, desc, url: url.href, video, cats, model: b.model, logoImg, shotImgs };
+}
+
+// Khóa webhook: null = chưa cấu hình, true = đúng, false = sai
+function launchWebhookOk(req) {
+  if (!LAUNCH_WEBHOOK_KEY) return null;
+  const h = String(req.headers.authorization || '');
+  const given = h.startsWith('Apikey ') ? h.slice(7) : String(req.headers['x-webhook-key'] || '');
+  const a = Buffer.from(given), b = Buffer.from(LAUNCH_WEBHOOK_KEY);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
+async function handleLaunchApi(req, res, url) {
+  const p = url.pathname, m = req.method;
+  if (!p.startsWith('/api/launch') && !p.startsWith('/api/admin/launch') && p !== '/api/leaderboard') return false;
+
+  // Ảnh logo và ảnh chụp: tên file ngẫu nhiên 48 bit, tải được bằng thẻ <img>
+  const file = p.match(LAUNCH_FILE_RE);
+  if (m === 'GET' && file) {
+    const full = path.join(LAUNCH_IMG_DIR, file[1]);
+    fs.stat(full, (err, st) => {
+      if (err || !st.isFile()) return fail(res, 404, 'Không tìm thấy ảnh.');
+      res.writeHead(200, {
+        'Content-Type': LAUNCH_MIME[path.extname(full).slice(1)],
+        'Content-Length': st.size,
+        'Cache-Control': 'public, max-age=86400',
+        'X-Content-Type-Options': 'nosniff',
+      });
+      fs.createReadStream(full).pipe(res);
+    });
+    return true;
+  }
+
+  // Công khai
+  // Bảng xếp hạng: 10 điểm mỗi tool đã duyệt, 1 điểm mỗi lượt ủng hộ bài viết (không tính tự ủng hộ)
+  if (m === 'GET' && p === '/api/leaderboard') {
+    const rows = {};
+    const rowOf = k => rows[k] || (rows[k] = {
+      username: k, name: (db.users[k] && db.users[k].profile && db.users[k].profile.name) || k, tools: 0, votes: 0,
+    });
+    db.launch.items.filter(i => i.status === 'approved').forEach(i => { rowOf(i.owner).tools++; });
+    db.posts.forEach(x => {
+      const n = x.votes.filter(u => u !== x.author).length;
+      if (n > 0) rowOf(x.author).votes += n;
+    });
+    const makers = Object.values(rows)
+      .map(r => ({ ...r, score: r.tools * 10 + r.votes }))
+      .filter(r => r.score > 0)
+      .sort((a, b) => b.score - a.score || a.username.localeCompare(b.username))
+      .slice(0, 20);
+    const posts = db.posts
+      .map(x => ({ id: x.id, author: x.author, category: x.category, text: x.text.slice(0, 140), votes: x.votes.filter(u => u !== x.author).length, created: x.created }))
+      .filter(x => x.votes > 0)
+      .sort((a, b) => b.votes - a.votes || b.created - a.created)
+      .slice(0, 10);
+    send(res, 200, { makers, posts });
+    return true;
+  }
+
+  // Huy hiệu SVG cho tool đã duyệt (công khai, chỉ tool đã duyệt mới có)
+  const badge = p.match(/^\/api\/launch\/badge\/([a-f0-9]{12})\.svg$/);
+  if (m === 'GET' && badge) {
+    const item = db.launch.items.find(i => i.id === badge[1] && i.status === 'approved');
+    if (!item) {
+      res.writeHead(404, { 'Content-Type': 'image/svg+xml; charset=utf-8' });
+      res.end('<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>');
+      return true;
+    }
+    res.writeHead(200, { 'Content-Type': 'image/svg+xml; charset=utf-8', 'Cache-Control': 'public, max-age=3600', 'X-Content-Type-Options': 'nosniff' });
+    res.end(launchBadgeSvg(item));
+    return true;
+  }
+
+  if (m === 'GET' && p === '/api/launch/config') {
+    send(res, 200, { fee: LAUNCH_FEE, bank: { ...LAUNCH_BANK }, ready: !!LAUNCH_BANK.account });
+    return true;
+  }
+  if (m === 'GET' && p === '/api/launch/approved') {
+    send(res, 200, { items: db.launch.items.filter(i => i.status === 'approved').sort((a, b) => b.created - a.created).slice(0, 100).map(launchApproved) });
+    return true;
+  }
+
+  // Webhook từ dịch vụ báo giao dịch: tiền về đúng mã và đủ phí thì chuyển tool sang chờ duyệt
+  if (m === 'POST' && p === '/api/launch/webhook') {
+    const ok = launchWebhookOk(req);
+    if (ok === null) { fail(res, 503, 'Máy chủ chưa cấu hình LAUNCH_WEBHOOK_KEY.'); return true; }
+    if (!ok) { fail(res, 401, 'Sai khóa webhook.'); return true; }
+    const b = await readBody(req);
+    if (b.transferType && b.transferType !== 'in') { send(res, 200, { ok: true, matched: false }); return true; }
+    const txId = clean(b.id != null ? b.id : b.referenceCode, 100);
+    if (txId && db.launch.tx.includes(txId)) { send(res, 200, { ok: true, duplicate: true }); return true; }
+    const content = String(b.content || b.description || '').toUpperCase().replace(/\s+/g, '');
+    const amount = Number(b.transferAmount != null ? b.transferAmount : (b.amount || 0));
+    const item = db.launch.items.find(x => x.status === 'await_payment' && x.code && content.includes(x.code));
+    if (!item) { send(res, 200, { ok: true, matched: false }); return true; }
+    if (!(amount >= item.fee)) { send(res, 200, { ok: true, matched: false, reason: 'underpaid' }); return true; }
+    item.status = 'pending_review'; item.paidAt = Date.now(); item.txId = txId; item.paidAmount = amount;
+    if (txId) { db.launch.tx.push(txId); if (db.launch.tx.length > 5000) db.launch.tx = db.launch.tx.slice(-5000); }
+    save();
+    send(res, 200, { ok: true, matched: true });
+    return true;
+  }
+
+  // Từ đây cần đăng nhập
+  const me = authUser(req);
+  if (!me) { fail(res, 401, 'Cần đăng nhập để dùng chức năng này.'); return true; }
+
+  if (m === 'POST' && p === '/api/launch') {
+    const b = await readBody(req, LAUNCH_BODY_MAX);
+    if (db.launch.items.filter(x => x.owner === me).length >= LAUNCH_MAX_PER_USER) {
+      fail(res, 400, `Mỗi tài khoản gửi tối đa ${LAUNCH_MAX_PER_USER} tool.`); return true;
+    }
+    const v = launchValidate(b);
+    if (typeof v === 'string') { fail(res, 400, v); return true; }
+    const paid = v.model === 'paid';
+    if (paid && !LAUNCH_BANK.account) { fail(res, 503, 'Chưa cấu hình tài khoản nhận thanh toán. Liên hệ quản trị viên.'); return true; }
+    const id = crypto.randomBytes(6).toString('hex');
+    const item = {
+      id, owner: me, name: v.name, tagline: v.tagline, desc: v.desc, url: v.url, video: v.video,
+      logo: saveLaunchImg(id, 'logo', v.logoImg), cats: v.cats, model: v.model,
+      shots: v.shotImgs.map((img, i) => saveLaunchImg(id, 's' + i, img)),
+      status: paid ? 'await_payment' : 'pending_review', code: paid ? launchCode() : '',
+      fee: paid ? LAUNCH_FEE : 0, claimed: false, created: Date.now(), paidAt: 0, txId: '', reason: '',
+    };
+    db.launch.items.push(item);
+    save();
+    send(res, 201, launchPublic(item));
+    return true;
+  }
+
+  if (m === 'GET' && p === '/api/launch/mine') {
+    send(res, 200, { items: db.launch.items.filter(x => x.owner === me).sort((a, b) => b.created - a.created).map(launchPublic) });
+    return true;
+  }
+
+  let mm = p.match(/^\/api\/launch\/([a-f0-9]{12})\/claim$/);
+  if (m === 'POST' && mm) {
+    const item = db.launch.items.find(x => x.id === mm[1] && x.owner === me);
+    if (!item) { fail(res, 404, 'Không tìm thấy tool.'); return true; }
+    if (item.status !== 'await_payment') { fail(res, 400, 'Tool này không còn chờ thanh toán.'); return true; }
+    item.claimed = true;
+    save();
+    send(res, 200, launchPublic(item));
+    return true;
+  }
+
+  mm = p.match(/^\/api\/launch\/([a-f0-9]{12})$/);
+  if (m === 'DELETE' && mm) {
+    const item = db.launch.items.find(x => x.id === mm[1] && x.owner === me);
+    if (!item) { fail(res, 404, 'Không tìm thấy tool.'); return true; }
+    if (item.status === 'approved') { fail(res, 400, 'Tool đã được duyệt không thể xóa tại đây.'); return true; }
+    removeLaunchImgs(item);
+    db.launch.items = db.launch.items.filter(x => x !== item);
+    save();
+    send(res, 200, { ok: true });
+    return true;
+  }
+
+  // Quản trị viên
+  if (p.startsWith('/api/admin/launch')) {
+    if (!isAdmin(me)) { fail(res, 403, 'Chỉ quản trị viên mới dùng được chức năng này.'); return true; }
+    if (m === 'GET' && p === '/api/admin/launch') {
+      send(res, 200, {
+        items: db.launch.items.filter(x => x.status === 'pending_review' || x.status === 'await_payment')
+          .sort((a, b) => a.created - b.created).map(i => ({ ...launchPublic(i), owner: i.owner })),
+      });
+      return true;
+    }
+    mm = p.match(/^\/api\/admin\/launch\/([a-f0-9]{12})\/decide$/);
+    if (m === 'POST' && mm) {
+      const b = await readBody(req);
+      const item = db.launch.items.find(x => x.id === mm[1]);
+      if (!item) { fail(res, 404, 'Không tìm thấy tool.'); return true; }
+      if (b.decision === 'mark_paid') {
+        if (item.status !== 'await_payment') { fail(res, 400, 'Tool không ở trạng thái chờ thanh toán.'); return true; }
+        item.status = 'pending_review'; item.paidAt = Date.now(); item.txId = 'thu-cong:' + me;
+        save();
+        send(res, 200, launchPublic(item));
+        return true;
+      }
+      if (item.status !== 'pending_review') { fail(res, 400, 'Chỉ duyệt được tool đang chờ duyệt.'); return true; }
+      if (b.decision === 'approve') item.status = 'approved';
+      else if (b.decision === 'reject') { item.status = 'rejected'; item.reason = clean(b.reason, 300); }
+      else { fail(res, 400, 'Quyết định không hợp lệ.'); return true; }
+      item.decidedAt = Date.now();
+      save();
+      send(res, 200, launchPublic(item));
+      return true;
+    }
+  }
+  return false;
 }
 
 // ---------- Máy chủ ----------
