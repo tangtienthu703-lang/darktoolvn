@@ -17,6 +17,25 @@ const CATEGORIES = ['tool', 'upgrade', 'ux', 'bug', 'idea'];
 const TOKEN_DAYS = 30;
 const MAX_BODY = 3 * 1024 * 1024; // 3 MB, đủ cho ảnh bìa đã nén
 const USER_RE = /^[A-Za-z0-9_.-]{3,24}$/;
+// Đăng nhập Google: cần GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, PUBLIC_URL (ví dụ https://darktoolvn.onrender.com)
+const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || '';
+const GOOGLE_CLIENT_SECRET = process.env.GOOGLE_CLIENT_SECRET || '';
+const GOOGLE_TOKEN_URL = process.env.GOOGLE_TOKEN_URL || 'https://oauth2.googleapis.com/token';
+const GOOGLE_USERINFO_URL = process.env.GOOGLE_USERINFO_URL || 'https://openidconnect.googleapis.com/v1/userinfo';
+const oauthStates = new Map(); // state -> hạn dùng (chống giả mạo, dùng một lần)
+function googleBase(req) {
+  if (process.env.PUBLIC_URL) return process.env.PUBLIC_URL.replace(/\/$/, '');
+  const proto = String(req.headers['x-forwarded-proto'] || 'http').split(',')[0].trim();
+  return proto + '://' + req.headers.host;
+}
+// Tên đăng nhập lấy từ email, nếu trùng thì thêm 4 ký tự ngẫu nhiên
+function googleUsername(email) {
+  let base = String(email).split('@')[0].toLowerCase().replace(/[^a-z0-9_.-]/g, '').slice(0, 19);
+  if (base.length < 3) base = ('user' + base).slice(0, 19);
+  let name = base;
+  while (db.users[key(name)]) name = base + crypto.randomBytes(2).toString('hex');
+  return key(name);
+}
 
 // ---------- Lưu dữ liệu ----------
 let db = { users: {}, posts: [], secret: '' };
@@ -55,6 +74,7 @@ function hashPassword(pw) {
   return { salt, hash: crypto.scryptSync(pw, salt, 64).toString('hex') };
 }
 function checkPassword(pw, user) {
+  if (!user || !user.salt || !user.hash) return false; // tài khoản Google không có mật khẩu
   const h = crypto.scryptSync(pw, user.salt, 64);
   const ref = Buffer.from(user.hash, 'hex');
   return ref.length === h.length && crypto.timingSafeEqual(h, ref);
@@ -163,6 +183,58 @@ async function handleApi(req, res, url) {
     if (!user || !checkPassword(String(b.password ?? ''), user)) return fail(res, 401, 'Sai tên đăng nhập hoặc mật khẩu.');
     if (user.banned) return fail(res, 403, 'Tài khoản này đã bị khóa.');
     return send(res, 200, { token: makeToken(k), username: k });
+  }
+
+  // ---------- Đăng nhập Google ----------
+  if (m === 'GET' && p === '/api/auth/config') return send(res, 200, { google: !!GOOGLE_CLIENT_ID });
+
+  if (m === 'GET' && p === '/api/auth/google') {
+    if (!GOOGLE_CLIENT_ID) { res.writeHead(302, { Location: '/#gerr=' + encodeURIComponent('Chưa cấu hình đăng nhập Google.') }); res.end(); return; }
+    const state = crypto.randomBytes(16).toString('hex');
+    for (const [s, v] of oauthStates) if (v < Date.now()) oauthStates.delete(s);
+    oauthStates.set(state, Date.now() + 10 * 60000);
+    const q = new URLSearchParams({
+      client_id: GOOGLE_CLIENT_ID, redirect_uri: googleBase(req) + '/api/auth/google/callback',
+      response_type: 'code', scope: 'openid email profile', state, prompt: 'select_account',
+    });
+    res.writeHead(302, { Location: 'https://accounts.google.com/o/oauth2/v2/auth?' + q.toString() });
+    res.end();
+    return;
+  }
+
+  if (m === 'GET' && p === '/api/auth/google/callback') {
+    const bail = msg => { res.writeHead(302, { Location: '/#gerr=' + encodeURIComponent(msg) }); res.end(); };
+    if (!GOOGLE_CLIENT_ID) return bail('Chưa cấu hình đăng nhập Google.');
+    if (url.searchParams.get('error')) return bail('Bạn đã huỷ đăng nhập Google.');
+    const state = url.searchParams.get('state') || '', code = url.searchParams.get('code') || '';
+    const okState = oauthStates.has(state) && oauthStates.get(state) > Date.now();
+    oauthStates.delete(state);
+    if (!code || !okState) return bail('Phiên đăng nhập Google đã hết hạn, hãy thử lại.');
+    try {
+      const tr = await fetch(GOOGLE_TOKEN_URL, {
+        method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ code, client_id: GOOGLE_CLIENT_ID, client_secret: GOOGLE_CLIENT_SECRET,
+          redirect_uri: googleBase(req) + '/api/auth/google/callback', grant_type: 'authorization_code' }),
+      });
+      const tj = await tr.json().catch(() => ({}));
+      if (!tr.ok || !tj.access_token) return bail('Google từ chối đăng nhập, hãy thử lại.');
+      const ur = await fetch(GOOGLE_USERINFO_URL, { headers: { Authorization: 'Bearer ' + tj.access_token } });
+      const info = await ur.json().catch(() => ({}));
+      if (!ur.ok || !info.sub) return bail('Không lấy được thông tin tài khoản Google.');
+      if (!info.email || info.email_verified === false) return bail('Email Google này chưa được xác minh.');
+      let k = Object.keys(db.users).find(x => db.users[x].google === info.sub);
+      if (!k) {
+        k = googleUsername(info.email);
+        db.users[k] = { google: info.sub, email: info.email, created: Date.now(), profile: { name: clean(info.name || '', 40) } };
+        save();
+      }
+      if (db.users[k].banned) return bail('Tài khoản này đã bị khóa.');
+      res.writeHead(302, { Location: '/#gtoken=' + encodeURIComponent(makeToken(k)) });
+      res.end();
+      return;
+    } catch (e) {
+      return bail('Không kết nối được Google, hãy thử lại sau.');
+    }
   }
 
   if (m === 'GET' && p === '/api/me') {
