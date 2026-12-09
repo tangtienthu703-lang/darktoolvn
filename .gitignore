@@ -1,0 +1,6 @@
+data.json
+data/
+launch-img/
+backups/
+node_modules/
+.env

@@ -31,6 +31,9 @@ if (fs.existsSync(DATA_FILE)) {
 }
 if (!db.secret) db.secret = crypto.randomBytes(32).toString('hex');
 db.launch = db.launch || { items: [], tx: [] };
+db.launch.comments = db.launch.comments || [];
+db.chat = db.chat || [];
+db.xu = db.xu || { orders: [], wallets: {} };
 
 function saveNow() {
   const tmp = DATA_FILE + '.tmp';
@@ -375,6 +378,35 @@ async function handleApi(req, res, url) {
     return send(res, 200, { visits: (db.stats && db.stats.visits) || 0, users: Object.keys(db.users).length, posts: db.posts.length, tools: db.launch.items.filter(i => i.status === 'approved').length });
   }
 
+  // Chat chung: cần đăng nhập để xem và gửi; mỗi người tối đa 5 tin trong 10 giây
+  if (m === 'GET' && p === '/api/chat') {
+    if (!authUser(req)) return fail(res, 401, 'Cần đăng nhập để xem chat.');
+    return send(res, 200, { messages: db.chat.slice(-100).map(x => ({ id: x.id, author: x.author, text: x.text, t: x.t })) });
+  }
+  if (m === 'POST' && p === '/api/chat') {
+    const me = authUser(req);
+    if (!me) return fail(res, 401, 'Cần đăng nhập để gửi tin nhắn.');
+    const b = await readBody(req);
+    const text = clean(b.text, 300);
+    if (!text) return fail(res, 400, 'Nhập nội dung tin nhắn.');
+    if (!rateOk(chatHits, me, 5, 10000)) return fail(res, 429, 'Bạn gửi quá nhanh, chờ vài giây rồi thử lại.');
+    const msg = { id: crypto.randomBytes(6).toString('hex'), author: me, text, t: Date.now() };
+    db.chat.push(msg);
+    if (db.chat.length > 500) db.chat = db.chat.slice(-500);
+    save();
+    return send(res, 201, msg);
+  }
+  const chatDel = p.match(/^\/api\/admin\/chat\/([a-f0-9]{12})$/);
+  if (m === 'DELETE' && chatDel) {
+    const me = authUser(req);
+    if (!me || !isAdmin(me)) return fail(res, 403, 'Chỉ quản trị viên được xóa tin nhắn.');
+    const before = db.chat.length;
+    db.chat = db.chat.filter(x => x.id !== chatDel[1]);
+    if (db.chat.length === before) return fail(res, 404, 'Không tìm thấy tin nhắn.');
+    save();
+    return send(res, 200, { ok: true });
+  }
+
   // Thông báo: tool được nhận thanh toán, được duyệt hoặc bị từ chối
   if (m === 'GET' && p === '/api/notifications') {
     const me = authUser(req);
@@ -385,6 +417,10 @@ async function handleApi(req, res, url) {
       if (i.paidAt) events.push({ title: 'Đã nhận thanh toán', text: `Tool "${i.name}" đã nhận phí, đang chờ duyệt.`, time: i.paidAt });
       if (i.decidedAt && i.status === 'approved') events.push({ title: 'Tool đã được duyệt', text: `"${i.name}" đã hiển thị trong Tool Online.`, time: i.decidedAt });
       if (i.decidedAt && i.status === 'rejected') events.push({ title: 'Tool chưa được duyệt', text: `"${i.name}"${i.reason ? ': ' + i.reason : '.'}`, time: i.decidedAt });
+    });
+    db.launch.comments.filter(c => c.author !== me).forEach(c => {
+      const it = db.launch.items.find(i => i.id === c.item && i.owner === me);
+      if (it) events.push({ title: 'Bình luận mới', text: `@${c.author} bình luận trên "${it.name}": ${c.text.slice(0, 80)}`, time: c.created });
     });
     const items = events.sort((a, b) => b.time - a.time).slice(0, 30).map(n => ({ ...n, read: n.time <= seen }));
     return send(res, 200, { unread: items.filter(n => !n.read).length, items });
@@ -480,6 +516,15 @@ const LAUNCH_BANK = {
   holder: process.env.LAUNCH_BANK_HOLDER || '',
 };
 const LAUNCH_WEBHOOK_KEY = process.env.LAUNCH_WEBHOOK_KEY || '';
+// Xu: 1 USD = XU_USD_VND đồng, 1 xu = XU_VND đồng. Đăng một tool tốn LAUNCH_COST_XU xu (mặc định 5 xu = 5.000đ)
+const XU_USD_VND = Number(process.env.XU_USD_VND) || 25000;
+const XU_VND = Number(process.env.XU_VND) || 1000;
+const LAUNCH_COST_XU = Number(process.env.LAUNCH_COST_XU) || 5;
+const XU_EXPIRE_MS = 30 * 60 * 1000;   // đơn nạp hết hạn sau 30 phút
+const XU_BANKS = [
+  { id: 'cake', label: 'Cake by VPBank', bin: process.env.XU_CAKE_BIN || 'VPB', account: process.env.XU_CAKE_ACCOUNT || '', holder: process.env.XU_CAKE_HOLDER || '' },
+  { id: 'timo', label: 'Timo Digital Bank', bin: process.env.XU_TIMO_BIN || 'TIMO', account: process.env.XU_TIMO_ACCOUNT || '', holder: process.env.XU_TIMO_HOLDER || '' },
+];
 const LAUNCH_CATS = ['AI & Machine Learning', 'Developer Tools', 'SaaS & Web Apps', 'Templates & Boilerplates', 'Productivity & Utilities', 'Open Source', 'Cloud & DevOps', 'E-Commerce & Bán Hàng', 'Game'];
 const LAUNCH_MODELS = ['free', 'freemium', 'paid'];
 const LAUNCH_MAX_PER_USER = 20;
@@ -501,7 +546,43 @@ const launchPublic = i => ({
   logo: i.logo, cats: i.cats, model: i.model, shots: i.shots, status: i.status, code: i.code,
   fee: i.fee, claimed: i.claimed, created: i.created, paidAt: i.paidAt, reason: i.reason,
 });
-const launchApproved = i => ({ id: i.id, name: i.name, tagline: i.tagline, url: i.url, logo: i.logo, cats: i.cats, model: i.model, owner: i.owner, created: i.created });
+const xuBalance = u => (db.xu.wallets[u] && db.xu.wallets[u].xu) || 0;
+function xuAdd(u, amount, reason) {
+  const w = db.xu.wallets[u] || (db.xu.wallets[u] = { xu: 0, ledger: [] });
+  w.xu += amount;
+  w.ledger.unshift({ t: Date.now(), delta: amount, reason });
+  w.ledger = w.ledger.slice(0, 100);
+}
+function xuSpend(u, amount, reason) {
+  if (xuBalance(u) < amount) return false;
+  xuAdd(u, -amount, reason);
+  return true;
+}
+function refundLaunch(item) {
+  if (item.costXu && !item.refunded) { xuAdd(item.owner, item.costXu, 'Hoàn xu: tool chưa được duyệt'); item.refunded = true; }
+}
+function xuCode() {
+  let c;
+  do {
+    c = 'NAP';
+    for (let i = 0; i < 6; i++) c += LAUNCH_ALPHA[crypto.randomInt(LAUNCH_ALPHA.length)];
+  } while (db.xu.orders.some(o => o.code === c) || db.launch.items.some(x => x.code === c));
+  return c;
+}
+const xuOrderView = o => ({
+  id: o.id, bank: o.bank, bankLabel: o.bankLabel, bin: o.bin, account: o.account, holder: o.holder,
+  usd: o.usd, amountVnd: o.amountVnd, xu: o.xu, code: o.code, created: o.created, expires: o.expires, paidAt: o.paidAt,
+  status: o.status === 'paid' ? 'paid' : (Date.now() > o.expires ? 'expired' : 'pending'),
+});
+const chatHits = new Map(), commentHits = new Map();
+function rateOk(map, key, max, windowMs) {
+  const now = Date.now();
+  const arr = (map.get(key) || []).filter(t => now - t < windowMs);
+  if (arr.length >= max) { map.set(key, arr); return false; }
+  arr.push(now); map.set(key, arr);
+  return true;
+}
+const launchApproved = i => ({ id: i.id, name: i.name, tagline: i.tagline, url: i.url, logo: i.logo, cats: i.cats, model: i.model, owner: i.owner, created: i.created, comments: db.launch.comments.filter(c => c.item === i.id).length });
 
 function launchCode() {
   let c;
@@ -545,7 +626,12 @@ function removeLaunchImgs(item) {
 // Xóa toàn bộ tool của một tài khoản (gọi khi người dùng xóa tài khoản)
 function purgeLaunch(user) {
   db.launch.items.filter(x => x.owner === user).forEach(removeLaunchImgs);
+  const gone = new Set(db.launch.items.filter(x => x.owner === user).map(x => x.id));
   db.launch.items = db.launch.items.filter(x => x.owner !== user);
+  db.launch.comments = db.launch.comments.filter(c => c.author !== user && !gone.has(c.item));
+  db.chat = db.chat.filter(x => x.author !== user);
+  delete db.xu.wallets[user];
+  db.xu.orders = db.xu.orders.filter(o => o.owner !== user);
 }
 
 function launchValidate(b) {
@@ -582,7 +668,7 @@ function launchWebhookOk(req) {
 
 async function handleLaunchApi(req, res, url) {
   const p = url.pathname, m = req.method;
-  if (!p.startsWith('/api/launch') && !p.startsWith('/api/admin/launch') && p !== '/api/leaderboard') return false;
+  if (!p.startsWith('/api/launch') && !p.startsWith('/api/admin/launch') && !p.startsWith('/api/xu') && p !== '/api/leaderboard') return false;
 
   // Ảnh logo và ảnh chụp: tên file ngẫu nhiên 48 bit, tải được bằng thẻ <img>
   const file = p.match(LAUNCH_FILE_RE);
@@ -641,8 +727,26 @@ async function handleLaunchApi(req, res, url) {
     return true;
   }
 
+  // Bình luận tool đã duyệt: ai cũng đọc được; chỉ đăng nhập mới được đăng/xóa
+  const cmList = p.match(/^\/api\/launch\/([a-f0-9]{12})\/comments$/);
+  if (m === 'GET' && cmList) {
+    const item = db.launch.items.find(i => i.id === cmList[1] && i.status === 'approved');
+    if (!item) return send(res, 404, { error: 'Không tìm thấy tool.' }), true;
+    const me = authUser(req);
+    const canDelete = c => !!me && (c.author === me || item.owner === me || isAdmin(me));
+    const items = db.launch.comments.filter(c => c.item === item.id).sort((a, b) => a.created - b.created).slice(-200)
+      .map(c => ({ id: c.id, author: c.author, text: c.text, created: c.created, canDelete: canDelete(c) }));
+    return send(res, 200, { items }), true;
+  }
+  if (m === 'GET' && p === '/api/xu/config') {
+    send(res, 200, {
+      usdVnd: XU_USD_VND, xuVnd: XU_VND, costXu: LAUNCH_COST_XU, expireMin: XU_EXPIRE_MS / 60000, quick: [1, 2, 5, 10, 20, 50],
+      banks: XU_BANKS.map(b => ({ id: b.id, label: b.label, bin: b.bin, account: b.account, holder: b.holder, ready: !!b.account })),
+    });
+    return true;
+  }
   if (m === 'GET' && p === '/api/launch/config') {
-    send(res, 200, { fee: LAUNCH_FEE, bank: { ...LAUNCH_BANK }, ready: !!LAUNCH_BANK.account });
+    send(res, 200, { costXu: LAUNCH_COST_XU });
     return true;
   }
   if (m === 'GET' && p === '/api/launch/approved') {
@@ -661,6 +765,16 @@ async function handleLaunchApi(req, res, url) {
     if (txId && db.launch.tx.includes(txId)) { send(res, 200, { ok: true, duplicate: true }); return true; }
     const content = String(b.content || b.description || '').toUpperCase().replace(/\s+/g, '');
     const amount = Number(b.transferAmount != null ? b.transferAmount : (b.amount || 0));
+    const xo = db.xu.orders.find(o => o.status === 'pending' && content.includes(o.code));
+    if (xo) {
+      if (!(amount >= xo.amountVnd)) { send(res, 200, { ok: true, matched: false, reason: 'underpaid' }); return true; }
+      xo.status = 'paid'; xo.paidAt = Date.now(); xo.txId = txId; xo.paidAmount = amount;
+      xuAdd(xo.owner, xo.xu, `Nạp xu qua VietQR: +${xo.xu} xu`);
+      if (txId) db.launch.tx.push(txId);
+      save();
+      send(res, 200, { ok: true, matched: true, kind: 'xu' });
+      return true;
+    }
     const item = db.launch.items.find(x => x.status === 'await_payment' && x.code && content.includes(x.code));
     if (!item) { send(res, 200, { ok: true, matched: false }); return true; }
     if (!(amount >= item.fee)) { send(res, 200, { ok: true, matched: false, reason: 'underpaid' }); return true; }
@@ -682,15 +796,16 @@ async function handleLaunchApi(req, res, url) {
     }
     const v = launchValidate(b);
     if (typeof v === 'string') { fail(res, 400, v); return true; }
-    const paid = v.model === 'paid';
-    if (paid && !LAUNCH_BANK.account) { fail(res, 503, 'Chưa cấu hình tài khoản nhận thanh toán. Liên hệ quản trị viên.'); return true; }
+    const cost = LAUNCH_COST_XU;
+    if (xuBalance(me) < cost) { fail(res, 402, `Không đủ xu: cần ${cost} xu, bạn đang có ${xuBalance(me)} xu. Nạp thêm xu để đăng tool.`); return true; }
+    xuSpend(me, cost, 'Đăng tool: ' + v.name);
     const id = crypto.randomBytes(6).toString('hex');
     const item = {
       id, owner: me, name: v.name, tagline: v.tagline, desc: v.desc, url: v.url, video: v.video,
       logo: saveLaunchImg(id, 'logo', v.logoImg), cats: v.cats, model: v.model,
       shots: v.shotImgs.map((img, i) => saveLaunchImg(id, 's' + i, img)),
-      status: paid ? 'await_payment' : 'pending_review', code: paid ? launchCode() : '',
-      fee: paid ? LAUNCH_FEE : 0, claimed: false, created: Date.now(), paidAt: 0, txId: '', reason: '',
+      status: 'pending_review', code: '',
+      fee: 0, costXu: cost, refunded: false, claimed: false, created: Date.now(), paidAt: 0, txId: '', reason: '',
     };
     db.launch.items.push(item);
     save();
@@ -698,6 +813,62 @@ async function handleLaunchApi(req, res, url) {
     return true;
   }
 
+  if (cmList && m === 'POST') {
+    const item = db.launch.items.find(i => i.id === cmList[1] && i.status === 'approved');
+    if (!item) return fail(res, 404, 'Không tìm thấy tool.'), true;
+    const b = await readBody(req);
+    const text = clean(b.text, 500);
+    if (!text) { fail(res, 400, 'Nhập nội dung bình luận.'); return true; }
+    if (!rateOk(commentHits, me, 10, 60000)) { fail(res, 429, 'Bạn bình luận quá nhanh, thử lại sau ít phút.'); return true; }
+    const c = { id: crypto.randomBytes(6).toString('hex'), item: item.id, author: me, text, created: Date.now() };
+    db.launch.comments.push(c);
+    save();
+    send(res, 201, { id: c.id, author: c.author, text: c.text, created: c.created, canDelete: true });
+    return true;
+  }
+  const cmDel = p.match(/^\/api\/launch\/comments\/([a-f0-9]{12})$/);
+  if (m === 'DELETE' && cmDel) {
+    const c = db.launch.comments.find(x => x.id === cmDel[1]);
+    if (!c) { fail(res, 404, 'Không tìm thấy bình luận.'); return true; }
+    const item = db.launch.items.find(i => i.id === c.item);
+    if (!(c.author === me || (item && item.owner === me) || isAdmin(me))) { fail(res, 403, 'Bạn không có quyền xóa bình luận này.'); return true; }
+    db.launch.comments = db.launch.comments.filter(x => x !== c);
+    save();
+    send(res, 200, { ok: true });
+    return true;
+  }
+  if (m === 'GET' && p === '/api/xu/me') {
+    const w = db.xu.wallets[me] || { xu: 0, ledger: [] };
+    const orders = db.xu.orders.filter(o => o.owner === me).sort((a, b) => b.created - a.created).slice(0, 20).map(xuOrderView);
+    send(res, 200, { balance: w.xu, ledger: w.ledger.slice(0, 30), orders });
+    return true;
+  }
+  if (m === 'POST' && p === '/api/xu/orders') {
+    const b = await readBody(req);
+    const bank = XU_BANKS.find(x => x.id === b.bank);
+    if (!bank) { fail(res, 400, 'Chọn ngân hàng nhận tiền.'); return true; }
+    if (!bank.account) { fail(res, 503, 'Ngân hàng này chưa được cấu hình trên máy chủ.'); return true; }
+    const usd = Number(b.usd);
+    if (!Number.isInteger(usd) || usd < 1 || usd > 500) { fail(res, 400, 'Số tiền nạp từ 1 đến 500 USD.'); return true; }
+    if (db.xu.orders.filter(o => o.owner === me && o.status === 'pending' && o.expires > Date.now()).length >= 5) {
+      fail(res, 400, 'Bạn đang có 5 đơn chưa thanh toán. Hoàn tất hoặc chờ đơn cũ hết hạn.'); return true;
+    }
+    const amountVnd = usd * XU_USD_VND;
+    const order = { id: crypto.randomBytes(6).toString('hex'), owner: me, bank: bank.id, bankLabel: bank.label, bin: bank.bin,
+      account: bank.account, holder: bank.holder, usd, amountVnd, xu: Math.floor(amountVnd / XU_VND), code: xuCode(),
+      status: 'pending', created: Date.now(), expires: Date.now() + XU_EXPIRE_MS, paidAt: 0, txId: '' };
+    db.xu.orders.push(order);
+    save();
+    send(res, 201, xuOrderView(order));
+    return true;
+  }
+  const xoGet = p.match(/^\/api\/xu\/orders\/([a-f0-9]{12})$/);
+  if (m === 'GET' && xoGet) {
+    const o = db.xu.orders.find(x => x.id === xoGet[1] && x.owner === me);
+    if (!o) { fail(res, 404, 'Không tìm thấy đơn nạp.'); return true; }
+    send(res, 200, xuOrderView(o));
+    return true;
+  }
   if (m === 'GET' && p === '/api/launch/mine') {
     send(res, 200, { items: db.launch.items.filter(x => x.owner === me).sort((a, b) => b.created - a.created).map(launchPublic) });
     return true;
@@ -719,8 +890,10 @@ async function handleLaunchApi(req, res, url) {
     const item = db.launch.items.find(x => x.id === mm[1] && x.owner === me);
     if (!item) { fail(res, 404, 'Không tìm thấy tool.'); return true; }
     if (item.status === 'approved') { fail(res, 400, 'Tool đã được duyệt không thể xóa tại đây.'); return true; }
+    refundLaunch(item);
     removeLaunchImgs(item);
     db.launch.items = db.launch.items.filter(x => x !== item);
+    db.launch.comments = db.launch.comments.filter(c => c.item !== item.id);
     save();
     send(res, 200, { ok: true });
     return true;
@@ -750,7 +923,7 @@ async function handleLaunchApi(req, res, url) {
       }
       if (item.status !== 'pending_review') { fail(res, 400, 'Chỉ duyệt được tool đang chờ duyệt.'); return true; }
       if (b.decision === 'approve') item.status = 'approved';
-      else if (b.decision === 'reject') { item.status = 'rejected'; item.reason = clean(b.reason, 300); }
+      else if (b.decision === 'reject') { item.status = 'rejected'; item.reason = clean(b.reason, 300); refundLaunch(item); }
       else { fail(res, 400, 'Quyết định không hợp lệ.'); return true; }
       item.decidedAt = Date.now();
       save();
