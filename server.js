@@ -37,37 +37,103 @@ function googleUsername(email) {
   return key(name);
 }
 
-// ---------- Lưu dữ liệu ----------
+// ---------- Lưu dữ liệu (MongoDB Atlas + Backup file cục bộ) ----------
+require('dotenv').config();
+const mongoose = require('mongoose');
+
+const MONGO_URI = process.env.MONGO_URI || '';
+const appDataSchema = new mongoose.Schema({
+  _id: String,
+  content: { type: mongoose.Schema.Types.Mixed, default: {} }
+});
+const AppData = mongoose.model('AppData', appDataSchema);
+
 let db = { users: {}, posts: [], secret: '' };
+let dbReady = false;
+
+function initDefaults() {
+  if (!db.secret) db.secret = crypto.randomBytes(32).toString('hex');
+  db.users = db.users || {};
+  db.posts = db.posts || [];
+  db.launch = db.launch || { items: [], tx: [] };
+  db.launch.comments = db.launch.comments || [];
+  db.chat = db.chat || [];
+  db.xu = db.xu || { orders: [], wallets: {} };
+}
+
 if (fs.existsSync(DATA_FILE)) {
   try {
     db = { ...db, ...JSON.parse(fs.readFileSync(DATA_FILE, 'utf8')) };
   } catch (e) {
-    // Không ghi đè file lỗi: đổi tên để giữ lại dữ liệu cũ
-    fs.renameSync(DATA_FILE, DATA_FILE + '.hong-' + Date.now());
-    console.error('data.json bị lỗi, đã chuyển sang file .hong-... và tạo file mới.');
+    console.error('Lỗi đọc data.json cục bộ:', e.message);
   }
 }
-if (!db.secret) db.secret = crypto.randomBytes(32).toString('hex');
-db.launch = db.launch || { items: [], tx: [] };
-db.launch.comments = db.launch.comments || [];
-db.chat = db.chat || [];
-db.xu = db.xu || { orders: [], wallets: {} };
+initDefaults();
 
-function saveNow() {
-  const tmp = DATA_FILE + '.tmp';
-  fs.writeFileSync(tmp, JSON.stringify(db));
-  fs.renameSync(tmp, DATA_FILE);
+if (MONGO_URI) {
+  mongoose.connect(MONGO_URI)
+    .then(async () => {
+      console.log('Đã kết nối MongoDB Atlas thành công!');
+      const doc = await AppData.findById('main_data');
+      if (doc && doc.content) {
+        db = { ...db, ...doc.content };
+        initDefaults();
+        console.log('Đã khôi phục dữ liệu user từ MongoDB!');
+      } else {
+        await AppData.create({ _id: 'main_data', content: db });
+        console.log('Đã khởi tạo dữ liệu lần đầu lên MongoDB!');
+      }
+      dbReady = true;
+    })
+    .catch(err => console.error('Lỗi kết nối MongoDB:', err));
+} else {
+  console.warn('Chưa có MONGO_URI, dữ liệu chỉ lưu tạm trên file cục bộ.');
+  dbReady = true;
 }
+
+let isSaving = false;
+let needSaveAgain = false;
+
+async function saveNow() {
+  try {
+    const tmp = DATA_FILE + '.tmp';
+    fs.writeFileSync(tmp, JSON.stringify(db));
+    fs.renameSync(tmp, DATA_FILE);
+  } catch (e) {}
+
+  if (!MONGO_URI || !dbReady) return;
+  if (isSaving) {
+    needSaveAgain = true;
+    return;
+  }
+  isSaving = true;
+  try {
+    await AppData.findByIdAndUpdate(
+      'main_data',
+      { content: db },
+      { upsert: true }
+    );
+  } catch (err) {
+    console.error('Lỗi lưu dữ liệu lên MongoDB:', err.message);
+  } finally {
+    isSaving = false;
+    if (needSaveAgain) {
+      needSaveAgain = false;
+      saveNow();
+    }
+  }
+}
+
 let saveTimer = null;
 function save() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(saveNow, 300);
 }
-saveNow();
-// Ghi nốt dữ liệu đang chờ trước khi tắt (Ctrl+C, đóng cửa sổ, hoặc kill)
-['SIGINT', 'SIGTERM', 'SIGHUP'].forEach(sig => process.on(sig, () => { saveNow(); process.exit(0); }));
 
+['SIGINT', 'SIGTERM', 'SIGHUP'].forEach(sig => process.on(sig, async () => {
+  await saveNow();
+  process.exit(0);
+}));
 // ---------- Mật khẩu và phiên đăng nhập ----------
 function hashPassword(pw) {
   const salt = crypto.randomBytes(16).toString('hex');
@@ -103,7 +169,7 @@ function authUser(req) {
 }
 
 // ---------- Tiện ích ----------
-const key = u => String(u ?? '').trim().toLowerCase();
+const key = u => String(u ?? '').trim().toLowerCase();  
 const clean = (s, max) => String(s ?? '').trim().slice(0, max);
 
 function send(res, code, obj) {
