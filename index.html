@@ -3715,7 +3715,7 @@ function walletHTML(){
     <p>Hệ thống nhận chuyển khoản tự động và cộng xu vào ví ngay khi tiền về. Đăng một tool tốn 5 xu.</p></div>
     <div class="wl-grid"><section class="card wl-left" id="wlLeft"><p class="hint">Đang tải...</p></section>
     <section class="card wl-right" id="wlRight"></section></div>
-    <div class="sec"><h2>Lịch sử ví</h2></div><div id="wlLedger"></div>
+    <div id="wlAdmin"></div><div class="sec"><h2>Lịch sử ví</h2></div><div id="wlLedger"></div>
     <div class="sec"><h2>Đơn nạp gần đây</h2></div><div id="wlOrders"></div>`;
 }
 function wlLeftHTML(){
@@ -3752,6 +3752,7 @@ function wlLeft(){
   return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
 }
 function wlRender(){
+  const ad=$('wlAdmin');if(ad&&!ad.innerHTML)ad.innerHTML=(MEP&&MEP.admin)?wlAdminHTML():'';
   const L=$('wlLeft'),R=$('wlRight');if(!L||!R)return;
   L.innerHTML=wlLeftHTML();R.innerHTML=wlRightHTML();
   const lg=(WL.ledger||[]).map(x=>`<div class="wl-row"><span>${new Date(x.t).toLocaleString('vi-VN')}</span><span>${esc(x.reason)}</span><b class="${x.delta>0?'pos':'neg'}">${x.delta>0?'+':''}${x.delta} xu</b></div>`).join('');
@@ -3819,6 +3820,30 @@ document.addEventListener('input',e=>{
   WL.usd=+e.target.value||0;
   const vnd=WL.usd*WL.cfg.usdVnd,xu=Math.floor(vnd/WL.cfg.xuVnd);
   const h=$('wlConv');if(h)h.innerHTML='≈ '+vnd.toLocaleString('vi-VN')+' VNĐ = <b>'+xu+' xu</b>';
+});
+
+/* ===== Admin cộng/trừ xu ===== */
+function wlAdminHTML(){
+  return `<div class="sec"><h2>Quản trị: cộng xu</h2></div>
+    <section class="card" style="display:grid;gap:10px">
+      <div class="ln-row"><input class="inp" id="wlAdUser" placeholder="Tên đăng nhập (ví dụ: tester)" autocomplete="off">
+      <input class="inp" id="wlAdAmt" type="number" step="1" placeholder="Số xu (âm để trừ)" style="max-width:200px"></div>
+      <input class="inp" id="wlAdReason" maxlength="120" placeholder="Lý do (người nhận sẽ thấy trong lịch sử ví)" autocomplete="off">
+      <div class="btn-row"><button class="btn" id="wlAdGo" type="button">Cộng xu</button></div>
+      <p class="hint" id="wlAdMsg"></p>
+    </section>`;
+}
+document.addEventListener('click',async e=>{
+  if(!e.target.closest('#wlAdGo'))return;
+  const user=$('wlAdUser').value.trim(),amount=Math.round(+$('wlAdAmt').value),reason=$('wlAdReason').value.trim();
+  if(!user)return toast('Nhập tên đăng nhập.',false);
+  if(!amount)return toast('Nhập số xu khác 0.',false);
+  const r=await api('POST','/api/admin/xu/grant',{username:user,amount,reason});
+  if(!r.ok)return toast(r.data.error||'Không cập nhật được xu.',false);
+  const msg=$('wlAdMsg');if(msg)msg.textContent=`Đã ${r.data.delta>0?'cộng':'trừ'} ${Math.abs(r.data.delta)} xu cho @${r.data.username}. Số dư hiện tại của tài khoản này: ${r.data.balance} xu.`;
+  $('wlAdAmt').value='';$('wlAdReason').value='';
+  toast('Đã cập nhật xu.');
+  if(r.data.username===me)wlLoad();
 });
 
 /* ===== Menu tài khoản và thông báo ===== */

@@ -479,6 +479,23 @@ async function handleApi(req, res, url) {
     return send(res, 200, { ok: true });
   }
 
+  // Admin cộng/trừ xu cho một tài khoản (kể cả tài khoản của chính admin); số âm để trừ
+  if (m === 'POST' && p === '/api/admin/xu/grant') {
+    const me = authUser(req);
+    if (!me || !isAdmin(me)) return fail(res, 403, 'Chỉ quản trị viên mới cộng được xu.'), true;
+    const b = await readBody(req);
+    const target = key(clean(b.username, 24));
+    if (!target || !db.users[target]) return fail(res, 404, 'Không tìm thấy tài khoản này.'), true;
+    const amount = Number(b.amount);
+    if (!Number.isInteger(amount) || amount === 0 || Math.abs(amount) > 100000) return fail(res, 400, 'Số xu phải là số nguyên khác 0, tối đa 100.000.'), true;
+    if (amount < 0 && xuBalance(target) + amount < 0) return fail(res, 400, `Tài khoản này chỉ có ${xuBalance(target)} xu, không đủ để trừ ${-amount} xu.`), true;
+    const reason = clean(b.reason, 120) || 'không ghi lý do';
+    xuAdd(target, amount, `${amount > 0 ? 'Cộng' : 'Trừ'} ${Math.abs(amount)} xu bởi quản trị viên ${me}: ${reason}`);
+    save();
+    send(res, 200, { username: target, delta: amount, balance: xuBalance(target) });
+    return true;
+  }
+
   // Thông báo: tool được nhận thanh toán, được duyệt hoặc bị từ chối
   if (m === 'GET' && p === '/api/notifications') {
     const me = authUser(req);
