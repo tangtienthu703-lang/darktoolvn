@@ -603,6 +603,12 @@ html[data-theme="light"] .topnav{background:rgba(255,255,255,.92)}
 .gsep::before,.gsep::after{content:"";flex:1;height:1px;background:var(--border)}
 .gbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:12px;border-radius:12px;border:1px solid var(--border-hi);background:var(--surface-hi);color:var(--text);font:inherit;font-weight:600;cursor:pointer;transition:.2s}
 .gbtn:hover{background:var(--surface)}
+/* Tích xanh và hồ sơ người dùng */
+.vbadge{display:inline-flex;vertical-align:middle}
+.uname{color:var(--text);font-weight:600;text-decoration:none}
+.uname:hover{text-decoration:underline;color:var(--ok)}
+.up-av{width:96px;height:96px;border-radius:50%;border:4px solid var(--bg);background:var(--grad);color:#fff;display:grid;place-items:center;overflow:hidden;font-size:34px;font-weight:800}
+.up-av img{width:100%;height:100%;object-fit:cover}
 /* Chân trang: dấu ấn tác giả */
 .sig{margin:56px 0 28px;padding-top:18px;border-top:1px dashed var(--border);color:var(--muted);font-size:13px;line-height:1.7}
 .sig b{color:var(--text);font-weight:600}
@@ -2513,7 +2519,7 @@ function renderComm(){
     <div style="display:flex;gap:14px;align-items:flex-start">
       <div class="avatar">${esc(p.a[0].toUpperCase())}</div>
       <div style="flex:1;min-width:0">
-        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><b>${esc(p.a)}</b><span class="pill">${esc(commLabel(p.c))}</span>${p.tl?`<span class="chip" style="cursor:default">${esc(p.tl)}</span>`:''}<small style="color:var(--faint)">${new Date(p.t).toLocaleDateString('vi-VN')}</small></div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><b>${uLink(p.a,p.a)}</b><span class="pill">${esc(commLabel(p.c))}</span>${p.tl?`<span class="chip" style="cursor:default">${esc(p.tl)}</span>`:''}<small style="color:var(--faint)">${new Date(p.t).toLocaleDateString('vi-VN')}</small></div>
         <p style="margin:10px 0 0;line-height:1.65;white-space:pre-wrap;word-break:break-word">${esc(p.x)}</p>
       </div>
     </div>
@@ -3230,7 +3236,7 @@ async function gSetupBtn(){
   const b=$('googleBtn');if(b)b.onclick=()=>{location.href='/api/auth/google'};
 }
 async function bootSession(){
-  gHandleHash();gSetupBtn();
+  gHandleHash();gSetupBtn();await loadVerified();
   const ping=await api('GET','/api/community?sort=top');
   SRV.on=ping.ok&&Array.isArray(ping.data.posts);
   if(SRV.on){api('POST','/api/visit');api('GET','/api/stats').then(r=>{if(r.ok&&$('sig'))$('sig').insertAdjacentHTML('beforeend',`<div>Lượt truy cập: ${r.data.visits}</div>`)})}
@@ -3471,7 +3477,7 @@ function renderChat(list){
   if(key===chatKey&&!chatForceBottom)return;
   const atBottom=box.scrollHeight-box.scrollTop-box.clientHeight<80;
   chatKey=key;
-  box.innerHTML=list.length?list.map(x=>`<div class="chat-msg${x.author===me?' mine':''}"><div class="chat-meta"><b>${esc(x.author)}</b><small>${chatTime(x.t)}</small>${canDel?`<button class="chat-del" data-cdel="${esc(x.id)}" type="button" title="Xóa tin nhắn" aria-label="Xóa tin nhắn">✕</button>`:''}</div><div class="chat-text">${esc(x.text)}</div></div>`).join(''):'<div class="chat-empty">Chưa có tin nhắn nào. Hãy là người đầu tiên lên tiếng!</div>';
+  box.innerHTML=list.length?list.map(x=>`<div class="chat-msg${x.author===me?' mine':''}"><div class="chat-meta"><b>${uLink(x.author,x.author)}</b><small>${chatTime(x.t)}</small>${canDel?`<button class="chat-del" data-cdel="${esc(x.id)}" type="button" title="Xóa tin nhắn" aria-label="Xóa tin nhắn">✕</button>`:''}</div><div class="chat-text">${esc(x.text)}</div></div>`).join(''):'<div class="chat-empty">Chưa có tin nhắn nào. Hãy là người đầu tiên lên tiếng!</div>';
   if(atBottom||chatForceBottom)box.scrollTop=box.scrollHeight;
   chatForceBottom=false;
 }
@@ -3560,7 +3566,7 @@ async function initAdmin(){
   $('admBox').innerHTML=`
     <div class="prof-stats" style="margin-bottom:16px"><div><b>${d.counts.users}</b><span>Tài khoản</span></div><div><b>${d.counts.posts}</b><span>Góp ý</span></div><div><b>${d.counts.visits}</b><span>Lượt truy cập</span></div></div>
     <section class="card"><h3>Tài khoản gần đây</h3><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Tên đăng nhập</th><th>Ngày tạo</th><th>Trạng thái</th><th></th></tr></thead><tbody>${d.users.map(u=>`<tr><td><b>${esc(u.username)}</b>${u.admin?' <span class="pill">quản trị</span>':''}</td><td>${new Date(u.created).toLocaleDateString('vi-VN')}</td><td>${u.banned?'Đã khóa':'Hoạt động'}</td><td>${u.admin?'':`<button class="btn-ghost" data-aban="${esc(u.username)}" data-banned="${u.banned?'0':'1'}" type="button" style="padding:6px 10px;font-size:12px">${u.banned?'Mở khóa':'Khóa'}</button>`}</td></tr>`).join('')}</tbody></table></div></section>
-    <section class="card" style="margin-top:16px"><h3>Góp ý gần đây</h3>${d.posts.map(p=>`<div class="pd-kv" style="align-items:flex-start"><div style="min-width:0"><b>${esc(p.author)}</b> <small style="color:var(--faint)">${esc(p.tool||'')}</small><div style="margin-top:4px;color:var(--muted);white-space:pre-wrap">${esc(p.text)}</div></div><button class="btn-danger" data-adel="${esc(p.id)}" type="button" style="padding:6px 10px;font-size:12px;flex-shrink:0">Xóa</button></div>`).join('')||'<p class="hint">Chưa có góp ý.</p>'}</section>`;
+    <section class="card" style="margin-top:16px"><h3>Góp ý gần đây</h3>${d.posts.map(p=>`<div class="pd-kv" style="align-items:flex-start"><div style="min-width:0"><b>${uLink(p.author,p.author)}</b> <small style="color:var(--faint)">${esc(p.tool||'')}</small><div style="margin-top:4px;color:var(--muted);white-space:pre-wrap">${esc(p.text)}</div></div><button class="btn-danger" data-adel="${esc(p.id)}" type="button" style="padding:6px 10px;font-size:12px;flex-shrink:0">Xóa</button></div>`).join('')||'<p class="hint">Chưa có góp ý.</p>'}</section>`;
 }
 
 /* Định tuyến */
@@ -3571,6 +3577,8 @@ function parseHash(){
   const m=h.match(/^\/tool\/([a-z0-9]+)$/);
   if(m&&TOOLS.some(t=>t.id===m[1]))return{page:'tool',id:m[1]};
   if(h==='/multi'||h.startsWith('/multi/'))return{page:'multi'};
+  const um=h.match(/^\/user\/([A-Za-z0-9_.\-]{1,40})$/);
+  if(um)return{page:'user',name:um[1]};
   if(h==='/music')return{page:'dashboard'};
   if(['/insights','/image','/pdf','/builder','/launch','/online','/wallet','/leaderboard','/analytics','/badges','/video','/donate','/apps','/privacy','/admin'].includes(h))return{page:h.slice(1)};
   const p=h.replace(/^\//,'');
@@ -3584,7 +3592,7 @@ function route(){
   updateActive();crumbs(r);closeMenu();
   render(r);window.scrollTo(0,0);
 }
-const PAGE_NAMES={dashboard:'Khám Phá',wallet:'Nạp xu',leaderboard:'Bảng xếp hạng',analytics:'Analytics',badges:'Huy hiệu',online:'Tool online',launch:'Đăng & Ra mắt tool',favorites:'Yêu thích',history:'Lịch sử',contact:'Liên hệ & Mạng xã hội',profile:'Hồ sơ',settings:'Cài đặt',novamail:'NovaMails · Dịch vụ Mail',languages:'Ngôn ngữ thế giới',community:'Cộng đồng & Góp ý',multi:'Chế độ Đa nhiệm',insights:'Dashboard thông minh',builder:'Tạo tool của bạn',video:'Video Studio',donate:'Ủng hộ DARKTOOL',apps:'Ứng dụng máy tính',chat:'Chat chung',privacy:'Quyền riêng tư',admin:'Quản trị',image:'Image Studio',pdf:'PDF Studio','404':'Không tìm thấy'};
+const PAGE_NAMES={dashboard:'Khám Phá',user:'Hồ sơ',wallet:'Nạp xu',leaderboard:'Bảng xếp hạng',analytics:'Analytics',badges:'Huy hiệu',online:'Tool online',launch:'Đăng & Ra mắt tool',favorites:'Yêu thích',history:'Lịch sử',contact:'Liên hệ & Mạng xã hội',profile:'Hồ sơ',settings:'Cài đặt',novamail:'NovaMails · Dịch vụ Mail',languages:'Ngôn ngữ thế giới',community:'Cộng đồng & Góp ý',multi:'Chế độ Đa nhiệm',insights:'Dashboard thông minh',builder:'Tạo tool của bạn',video:'Video Studio',donate:'Ủng hộ DARKTOOL',apps:'Ứng dụng máy tính',chat:'Chat chung',privacy:'Quyền riêng tư',admin:'Quản trị',image:'Image Studio',pdf:'PDF Studio','404':'Không tìm thấy'};
 function crumbs(r){
   const t=r.page==='tool'&&TOOLS.find(x=>x.id===r.id);
   $('crumbs').innerHTML=t?`<span>${PAGE_NAMES.dashboard}</span> / <b>${esc(t.name)}</b>`:`<b>${PAGE_NAMES[r.page]}</b>`;
@@ -3606,6 +3614,7 @@ function render(r){
   else if(r.page==='launch'){v.innerHTML=launchHTML();initLaunch()}
   else if(r.page==='online'){v.innerHTML=onlineHTML();initOnline()}
   else if(r.page==='wallet'){v.innerHTML=walletHTML();initWallet()}
+  else if(r.page==='user'){v.innerHTML=userHTML(r.name);initUser(r.name)}
   else if(r.page==='leaderboard'){v.innerHTML=leaderHTML();initLeader()}
   else if(r.page==='analytics'){v.innerHTML=analyticsHTML();initAnalytics()}
   else if(r.page==='badges'){v.innerHTML=badgesHTML();initBadges()}
@@ -3846,6 +3855,45 @@ document.addEventListener('click',async e=>{
   if(r.data.username===me)wlLoad();
 });
 
+/* ===== Tích xanh và hồ sơ người dùng ===== */
+let VERIFIED=new Set();
+const VB_SVG='<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" style="vertical-align:-2px;margin-left:4px"><circle cx="12" cy="12" r="11" fill="#1d9bf0"/><path d="M7 12.5l3 3 7-7" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const vTag=n=>VERIFIED.has(String(n||'').toLowerCase())?`<span class="vbadge" title="Tài khoản quản trị">${VB_SVG}</span>`:'';
+const uLink=(n,label)=>`<a class="uname" href="#/user/${esc(encodeURIComponent(n))}">${esc(label??('@'+n))}</a>${vTag(n)}`;
+async function loadVerified(){const r=await api('GET','/api/verified');if(r.ok)VERIFIED=new Set((r.data.users||[]).map(x=>String(x).toLowerCase()))}
+function userHTML(name){return `<div id="upRoot"><p class="hint">Đang tải hồ sơ...</p></div>`}
+async function initUser(name){
+  const r=await api('GET','/api/users/'+encodeURIComponent(name));
+  const root=$('upRoot');if(!root)return;
+  if(!r.ok){root.innerHTML=`<p class="hint">${esc(r.data.error||'Không tải được hồ sơ.')}</p>`;return}
+  const u=r.data;
+  const cover=u.cover?`background-image:url(${esc(u.cover)});background-size:cover;background-position:center`:'background:var(--surface-hi)';
+  const av=u.avatar?`<img src="${esc(u.avatar)}" alt="">`:`<span>${esc((u.name||u.username)[0].toUpperCase())}</span>`;
+  const own=me===u.username;
+  root.innerHTML=`<section class="card" style="padding:0;overflow:hidden">
+    <div style="height:160px;${cover}"></div>
+    <div style="padding:0 22px 22px;margin-top:-44px;display:grid;gap:10px">
+      <div class="up-av">${av}</div>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <h2 style="margin:0">${esc(u.name||u.username)}${vTag(u.username)}</h2>
+        ${own?'<a class="btn-ghost" href="#/profile">Chỉnh sửa hồ sơ</a>':''}
+      </div>
+      <div class="hint">@${esc(u.username)} · Tham gia ${new Date(u.created).toLocaleDateString('vi-VN')}</div>
+      ${u.bio?`<p style="margin:0">${esc(u.bio)}</p>`:''}
+      ${u.web?`<a href="${esc(u.web)}" target="_blank" rel="noopener noreferrer" class="hint">${esc(u.web)}</a>`:''}
+      <div class="an-cards" style="margin-top:6px">
+        <div class="an-card"><b>${u.posts}</b><small>Bài viết</small></div>
+        <div class="an-card"><b>${u.votes}</b><small>Lượt ủng hộ nhận</small></div>
+        <div class="an-card"><b>${u.tools.length}</b><small>Tool đã duyệt</small></div>
+      </div>
+    </div>
+  </section>
+  <div class="sec"><h2>Tool đã duyệt</h2></div>
+  ${u.tools.length?`<div class="ol-wrap card"><table class="ol-table"><thead><tr><th>Tool</th><th>Mô tả</th><th>Danh mục</th><th>Mô hình</th></tr></thead><tbody>${u.tools.map(x=>`<tr><td><div class="ol-tool"><div class="ln-lg">${x.logo?`<img src="${esc(x.logo)}" alt="">`:ic('img',18)}</div><a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer"><b>${esc(x.name)}</b></a></div></td><td class="ol-desc">${esc(x.tagline)}</td><td>${x.cats.map(c=>`<span class="mk-free">${esc(c)}</span>`).join(' ')}</td><td>${esc(x.model)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="hint">Chưa có tool nào được duyệt.</p>'}
+  <div class="sec"><h2>Bài viết gần đây</h2></div>
+  ${u.recent.length?u.recent.map(p=>`<div class="card" style="margin-bottom:10px"><div class="hint">${esc(p.category||'')} · ${new Date(p.created).toLocaleDateString('vi-VN')} · ${p.votes} ủng hộ</div><p style="margin:6px 0 0;white-space:pre-wrap">${esc(p.text)}</p></div>`).join(''):'<p class="hint">Chưa có bài viết nào.</p>'}`;
+}
+
 /* ===== Menu tài khoản và thông báo ===== */
 async function fillAcct(){
   if(!me)return;
@@ -3899,14 +3947,14 @@ function leaderHTML(){
 function lbRender(){
   const b=$('lbBody');if(!b||!LB.data)return;
   if(LB.tab==='posts'){
-    b.innerHTML=LB.data.posts.length?`<div class="ol-wrap card"><table class="ol-table"><thead><tr><th>#</th><th>Bài viết</th><th>Danh mục</th><th>Tác giả</th><th>Ủng hộ</th></tr></thead><tbody>${LB.data.posts.map((p,i)=>`<tr><td>${i+1}</td><td class="ol-desc">${esc(p.text)}</td><td>${esc(p.category)}</td><td>@${esc(p.author)}</td><td><b>${p.votes}</b></td></tr>`).join('')}</tbody></table></div>`:'<p class="hint">Chưa có bài viết nào được ủng hộ.</p>';
+    b.innerHTML=LB.data.posts.length?`<div class="ol-wrap card"><table class="ol-table"><thead><tr><th>#</th><th>Bài viết</th><th>Danh mục</th><th>Tác giả</th><th>Ủng hộ</th></tr></thead><tbody>${LB.data.posts.map((p,i)=>`<tr><td>${i+1}</td><td class="ol-desc">${esc(p.text)}</td><td>${esc(p.category)}</td><td>${uLink(p.author)}</td><td><b>${p.votes}</b></td></tr>`).join('')}</tbody></table></div>`:'<p class="hint">Chưa có bài viết nào được ủng hộ.</p>';
     return;
   }
   const m=LB.data.makers;
   if(!m.length){b.innerHTML='<p class="hint">Chưa có developer nào có điểm. Gửi tool được duyệt hoặc nhận ủng hộ để lên bảng.</p>';return}
-  const card=(x,i)=>`<div class="lb-card"><span class="lb-rank">#${i+1}</span><div class="avatar">${esc((x.name||x.username)[0].toUpperCase())}</div><b>${esc(x.name)}</b><small>@${esc(x.username)}</small><div class="lb-stat"><span>${x.tools} tool</span><span>${x.votes} ủng hộ</span></div><div class="lb-score">${x.score} điểm</div></div>`;
+  const card=(x,i)=>`<div class="lb-card"><span class="lb-rank">#${i+1}</span><div class="avatar">${esc((x.name||x.username)[0].toUpperCase())}</div><b>${uLink(x.username,x.name)}</b><small>@${esc(x.username)}</small><div class="lb-stat"><span>${x.tools} tool</span><span>${x.votes} ủng hộ</span></div><div class="lb-score">${x.score} điểm</div></div>`;
   const rest=m.slice(3);
-  b.innerHTML=`<div class="lb-podium">${m.slice(0,3).map(card).join('')}</div>`+(rest.length?`<div class="ol-wrap card" style="margin-top:14px"><table class="ol-table"><thead><tr><th>#</th><th>Developer</th><th>Tool đã duyệt</th><th>Ủng hộ</th><th>Điểm</th></tr></thead><tbody>${rest.map((x,i)=>`<tr><td>${i+4}</td><td><b>${esc(x.name)}</b> <span class="hint">@${esc(x.username)}</span></td><td>${x.tools}</td><td>${x.votes}</td><td><b>${x.score}</b></td></tr>`).join('')}</tbody></table></div>`:'');
+  b.innerHTML=`<div class="lb-podium">${m.slice(0,3).map(card).join('')}</div>`+(rest.length?`<div class="ol-wrap card" style="margin-top:14px"><table class="ol-table"><thead><tr><th>#</th><th>Developer</th><th>Tool đã duyệt</th><th>Ủng hộ</th><th>Điểm</th></tr></thead><tbody>${rest.map((x,i)=>`<tr><td>${i+4}</td><td>${uLink(x.username,x.name)} <span class="hint">@${esc(x.username)}</span></td><td>${x.tools}</td><td>${x.votes}</td><td><b>${x.score}</b></td></tr>`).join('')}</tbody></table></div>`:'');
 }
 async function initLeader(){
   const b=$('lbBody');if(!b)return;
@@ -3934,7 +3982,7 @@ async function initAnalytics(){
   const stat=(n,l)=>`<div class="an-card"><b>${n}</b><small>${l}</small></div>`;
   cards.innerHTML=[stat(v('visits'),'Lượt truy cập'),stat(v('users'),'Thành viên'),stat(v('posts'),'Bài cộng đồng'),stat(v('tools'),'Tool cộng đồng đã duyệt'),stat(TOOLS.length,'Tool tích hợp sẵn')].join('');
   const items=a.ok?(a.data.items||[]).slice(0,10):[];
-  $('anRecent').innerHTML=items.length?`<div class="ol-wrap card"><table class="ol-table"><thead><tr><th>Tool</th><th>Developer</th><th>Mô hình</th><th>Ngày duyệt</th></tr></thead><tbody>${items.map(x=>`<tr><td><b>${esc(x.name)}</b></td><td>@${esc(x.owner||'')}</td><td>${OL_TAG[x.model]||''}</td><td class="ol-date">${new Date(x.created).toLocaleDateString('vi-VN')}</td></tr>`).join('')}</tbody></table></div>`:'<p class="hint">Chưa có tool cộng đồng nào được duyệt.</p>';
+  $('anRecent').innerHTML=items.length?`<div class="ol-wrap card"><table class="ol-table"><thead><tr><th>Tool</th><th>Developer</th><th>Mô hình</th><th>Ngày duyệt</th></tr></thead><tbody>${items.map(x=>`<tr><td><b>${esc(x.name)}</b></td><td>${uLink(x.owner||'')}</td><td>${OL_TAG[x.model]||''}</td><td class="ol-date">${new Date(x.created).toLocaleDateString('vi-VN')}</td></tr>`).join('')}</tbody></table></div>`:'<p class="hint">Chưa có tool cộng đồng nào được duyệt.</p>';
 }
 
 /* ===== Huy hiệu ===== */
@@ -3995,7 +4043,7 @@ function onlineHTML(){
 function olCommentsHTML(id){
   const list=OL.cmt[id];
   if(!list)return '<p class="hint">Đang tải bình luận...</p>';
-  const body=list.length?list.map(c=>`<div class="ol-c"><div class="ol-c-top"><b>@${esc(c.author)}</b><small>${timeAgo(c.created)}</small>${c.canDelete?`<button class="ol-cdel" data-ccdel="${esc(c.id)}" data-cit="${esc(id)}" type="button">Xóa</button>`:''}</div><p>${esc(c.text)}</p></div>`).join(''):'<p class="hint">Chưa có bình luận nào. Hãy là người đầu tiên.</p>';
+  const body=list.length?list.map(c=>`<div class="ol-c"><div class="ol-c-top"><b>${uLink(c.author)}</b><small>${timeAgo(c.created)}</small>${c.canDelete?`<button class="ol-cdel" data-ccdel="${esc(c.id)}" data-cit="${esc(id)}" type="button">Xóa</button>`:''}</div><p>${esc(c.text)}</p></div>`).join(''):'<p class="hint">Chưa có bình luận nào. Hãy là người đầu tiên.</p>';
   const form=me?`<form class="ol-cform" data-cit="${esc(id)}" autocomplete="off"><input class="inp" name="t" maxlength="500" placeholder="Viết bình luận..."><button class="btn" type="submit">Gửi</button></form>`:'<p class="hint">Đăng nhập để bình luận.</p>';
   return body+form;
 }
@@ -4011,7 +4059,7 @@ function olRender(){
     <td class="ol-desc">${esc(x.tagline)}</td>
     <td><div class="ol-cats">${x.cats.map(c=>`<span class="mk-free">${esc(c)}</span>`).join('')}</div></td>
     <td><span class="ln-status ${x.model==='paid'?'ln-st-await':'ln-st-ok'}">${OL_TAG[x.model]||''}</span></td>
-    <td>@${esc(x.owner||'')}</td>
+    <td>${uLink(x.owner||'')}</td>
     <td class="ol-date">${new Date(x.created).toLocaleDateString('vi-VN')}</td>
     <td><button class="ol-cbtn ${open?'on':''}" data-olc="${esc(x.id)}" type="button">${ic('pen',14)} ${x.comments||0}</button></td>
     <td><a class="mk-try" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">Truy cập ${ic('ext',14)}</a></td>
@@ -4552,7 +4600,7 @@ function initPdFb(t){
     if(!$('pdFbList'))return;
     const ps=commAll().filter(p=>p.tl===t.name);
     document.querySelector('[data-pdt="fb"] small').textContent=ps.length;
-    $('pdFbList').innerHTML=ps.length?ps.map(p=>`<div class="card" style="margin-bottom:10px"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>${esc(p.a)}</b><span class="pill">${esc(commLabel(p.c))}</span><small style="color:var(--faint)">${new Date(p.t).toLocaleDateString('vi-VN')}</small></div><p style="margin:8px 0 0;line-height:1.6;white-space:pre-wrap">${esc(p.x)}</p></div>`).join(''):empty('Chưa có góp ý nào cho công cụ này.');
+    $('pdFbList').innerHTML=ps.length?ps.map(p=>`<div class="card" style="margin-bottom:10px"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>${uLink(p.a,p.a)}</b><span class="pill">${esc(commLabel(p.c))}</span><small style="color:var(--faint)">${new Date(p.t).toLocaleDateString('vi-VN')}</small></div><p style="margin:8px 0 0;line-height:1.6;white-space:pre-wrap">${esc(p.x)}</p></div>`).join(''):empty('Chưa có góp ý nào cho công cụ này.');
   };
   commRedraw=draw;
   draw();

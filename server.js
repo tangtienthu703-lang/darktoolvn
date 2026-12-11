@@ -38,35 +38,89 @@ function googleUsername(email) {
 }
 
 // ---------- Lưu dữ liệu ----------
-let db = { users: {}, posts: [], secret: '' };
-if (fs.existsSync(DATA_FILE)) {
-  try {
-    db = { ...db, ...JSON.parse(fs.readFileSync(DATA_FILE, 'utf8')) };
-  } catch (e) {
+let db;
+// ---------- Lưu dữ liệu ----------
+// Có biến MONGO_URI: dữ liệu lưu trong MongoDB (không mất khi deploy lại).
+// Không có: lưu vào file DATA_FILE như trước.
+const MONGO_URI = process.env.MONGO_URI || '';
+const MONGO_DB = process.env.MONGO_DB || 'darktool';
+let mdb = null;
+function normalizeDb(d) {
+  d = { users: {}, posts: [], secret: '', ...d };
+  if (!d.secret) d.secret = crypto.randomBytes(32).toString('hex');
+  d.launch = d.launch || { items: [], tx: [] };
+  d.launch.comments = d.launch.comments || [];
+  d.chat = d.chat || [];
+  d.xu = d.xu || { orders: [], wallets: {} };
+  return d;
+}
+function loadFileDb() {
+  if (!fs.existsSync(DATA_FILE)) return {};
+  try { return JSON.parse(fs.readFileSync(DATA_FILE, 'utf8')); }
+  catch (e) {
     // Không ghi đè file lỗi: đổi tên để giữ lại dữ liệu cũ
     fs.renameSync(DATA_FILE, DATA_FILE + '.hong-' + Date.now());
     console.error('data.json bị lỗi, đã chuyển sang file .hong-... và tạo file mới.');
+    return {};
   }
 }
-if (!db.secret) db.secret = crypto.randomBytes(32).toString('hex');
-db.launch = db.launch || { items: [], tx: [] };
-db.launch.comments = db.launch.comments || [];
-db.chat = db.chat || [];
-db.xu = db.xu || { orders: [], wallets: {} };
+db = normalizeDb(MONGO_URI ? {} : loadFileDb());
 
-function saveNow() {
+function saveNow() { // chỉ dùng khi lưu bằng file
   const tmp = DATA_FILE + '.tmp';
   fs.writeFileSync(tmp, JSON.stringify(db));
   fs.renameSync(tmp, DATA_FILE);
 }
+// Các lần ghi nối tiếp nhau, mỗi lần ghi trạng thái mới nhất
+let persistChain = Promise.resolve();
+function persistNow() {
+  persistChain = persistChain
+    .then(async () => {
+      if (mdb) await mdb.collection('state').replaceOne({ _id: 'main' }, { _id: 'main', json: JSON.stringify(db), updated: Date.now() }, { upsert: true });
+      else saveNow();
+    })
+    .catch(e => console.error('Lưu dữ liệu lỗi:', e.message));
+  return persistChain;
+}
 let saveTimer = null;
 function save() {
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(saveNow, 300);
+  saveTimer = setTimeout(persistNow, 300);
 }
-saveNow();
 // Ghi nốt dữ liệu đang chờ trước khi tắt (Ctrl+C, đóng cửa sổ, hoặc kill)
-['SIGINT', 'SIGTERM', 'SIGHUP'].forEach(sig => process.on(sig, () => { saveNow(); process.exit(0); }));
+['SIGINT', 'SIGTERM', 'SIGHUP'].forEach(sig => process.on(sig, () => { persistNow().finally(() => process.exit(0)); }));
+
+// Kết nối MongoDB và nạp dữ liệu trước khi server nhận request
+const storageReady = (async () => {
+  if (!MONGO_URI) { await persistNow(); return; } // chế độ file: tạo data.json lúc khởi động như trước
+  const { MongoClient } = require('mongodb');
+  const client = new MongoClient(MONGO_URI);
+  await client.connect();
+  mdb = client.db(MONGO_DB);
+  const doc = await mdb.collection('state').findOne({ _id: 'main' });
+  if (doc && doc.json) db = normalizeDb(JSON.parse(doc.json));
+  else { db = normalizeDb({}); await persistNow(); }
+  console.log('Đã kết nối MongoDB: ' + MONGO_DB);
+})();
+
+// Ảnh tool: MongoDB (collection images) khi có MONGO_URI, không thì lưu thư mục launch-img
+async function imgPut(name, buf, mime) {
+  if (mdb) return mdb.collection('images').replaceOne({ _id: name }, { _id: name, mime, data: buf.toString('base64') }, { upsert: true });
+  fs.mkdirSync(LAUNCH_IMG_DIR, { recursive: true });
+  fs.writeFileSync(path.join(LAUNCH_IMG_DIR, name), buf);
+}
+async function imgGet(name) {
+  if (mdb) {
+    const d = await mdb.collection('images').findOne({ _id: name });
+    return d ? { mime: d.mime, buf: Buffer.from(d.data, 'base64') } : null;
+  }
+  const f = path.join(LAUNCH_IMG_DIR, path.basename(name));
+  return fs.existsSync(f) ? { mime: LAUNCH_MIME[path.extname(f).slice(1)], buf: fs.readFileSync(f) } : null;
+}
+async function imgDel(name) {
+  if (mdb) return mdb.collection('images').deleteOne({ _id: name });
+  try { fs.unlinkSync(path.join(LAUNCH_IMG_DIR, path.basename(name))); } catch (e) { /* đã mất thì bỏ qua */ }
+}
 
 // ---------- Mật khẩu và phiên đăng nhập ----------
 function hashPassword(pw) {
@@ -149,6 +203,7 @@ function publicProfile(k) {
   const posts = db.posts.filter(p => p.author === k);
   return {
     username: k,
+    verified: isAdmin(k),
     name: pr.name || k,
     bio: pr.bio || '',
     web: pr.web || '',
@@ -183,6 +238,18 @@ async function handleApi(req, res, url) {
     if (!user || !checkPassword(String(b.password ?? ''), user)) return fail(res, 401, 'Sai tên đăng nhập hoặc mật khẩu.');
     if (user.banned) return fail(res, 403, 'Tài khoản này đã bị khóa.');
     return send(res, 200, { token: makeToken(k), username: k });
+  }
+
+  // Tài khoản quản trị được tích xanh
+  if (m === 'GET' && p === '/api/verified') return send(res, 200, { users: Object.keys(db.users).filter(k => isAdmin(k)) }), true;
+  // Hồ sơ công khai của một người dùng: không có email, mật khẩu
+  if (m === 'GET' && p.startsWith('/api/users/')) {
+    const k = key(decodeURIComponent(p.slice('/api/users/'.length)));
+    if (!db.users[k]) return fail(res, 404, 'Không tìm thấy người dùng này.'), true;
+    const tools = db.launch.items.filter(i => i.status === 'approved' && i.owner === k).sort((a, b) => b.created - a.created).map(launchApproved);
+    const posts = db.posts.filter(x => x.author === k).sort((a, b) => b.created - a.created).slice(0, 30)
+      .map(x => ({ id: x.id, category: x.category, tool: x.tool, text: x.text, created: x.created, votes: x.votes.length }));
+    return send(res, 200, { ...publicProfile(k), tools, recent: posts }), true;
   }
 
   // ---------- Đăng nhập Google ----------
@@ -401,7 +468,7 @@ async function handleApi(req, res, url) {
     delete db.users[me];
     db.posts = db.posts.filter(x => x.author !== me);
     db.posts.forEach(x => { x.votes = x.votes.filter(u => u !== me); });
-    purgeLaunch(me);
+    await purgeLaunch(me);
     save();
     return send(res, 200, { ok: true });
   }
@@ -535,6 +602,7 @@ const ADMINS = (process.env.ADMIN_USERS || '').split(',').map(x => x.trim().toLo
 const isAdmin = k => ADMINS.includes(k);
 const BACKUP_DIR = path.join(path.dirname(DATA_FILE), 'backups');
 function backupNow() {
+  if (mdb) return; // MongoDB có cơ chế sao lưu riêng
   try {
     if (!fs.existsSync(DATA_FILE)) return;
     fs.mkdirSync(BACKUP_DIR, { recursive: true });
@@ -698,23 +766,21 @@ function decodeLaunchImg(s, max) {
   return { buf, ext: m[1] === 'jpeg' ? 'jpg' : m[1] };
 }
 
-function saveLaunchImg(id, name, img) {
-  fs.mkdirSync(LAUNCH_IMG_DIR, { recursive: true });
+async function saveLaunchImg(id, name, img) {
   const file = `${id}-${name}.${img.ext}`;
-  fs.writeFileSync(path.join(LAUNCH_IMG_DIR, file), img.buf);
+  await imgPut(file, img.buf, LAUNCH_MIME[img.ext]);
   return '/api/launch/img/' + file;
 }
 
-function removeLaunchImgs(item) {
-  [item.logo, ...(item.shots || [])].forEach(u => {
-    if (!u) return;
-    try { fs.unlinkSync(path.join(LAUNCH_IMG_DIR, path.basename(u))); } catch (e) { /* file đã mất thì bỏ qua */ }
-  });
+async function removeLaunchImgs(item) {
+  for (const u of [item.logo, ...(item.shots || [])]) {
+    if (u) await imgDel(path.basename(u)).catch(() => {});
+  }
 }
 
 // Xóa toàn bộ tool của một tài khoản (gọi khi người dùng xóa tài khoản)
-function purgeLaunch(user) {
-  db.launch.items.filter(x => x.owner === user).forEach(removeLaunchImgs);
+async function purgeLaunch(user) {
+  for (const x of db.launch.items.filter(x => x.owner === user)) await removeLaunchImgs(x);
   const gone = new Set(db.launch.items.filter(x => x.owner === user).map(x => x.id));
   db.launch.items = db.launch.items.filter(x => x.owner !== user);
   db.launch.comments = db.launch.comments.filter(c => c.author !== user && !gone.has(c.item));
@@ -762,17 +828,16 @@ async function handleLaunchApi(req, res, url) {
   // Ảnh logo và ảnh chụp: tên file ngẫu nhiên 48 bit, tải được bằng thẻ <img>
   const file = p.match(LAUNCH_FILE_RE);
   if (m === 'GET' && file) {
-    const full = path.join(LAUNCH_IMG_DIR, file[1]);
-    fs.stat(full, (err, st) => {
-      if (err || !st.isFile()) return fail(res, 404, 'Không tìm thấy ảnh.');
+    imgGet(file[1]).then(img => {
+      if (!img) return fail(res, 404, 'Không tìm thấy ảnh.');
       res.writeHead(200, {
-        'Content-Type': LAUNCH_MIME[path.extname(full).slice(1)],
-        'Content-Length': st.size,
+        'Content-Type': img.mime,
+        'Content-Length': img.buf.length,
         'Cache-Control': 'public, max-age=86400',
         'X-Content-Type-Options': 'nosniff',
       });
-      fs.createReadStream(full).pipe(res);
-    });
+      res.end(img.buf);
+    }).catch(() => fail(res, 500, 'Lỗi đọc ảnh.'));
     return true;
   }
 
@@ -889,10 +954,13 @@ async function handleLaunchApi(req, res, url) {
     if (xuBalance(me) < cost) { fail(res, 402, `Không đủ xu: cần ${cost} xu, bạn đang có ${xuBalance(me)} xu. Nạp thêm xu để đăng tool.`); return true; }
     xuSpend(me, cost, 'Đăng tool: ' + v.name);
     const id = crypto.randomBytes(6).toString('hex');
+    const logoUrl = await saveLaunchImg(id, 'logo', v.logoImg);
+    const shotUrls = [];
+    for (let i = 0; i < v.shotImgs.length; i++) shotUrls.push(await saveLaunchImg(id, 's' + i, v.shotImgs[i]));
     const item = {
       id, owner: me, name: v.name, tagline: v.tagline, desc: v.desc, url: v.url, video: v.video,
-      logo: saveLaunchImg(id, 'logo', v.logoImg), cats: v.cats, model: v.model,
-      shots: v.shotImgs.map((img, i) => saveLaunchImg(id, 's' + i, img)),
+      logo: logoUrl, cats: v.cats, model: v.model,
+      shots: shotUrls,
       status: 'pending_review', code: '',
       fee: 0, costXu: cost, refunded: false, claimed: false, created: Date.now(), paidAt: 0, txId: '', reason: '',
     };
@@ -980,7 +1048,7 @@ async function handleLaunchApi(req, res, url) {
     if (!item) { fail(res, 404, 'Không tìm thấy tool.'); return true; }
     if (item.status === 'approved') { fail(res, 400, 'Tool đã được duyệt không thể xóa tại đây.'); return true; }
     refundLaunch(item);
-    removeLaunchImgs(item);
+    await removeLaunchImgs(item);
     db.launch.items = db.launch.items.filter(x => x !== item);
     db.launch.comments = db.launch.comments.filter(c => c.item !== item.id);
     save();
@@ -1048,7 +1116,7 @@ const server = http.createServer(async (req, res) => {
 backupNow();
 setInterval(backupNow, 24 * 3600 * 1000).unref();
 
-server.listen(PORT, HOST, () => {
+storageReady.then(() => server.listen(PORT, HOST, () => {
   console.log(`DARKTOOL đang chạy tại http://${HOST}:${PORT}`);
-  console.log(`Dữ liệu lưu tại: ${DATA_FILE}`);
-});
+  console.log(MONGO_URI ? 'Dữ liệu lưu trong MongoDB' : `Dữ liệu lưu tại: ${DATA_FILE}`);
+})).catch(e => { console.error('Không kết nối được MongoDB:', e.message); process.exit(1); });
