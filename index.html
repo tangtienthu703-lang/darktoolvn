@@ -3980,7 +3980,7 @@ async function initUser(name){
 }
 
 /* ===== App máy tính (Local Engine) & gói tool ===== */
-const ENGINE_WS='ws://localhost:8765/ws';
+const ENGINE_WS='ws://127.0.0.1:8765/ws';
 const ENGINE_DOWNLOAD='';   // dán link tải DarkTool-Engine.exe khi đã phát hành
 const EN={ws:null,state:'offline',token:'',jobs:{},order:[],sel:'',retry:0,timer:null,msg:'',hello:null,pendingPin:''};
 const EN_ACT={'ffmpeg.cut':'Cắt video','ffmpeg.convert':'Chuyển định dạng','ffmpeg.compress':'Nén video','sysinfo':'Thông tin máy'};
@@ -4001,7 +4001,7 @@ function enConnect(){
     else if(EN.token)enSend({type:'auth',token:EN.token})};
   ws.onmessage=ev=>{let m;try{m=JSON.parse(ev.data)}catch(e){return}enOnMsg(m)};
   ws.onclose=()=>{if(EN.ws===ws)EN.ws=null;if(EN.state!=='paired')enSetState('offline');else enSetState('offline');enRetry()};
-  ws.onerror=()=>{};
+  ws.onerror=()=>{if(EN.ws===ws)enSetMsg('Không kết nối được tới App máy tính (127.0.0.1:8765). Kiểm tra cửa sổ server.py còn chạy, cho phép truy cập mạng cục bộ nếu trình duyệt hỏi, rồi bấm Kết nối lại.',true)};
 }
 function enRetry(){
   clearTimeout(EN.timer);
@@ -4051,7 +4051,7 @@ function enPaintStatus(){
   const map={offline:['Chưa bật App PC','en-off'],connecting:['Đang kết nối...','en-wait'],connected:['Đã kết nối – chưa ghép đôi','en-wait'],paired:['Đã ghép đôi','en-ok'],error:['Lỗi kết nối','en-err']};
   const[t,c]=map[EN.state]||map.offline;
   pill.textContent=t;pill.className='en-pill '+c;
-  const row=$('enPairRow');if(row)row.style.display=(EN.state==='connected'||EN.state==='connecting')?'flex':'none';
+  const row=$('enPairRow');if(row)row.style.display=EN.state==='paired'?'none':'flex';
   const m=$('enMsg');
   if(m){let t2=EN.msg||'';if(!t2&&EN.hello&&EN.hello.ffmpeg===false)t2='Chưa tìm thấy FFmpeg trên máy (cần cho cắt/chuyển/nén).';m.textContent=t2;m.style.color=EN.msgBad?'var(--err)':''}
 }
