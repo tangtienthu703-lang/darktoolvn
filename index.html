@@ -928,6 +928,7 @@ html[data-accent="pinkneon"][data-theme="light"]{--bg:#fff4f9;--bg2:#ffe6f1;--su
             <a class="am-item" href="#/languages"><span class="fi" data-ic="globe" data-s="16"></span>Ngôn ngữ thế giới</a>
             <a class="am-item" href="#/engine"><span class="fi" data-ic="send" data-s="16"></span>App máy tính (Local Engine)</a>
             <a class="am-item" href="#/packs"><span class="fi" data-ic="layers" data-s="16"></span>Gói tool (xuất/nhập)</a>
+            <a class="am-item" href="#/gaming"><span class="fi" data-ic="sparkle" data-s="16"></span>Dark Gaming Center</a>
             <a class="am-item" href="#/apps"><span class="fi" data-ic="layers" data-s="16"></span>Ứng dụng máy tính</a>
             <a class="am-item" href="#/chat"><span class="fi" data-ic="pen" data-s="16"></span>Chat chung</a>
             <a class="am-item" href="#/novamail"><span class="fi" data-ic="send" data-s="16"></span>NovaMails</a>
@@ -2252,6 +2253,189 @@ const NEW_SPECS=[
     $('ebOut').innerHTML=(lines.join('<br>')||'Chưa có điện tiêu thụ.')+`<br>Tiền điện trước VAT: <b>${Math.round(sub).toLocaleString('vi-VN')} đ</b><br>VAT ${vat}%: ${Math.round(v).toLocaleString('vi-VN')} đ<br>Tổng cộng: <b>${Math.round(total).toLocaleString('vi-VN')} đ</b><br><span class="hint">Ước tính theo bậc thang, chưa tính các phụ phí khác trên hóa đơn thực tế.</span>`;
   };
   ['ebKwh','ebVat','ebP1','ebP2','ebP3','ebP4','ebP5','ebP6'].forEach(id=>$(id).addEventListener('input',run));
+  run();
+ }],
+ ['nickgame','Tạo nickname game',"Dark Gaming Center",'sparkle','Tạo tên game ngầu, dark, dễ thương hoặc huyền thoại, có thể thêm số hoặc ký hiệu.','Chọn phong cách, bật thêm số hoặc ký hiệu rồi bấm Tạo. Bấm Sao chép để lấy danh sách.',
+`<label class="lbl" for="ngSeed">Từ khóa gốc (tùy chọn)</label><input class="inp" id="ngSeed" maxlength="12" placeholder="Ví dụ: Minh, Tuấn" autocomplete="off">
+<label class="lbl" for="ngStyle">Phong cách</label><select class="inp" id="ngStyle"><option value="ngau">Ngầu</option><option value="dark">Dark</option><option value="cute">Dễ thương</option><option value="huyen">Huyền thoại</option></select>
+<div class="btn-row"><label class="en-check"><input type="checkbox" id="ngNum" checked> Thêm số</label><label class="en-check"><input type="checkbox" id="ngSym"> Thêm ký hiệu</label></div>
+<div class="btn-row"><button class="btn" id="ngGo" type="button">Tạo 10 nickname</button><button class="btn-ghost" data-copy="ngOut" type="button">Sao chép</button></div>
+<div class="result" id="ngOut" style="white-space:pre-line"></div>`,
+()=>{
+  const W={ngau:['Shadow','Viper','Phantom','Blaze','Nova','Reaper','Storm','Raven','Spectre','Titan','Havoc','Nexus'],dark:['Dark','Void','Eclipse','Night','Abyss','Ember','Grim','Hollow','Umbra','Doom'],cute:['Mochi','Bunny','Pixel','Honey','Sunny','Kitty','Panda','Cloud','Mint','Cookie'],huyen:['Long','Kiếm','Ám','Phong','Lôi','Huyết','Thiên','Hỏa','Băng','Hắc']};
+  const SUF={ngau:['King','Lord','X','Hunter'],dark:['Lord','Wraith','Zero'],cute:['Chan','Boo','Nyan'],huyen:['King','Master','Hunter','Lord']};
+  const SYM=['_','.','-','x'];
+  const pick=a=>a[Math.floor(Math.random()*a.length)];
+  const one=()=>{
+    const st=$('ngStyle').value;
+    let seed=$('ngSeed').value.trim().replace(/\s+/g,'').slice(0,12);
+    if(seed)seed=seed.charAt(0).toUpperCase()+seed.slice(1);
+    const a=seed||pick(W[st]);
+    const b=pick(Math.random()<.5?W[st]:SUF[st]);
+    const sym=$('ngSym').checked?pick(SYM):'';
+    const num=$('ngNum').checked?String(Math.floor(Math.random()*999)+1):'';
+    return (a+sym+b+num).slice(0,20);
+  };
+  const gen=()=>{
+    const set=new Set();let guard=0;
+    while(set.size<10&&guard++<300)set.add(one());
+    $('ngOut').textContent=[...set].join('\n');
+  };
+  $('ngGo').addEventListener('click',gen);
+  gen();
+ }],
+ ['crosshair','Crosshair tùy chỉnh',"Dark Gaming Center",'eye','Thiết kế tâm ngắm (crosshair) theo ý thích, xem trước và tải về PNG hoặc SVG.','Chỉnh màu, kích thước, độ dày, khoảng hở và kiểu. Ảnh xem trước cập nhật ngay.',
+`<div class="two"><div><label class="lbl" for="chColor">Màu</label><input class="inp" id="chColor" type="color" value="#00ff88" style="height:44px;padding:4px"></div><div><label class="lbl" for="chStyle">Kiểu</label><select class="inp" id="chStyle"><option value="cross">Chữ thập</option><option value="t">Chữ T</option><option value="dot">Chỉ chấm</option></select></div></div>
+<div class="two"><div><label class="lbl" for="chSize">Độ dài (px)</label><input class="inp" id="chSize" type="number" min="0" max="60" value="10"></div><div><label class="lbl" for="chThick">Độ dày (px)</label><input class="inp" id="chThick" type="number" min="1" max="10" value="2"></div></div>
+<div class="two"><div><label class="lbl" for="chGap">Khoảng hở (px)</label><input class="inp" id="chGap" type="number" min="0" max="30" value="4"></div><div><label class="lbl" for="chOutline">Viền (px)</label><input class="inp" id="chOutline" type="number" min="0" max="5" value="1"></div></div>
+<label class="en-check" style="margin-top:8px"><input type="checkbox" id="chDot" checked> Thêm chấm ở giữa</label>
+<div id="chPrev" style="display:grid;place-items:center;height:220px;background:#000;border-radius:14px;margin-top:10px"></div>
+<div class="btn-row"><button class="btn" id="chPng" type="button">Tải PNG</button><button class="btn-ghost" id="chSvg" type="button">Tải SVG</button></div>`,
+()=>{
+  const val=id=>Number($(id).value);
+  const svgOf=()=>{
+    const c=$('chColor').value,st=$('chStyle').value;
+    const L=Math.max(0,val('chSize')),T=Math.max(1,val('chThick')),G=Math.max(0,val('chGap')),O=Math.max(0,val('chOutline'));
+    const C=100,segs=[],parts=[];
+    if(st==='cross'||st==='t'){
+      segs.push([C-G-L,C,C-G,C],[C+G,C,C+G+L,C]);
+      if(st==='cross')segs.push([C,C-G-L,C,C-G],[C,C+G,C,C+G+L]);
+    }
+    const line=(a,b,c2,d,col,w)=>`<line x1="${a}" y1="${b}" x2="${c2}" y2="${d}" stroke="${col}" stroke-width="${w}" stroke-linecap="square"/>`;
+    if(O>0)segs.forEach(([a,b,c2,d])=>parts.push(line(a,b,c2,d,'#000',T+2*O)));
+    segs.forEach(([a,b,c2,d])=>parts.push(line(a,b,c2,d,c,T)));
+    if(st==='dot'||$('chDot').checked){
+      if(O>0)parts.push(`<circle cx="${C}" cy="${C}" r="${T/2+O}" fill="#000"/>`);
+      parts.push(`<circle cx="${C}" cy="${C}" r="${T/2}" fill="${c}"/>`);
+    }
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">${parts.join('')}</svg>`;
+  };
+  const paint=()=>{$('chPrev').innerHTML=svgOf()};
+  ['chColor','chStyle','chSize','chThick','chGap','chOutline','chDot'].forEach(id=>$(id).addEventListener('input',paint));
+  ['chStyle','chDot'].forEach(id=>$(id).addEventListener('change',paint));
+  $('chPng').addEventListener('click',()=>gamingToPng(svgOf(),'crosshair.png',800));
+  $('chSvg').addEventListener('click',()=>download('crosshair.svg',new Blob([svgOf()],{type:'image/svg+xml'})));
+  paint();
+ }],
+ ['edpi','Tính eDPI & cm/360',"Dark Gaming Center",'settings','Tính eDPI (DPI × độ nhạy trong game) và số cm cần để xoay 360° để so sánh độ nhạy giữa các game.','Nhập DPI chuột, độ nhạy trong game và chọn game. Có thể so sánh thêm một cấu hình khác.',
+`<div class="two"><div><label class="lbl" for="edDpi">DPI chuột</label><input class="inp" id="edDpi" type="number" min="50" max="40000" value="800"></div><div><label class="lbl" for="edSens">Độ nhạy trong game</label><input class="inp" id="edSens" type="number" min="0.01" max="100" step="0.01" value="1"></div></div>
+<label class="lbl" for="edGame">Game</label><select class="inp" id="edGame"><option value="0.022">CS2 / CS:GO</option><option value="0.022">Apex Legends</option><option value="0.07">Valorant</option><option value="0.0066">Overwatch 2</option><option value="custom">Tự nhập hệ số yaw</option></select>
+<div id="edCustomRow" style="display:none"><label class="lbl" for="edYaw">Hệ số yaw</label><input class="inp" id="edYaw" type="number" min="0.0001" step="0.0001" value="0.022"></div>
+<div class="result" id="edOut" style="margin-top:10px"></div>
+<details style="margin-top:10px"><summary style="cursor:pointer">So sánh với cấu hình khác</summary>
+<div class="two" style="margin-top:8px"><div><label class="lbl" for="edDpi2">DPI chuột (B)</label><input class="inp" id="edDpi2" type="number" value="1600"></div><div><label class="lbl" for="edSens2">Độ nhạy (B)</label><input class="inp" id="edSens2" type="number" step="0.01" value="0.4"></div></div>
+<div class="result" id="edCmp" style="margin-top:8px"></div></details>`,
+()=>{
+  const yaw=()=>$('edGame').value==='custom'?Number($('edYaw').value):Number($('edGame').value);
+  const cm360=(dpi,sens,y)=>2.54*360/(y*dpi*sens);
+  const run=()=>{
+    $('edCustomRow').style.display=$('edGame').value==='custom'?'block':'none';
+    const dpi=Number($('edDpi').value),sens=Number($('edSens').value),y=yaw();
+    if(!(dpi>0&&sens>0&&y>0)){$('edOut').textContent='Nhập số hợp lệ.';$('edCmp').textContent='';return}
+    const e=dpi*sens,c1=cm360(dpi,sens,y);
+    $('edOut').innerHTML=`eDPI: <b>${Math.round(e*100)/100}</b><br>cm/360°: <b>${c1.toFixed(1)} cm</b><br><span class="hint">Số cm càng lớn thì độ nhạy càng thấp. Tham khảo: dưới 30 cm rất nhanh, 30–50 cm nhanh, 50–60 cm trung bình.</span>`;
+    const d2=Number($('edDpi2').value),s2=Number($('edSens2').value);
+    if(d2>0&&s2>0){
+      const c2=cm360(d2,s2,y);
+      $('edCmp').innerHTML=`Cấu hình B: eDPI ${Math.round(d2*s2*100)/100}, cm/360° ${c2.toFixed(1)} cm. ${Math.abs(c1-c2)<0.5?'Hai cấu hình gần như tương đương.':(c2<c1?'B nhanh hơn A.':'B chậm hơn A.')}`;
+    }else $('edCmp').textContent='';
+  };
+  ['edDpi','edSens','edYaw','edDpi2','edSens2'].forEach(id=>$(id).addEventListener('input',run));
+  $('edGame').addEventListener('change',run);
+  run();
+ }],
+ ['keytest','Kiểm tra bàn phím và chuột',"Dark Gaming Center",'check','Kiểm tra phím đang nhấn, nút chuột, con lăn và khoảng cách giữa hai lần nhấn đôi ngay trên trình duyệt.','Nhấn phím bất kỳ để xem mã phím. Với chuột, nhấn các nút và cuộn trong ô kiểm tra.',
+`<div class="result" id="ktKey" style="font-size:20px;text-align:center">Nhấn một phím bất kỳ</div>
+<div class="hint" id="ktKeys" style="margin-top:8px">Phím đang giữ: không có</div>
+<label class="lbl" style="margin-top:10px">Lịch sử phím gần đây</label><div class="result" id="ktHist" style="min-height:40px"></div>
+<label class="lbl" style="margin-top:10px">Ô kiểm tra chuột (nhấn các nút, cuộn, nhấn đôi)</label>
+<div id="ktMouse" style="height:180px;border-radius:14px;border:1px dashed var(--border-hi);display:grid;place-items:center;user-select:none;touch-action:none"><span class="hint">Khu vực kiểm tra chuột</span></div>
+<div class="result" id="ktMouseOut" style="margin-top:10px">Nút vừa nhấn: chưa có · Cuộn: 0 · Khoảng cách nhấn đôi (chuột trái): chưa đo</div>`,
+()=>{
+  const names={0:'Chuột trái',1:'Chuột giữa',2:'Chuột phải',3:'Nút lùi',4:'Nút tiến'};
+  const held=new Set();const hist=[];
+  if(!window.__ktBound){
+    window.__ktBound=true;
+    document.addEventListener('keydown',e=>{
+      if(!$('ktKey'))return;
+      if(e.code==='Space')e.preventDefault();
+      held.add(e.code);
+      $('ktKey').textContent=`${e.code} · ${e.key==' '?'Space':e.key}`;
+      $('ktKeys').textContent='Phím đang giữ: '+[...held].join(', ');
+      hist.unshift(e.code);hist.length=Math.min(hist.length,15);
+      $('ktHist').textContent=hist.join('  ·  ');
+    });
+    document.addEventListener('keyup',e=>{
+      if(!$('ktKeys'))return;
+      held.delete(e.code);
+      $('ktKeys').textContent='Phím đang giữ: '+([...held].join(', ')||'không có');
+    });
+  }
+  const m=$('ktMouse');let last='chưa có',wheel=0,lastClick=0,dbl='chưa đo';
+  const paintM=()=>{$('ktMouseOut').textContent=`Nút vừa nhấn: ${last} · Cuộn: ${wheel} · Khoảng cách nhấn đôi (chuột trái): ${dbl}`};
+  m.addEventListener('contextmenu',e=>e.preventDefault());
+  m.addEventListener('pointerdown',e=>{
+    last=names[e.button]||('Nút '+e.button);
+    if(e.button===0){const t=performance.now();if(lastClick&&t-lastClick<1000)dbl=Math.round(t-lastClick)+' ms';lastClick=t}
+    paintM();
+  });
+  m.addEventListener('wheel',e=>{e.preventDefault();wheel+=e.deltaY>0?1:-1;paintM()},{passive:false});
+ }],
+ ['logomaker','Tạo logo gaming',"Dark Gaming Center",'palette','Tạo logo chữ phong cách gaming với màu gradient, viền và hiệu ứng phát sáng. Tải về SVG hoặc PNG.','Nhập tên, chọn kiểu chữ và màu, xem trước rồi tải về.',
+`<label class="lbl" for="lgText">Tên logo</label><input class="inp" id="lgText" maxlength="16" value="DARK">
+<div class="two"><div><label class="lbl" for="lgFont">Kiểu chữ</label><select class="inp" id="lgFont"><option value="Impact, 'Arial Black', sans-serif">Đậm mạnh</option><option value="'Arial Black', Arial, sans-serif">Tròn đậm</option><option value="Georgia, 'Times New Roman', serif">Cổ điển</option><option value="'Courier New', monospace">Kỹ thuật</option></select></div><div><label class="lbl" for="lgGlow">Hiệu ứng</label><select class="inp" id="lgGlow"><option value="0">Không</option><option value="1">Phát sáng</option></select></div></div>
+<div class="two"><div><label class="lbl" for="lgC1">Màu 1</label><input class="inp" id="lgC1" type="color" value="#a78bfa" style="height:44px;padding:4px"></div><div><label class="lbl" for="lgC2">Màu 2</label><input class="inp" id="lgC2" type="color" value="#22d3ee" style="height:44px;padding:4px"></div></div>
+<div class="two"><div><label class="lbl" for="lgLine">Màu viền</label><input class="inp" id="lgLine" type="color" value="#000000" style="height:44px;padding:4px"></div><div><label class="lbl" for="lgSize">Cỡ chữ</label><input class="inp" id="lgSize" type="number" min="40" max="200" value="120"></div></div>
+<div id="lgPrev" style="display:grid;place-items:center;height:220px;background:#0b0b0f;border-radius:14px;margin-top:10px;overflow:hidden"></div>
+<div class="btn-row"><button class="btn" id="lgPng" type="button">Tải PNG</button><button class="btn-ghost" id="lgSvg" type="button">Tải SVG</button></div>`,
+()=>{
+  const svgLogo=()=>{
+    const t=esc(($('lgText').value||'DARK').slice(0,16));
+    const f=$('lgFont').value.replace(/"/g,'');
+    const c1=$('lgC1').value,c2=$('lgC2').value,ln=$('lgLine').value;
+    const sz=Math.max(40,Math.min(200,Number($('lgSize').value)||120));
+    const W=Math.max(300,Math.round(t.length*sz*0.72+sz*0.6)),H=Math.round(sz*1.5);
+    const glow=$('lgGlow').value==='1';
+    const filt=glow?`<filter id="lgF" x="-20%" y="-40%" width="140%" height="180%"><feGaussianBlur stdDeviation="${Math.round(sz*0.04)}" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>`:'';
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="max-width:90%;height:auto"><defs><linearGradient id="lgG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient>${filt}</defs><text x="${W/2}" y="${Math.round(H*0.74)}" text-anchor="middle" font-family="${f}" font-weight="900" font-size="${sz}" fill="url(#lgG)" stroke="${ln}" stroke-width="${Math.max(1,Math.round(sz*0.04))}" paint-order="stroke"${glow?' filter="url(#lgF)"':''}>${t}</text></svg>`;
+  };
+  const paint=()=>{$('lgPrev').innerHTML=svgLogo()};
+  ['lgText','lgFont','lgGlow','lgC1','lgC2','lgLine','lgSize'].forEach(id=>$(id).addEventListener('input',paint));
+  ['lgFont','lgGlow'].forEach(id=>$(id).addEventListener('change',paint));
+  $('lgPng').addEventListener('click',()=>gamingToPng(svgLogo(),'logo.png',1200));
+  $('lgSvg').addEventListener('click',()=>download('logo.svg',new Blob([svgLogo()],{type:'image/svg+xml'})));
+  paint();
+ }],
+ ['pcbuild','PC Build Simulator',"Dark Gaming Center",'layers','Chọn linh kiện để lắp PC, kiểm tra tương thích (socket, RAM, độ dài GPU, nguồn) và xem tổng giá.','Chọn từng linh kiện. Các dòng ✓ là tương thích, ✗ là cần đổi linh kiện.',
+`<div class="two"><div><label class="lbl" for="pbcpu">CPU</label><select class="inp" id="pbcpu"></select></div><div><label class="lbl" for="pbmb">Mainboard</label><select class="inp" id="pbmb"></select></div></div>
+<div class="two"><div><label class="lbl" for="pbram">RAM</label><select class="inp" id="pbram"></select></div><div><label class="lbl" for="pbgpu">Card đồ họa (GPU)</label><select class="inp" id="pbgpu"></select></div></div>
+<div class="two"><div><label class="lbl" for="pbpsu">Nguồn (PSU)</label><select class="inp" id="pbpsu"></select></div><div><label class="lbl" for="pbcase">Vỏ case</label><select class="inp" id="pbcase"></select></div></div>
+<label class="lbl" for="pbssd">Ổ cứng</label><select class="inp" id="pbssd"></select>
+<div class="result" id="pbOut" style="margin-top:12px"></div>`,
+()=>{
+  const KEYS=['cpu','mb','ram','gpu','psu','case','ssd'];
+  KEYS.forEach(k=>{
+    $('pb'+k).innerHTML=PC_PARTS[k].map((p,i)=>`<option value="${i}">${esc(p.n)} — ${p.p.toLocaleString('vi-VN')} đ</option>`).join('');
+  });
+  const defaults={cpu:0,mb:0,ram:2,gpu:0,psu:1,case:0,ssd:0};
+  KEYS.forEach(k=>{$('pb'+k).value=String(defaults[k])});
+  const run=()=>{
+    const p={};KEYS.forEach(k=>p[k]=PC_PARTS[k][Number($('pb'+k).value)]);
+    const total=KEYS.reduce((a,k)=>a+p[k].p,0);
+    const power=p.cpu.w+p.gpu.w+100;
+    const need=Math.ceil(1.3*power/50)*50;
+    const rows=[
+      [p.cpu.s===p.mb.s,`Socket: CPU ${p.cpu.s} ${p.cpu.s===p.mb.s?'khớp':'không khớp'} với mainboard ${p.mb.s}`],
+      [p.ram.r===p.mb.r,`RAM ${p.ram.r} ${p.ram.r===p.mb.r?'đúng':'không đúng'} với loại mainboard hỗ trợ (${p.mb.r})`],
+      [p.gpu.l<=p.case.l,`GPU dài ${p.gpu.l} mm, vỏ case hỗ trợ tối đa ${p.case.l} mm`],
+      [p.psu.w>=need,`Nguồn ${p.psu.w} W, ước tính cần tối thiểu ${need} W`]
+    ];
+    $('pbOut').innerHTML=rows.map(([ok,t])=>`<div style="color:${ok?'var(--ok)':'var(--err)'}">${ok?'✓':'✗'} ${esc(t)}</div>`).join('')
+      +`<div style="margin-top:8px">Công suất ước tính toàn hệ thống: ${power} W</div>`
+      +`<div>Tổng giá linh kiện (tham khảo): <b>${total.toLocaleString('vi-VN')} đ</b></div>`
+      +`<div class="hint">Giá tham khảo, có thể khác nơi bạn mua. Không tính FPS vì phụ thuộc game và cấu hình.</div>`;
+  };
+  KEYS.forEach(k=>$('pb'+k).addEventListener('change',run));
   run();
  }],
 ];
@@ -3663,7 +3847,7 @@ function parseHash(){
   const um=h.match(/^\/user\/([A-Za-z0-9_.\-]{1,40})$/);
   if(um)return{page:'user',name:um[1]};
   if(h==='/music')return{page:'dashboard'};
-  if(['/insights','/image','/pdf','/builder','/launch','/online','/wallet','/leaderboard','/analytics','/badges','/engine','/packs','/video','/donate','/apps','/privacy','/admin'].includes(h))return{page:h.slice(1)};
+  if(['/insights','/image','/pdf','/builder','/launch','/online','/wallet','/leaderboard','/analytics','/badges','/engine','/packs','/gaming','/video','/donate','/apps','/privacy','/admin'].includes(h))return{page:h.slice(1)};
   const p=h.replace(/^\//,'');
   if(['favorites','history','contact','profile','settings','novamail','languages','community','chat'].includes(p))return{page:p};
   return{page:'404'};
@@ -3675,7 +3859,7 @@ function route(){
   updateActive();crumbs(r);closeMenu();
   render(r);window.scrollTo(0,0);
 }
-const PAGE_NAMES={dashboard:'Khám Phá',engine:'App máy tính',packs:'Gói tool',user:'Hồ sơ',wallet:'Nạp xu',leaderboard:'Bảng xếp hạng',analytics:'Analytics',badges:'Huy hiệu',online:'Tool online',launch:'Đăng & Ra mắt tool',favorites:'Yêu thích',history:'Lịch sử',contact:'Liên hệ & Mạng xã hội',profile:'Hồ sơ',settings:'Cài đặt',novamail:'NovaMails · Dịch vụ Mail',languages:'Ngôn ngữ thế giới',community:'Cộng đồng & Góp ý',multi:'Chế độ Đa nhiệm',insights:'Dashboard thông minh',builder:'Tạo tool của bạn',video:'Video Studio',donate:'Ủng hộ DARKTOOL',apps:'Ứng dụng máy tính',chat:'Chat chung',privacy:'Quyền riêng tư',admin:'Quản trị',image:'Image Studio',pdf:'PDF Studio','404':'Không tìm thấy'};
+const PAGE_NAMES={dashboard:'Khám Phá',gaming:'Dark Gaming Center',engine:'App máy tính',packs:'Gói tool',user:'Hồ sơ',wallet:'Nạp xu',leaderboard:'Bảng xếp hạng',analytics:'Analytics',badges:'Huy hiệu',online:'Tool online',launch:'Đăng & Ra mắt tool',favorites:'Yêu thích',history:'Lịch sử',contact:'Liên hệ & Mạng xã hội',profile:'Hồ sơ',settings:'Cài đặt',novamail:'NovaMails · Dịch vụ Mail',languages:'Ngôn ngữ thế giới',community:'Cộng đồng & Góp ý',multi:'Chế độ Đa nhiệm',insights:'Dashboard thông minh',builder:'Tạo tool của bạn',video:'Video Studio',donate:'Ủng hộ DARKTOOL',apps:'Ứng dụng máy tính',chat:'Chat chung',privacy:'Quyền riêng tư',admin:'Quản trị',image:'Image Studio',pdf:'PDF Studio','404':'Không tìm thấy'};
 function crumbs(r){
   const t=r.page==='tool'&&TOOLS.find(x=>x.id===r.id);
   $('crumbs').innerHTML=t?`<span>${PAGE_NAMES.dashboard}</span> / <b>${esc(t.name)}</b>`:`<b>${PAGE_NAMES[r.page]}</b>`;
@@ -3698,6 +3882,7 @@ function render(r){
   else if(r.page==='online'){v.innerHTML=onlineHTML();initOnline()}
   else if(r.page==='engine'){v.innerHTML=engineHTML();initEngine()}
   else if(r.page==='packs'){v.innerHTML=packsHTML()}
+  else if(r.page==='gaming'){v.innerHTML=gamingHTML()}
   else if(r.page==='wallet'){v.innerHTML=walletHTML();initWallet()}
   else if(r.page==='user'){v.innerHTML=userHTML(r.name);initUser(r.name)}
   else if(r.page==='leaderboard'){v.innerHTML=leaderHTML();initLeader()}
@@ -4195,6 +4380,40 @@ async function packImport(file){
 }
 document.addEventListener('click',e=>{if(e.target.closest('#pkExport'))packExport()});
 document.addEventListener('change',e=>{if(e.target.id==='pkFile'&&e.target.files[0])packImport(e.target.files[0])});
+
+/* ===== Dark Gaming Center: dữ liệu và trang tổng hợp ===== */
+const GAMING_IDS=['nickgame','crosshair','edpi','keytest','logomaker','pcbuild'];
+const PC_PARTS={
+  cpu:[{n:'Intel Core i5-12400F',s:'LGA1700',w:65,p:3400000},{n:'Intel Core i5-13600K',s:'LGA1700',w:125,p:7500000},{n:'Intel Core i7-14700K',s:'LGA1700',w:125,p:10500000},{n:'AMD Ryzen 5 5600',s:'AM4',w:65,p:2700000},{n:'AMD Ryzen 5 7600',s:'AM5',w:65,p:4600000},{n:'AMD Ryzen 7 7800X3D',s:'AM5',w:120,p:11500000}],
+  mb:[{n:'Mainboard B760M (LGA1700, DDR5)',s:'LGA1700',r:'DDR5',p:4200000},{n:'Mainboard B760M (LGA1700, DDR4)',s:'LGA1700',r:'DDR4',p:3500000},{n:'Mainboard B550M (AM4, DDR4)',s:'AM4',r:'DDR4',p:2600000},{n:'Mainboard B650M (AM5, DDR5)',s:'AM5',r:'DDR5',p:4100000}],
+  ram:[{n:'RAM DDR4 16GB (2×8)',r:'DDR4',p:900000},{n:'RAM DDR4 32GB (2×16)',r:'DDR4',p:1700000},{n:'RAM DDR5 32GB (2×16)',r:'DDR5',p:2200000}],
+  gpu:[{n:'NVIDIA RTX 4060',w:115,l:240,p:7500000},{n:'NVIDIA RTX 4060 Ti',w:160,l:240,p:10500000},{n:'NVIDIA RTX 5070',w:250,l:270,p:15000000},{n:'AMD RX 7600',w:165,l:240,p:6500000},{n:'AMD RX 7800 XT',w:263,l:267,p:13000000},{n:'NVIDIA RTX 4090',w:450,l:336,p:45000000}],
+  psu:[{n:'Nguồn 550W',w:550,p:1100000},{n:'Nguồn 650W',w:650,p:1500000},{n:'Nguồn 750W',w:750,p:1900000},{n:'Nguồn 850W',w:850,p:2500000},{n:'Nguồn 1000W',w:1000,p:3800000}],
+  case:[{n:'Vỏ case thường (GPU tối đa 320 mm)',l:320,p:900000},{n:'Vỏ case lớn (GPU tối đa 400 mm)',l:400,p:1800000}],
+  ssd:[{n:'SSD NVMe 1TB',p:1500000},{n:'SSD NVMe 2TB',p:2600000}]
+};
+function gamingToPng(svgText,name,size){
+  const url=URL.createObjectURL(new Blob([svgText],{type:'image/svg+xml'}));
+  const img=new Image();
+  img.onload=()=>{
+    const cv=document.createElement('canvas');
+    const w=img.naturalWidth||200,h=img.naturalHeight||200,k=size/Math.max(w,h);
+    cv.width=Math.round(w*k);cv.height=Math.round(h*k);
+    cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
+    cv.toBlob(b=>{download(name,b);URL.revokeObjectURL(url)},'image/png');
+  };
+  img.src=url;
+}
+function gamingHTML(){
+  const cards=GAMING_IDS.map(id=>{
+    const t=TOOLS.find(x=>x.id===id);if(!t)return '';
+    return `<a class="card" href="#/tool/${id}" style="text-decoration:none;display:grid;gap:8px"><div>${ic(t.icon,22)}</div><b>${esc(t.name)}</b><span class="hint">${esc(t.desc)}</span></a>`;
+  }).join('');
+  return `<div class="page-head"><span class="pill">${ic('sparkle',14)} DARK GAMING CENTER</span>
+    <h1 style="margin-top:12px">Dark <span class="grad">Gaming Center</span></h1>
+    <p>Bộ công cụ dành cho game thủ: tên game, tâm ngắm, độ nhạy chuột, kiểm tra thiết bị, logo và lắp PC.</p></div>
+  <div class="en-forms">${cards}</div>`;
+}
 
 /* ===== Menu tài khoản và thông báo ===== */
 async function fillAcct(){
