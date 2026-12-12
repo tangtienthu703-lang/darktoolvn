@@ -827,6 +827,67 @@ html[data-accent="pinkneon"][data-theme="light"]{--bg:#fff4f9;--bg2:#ffe6f1;--su
 .chat-form{display:flex;gap:10px;padding:14px;border-top:1px solid var(--border)}
 .chat-form .inp{flex:1;width:auto}
 .chat-card .msg{padding:0 14px 12px}
+/* DarkTool OS (phạm vi .dos) */
+.dos{--bg:#09090b;--p:#111115;--p2:#18181b;--b:#27272a;--t:#e4e4e7;--m:#a1a1aa;--a:#8b5cf6;--c:#22d3ee;--ok:#34d399;--bad:#fb7185}
+.dos *{box-sizing:border-box}
+.dos, .dos{margin:0;min-height:100%;background:var(--bg);color:var(--t);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+.dos button, .dos select, .dos input, .dos textarea{font:inherit;color:inherit}
+.dos button{background:var(--p2);border:1px solid var(--b);border-radius:8px;padding:6px 12px;cursor:pointer}
+.dos button:hover{border-color:var(--a)}
+.dos button.pri{background:linear-gradient(135deg,var(--a),var(--c));border:0;color:#fff}
+.dos input, .dos textarea, .dos select{background:var(--p);border:1px solid var(--b);border-radius:8px;padding:7px 9px;width:100%;outline:0}
+.dos input[type=checkbox], .dos input[type=range]{width:auto}
+.dos input:focus, .dos textarea:focus, .dos select:focus{border-color:var(--a)}
+.dos textarea{min-height:90px;resize:vertical}
+.dos .mono{font-family:ui-monospace,Consolas,monospace;font-size:12.5px}
+.dos .top{display:flex;gap:10px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--b);background:var(--p);position:sticky;top:0;z-index:5;flex-wrap:wrap}
+.dos .brand{font-weight:800;letter-spacing:.3px}
+.dos .brand span{color:var(--c)}
+.dos .grow{flex:1}
+.dos kbd{font:11px ui-monospace,monospace;background:var(--p2);border:1px solid var(--b);border-radius:5px;padding:1px 5px;color:var(--m)}
+.dos .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.dos .row>*{flex:0 1 auto}
+.dos .shell{display:grid;grid-template-columns:230px 1fr;min-height:calc(100vh - 52px)}
+.dos .side{border-right:1px solid var(--b);background:var(--p);padding:10px;overflow:auto}
+.dos .side h4{margin:12px 6px 4px;font-size:11px;letter-spacing:.8px;text-transform:uppercase;color:var(--m)}
+.dos .side button{display:block;width:100%;text-align:left;background:transparent;border-color:transparent;margin:2px 0;padding:7px 9px}
+.dos .side button:hover{background:var(--p2);border-color:var(--b)}
+.dos .ws{padding:12px;display:grid;gap:12px;align-content:start;min-width:0}
+.dos .ws.n1{grid-template-columns:1fr}
+.dos .ws.n2{grid-template-columns:1fr 1fr}
+.dos .ws.n3{grid-template-columns:1fr 1fr 1fr}
+@media(max-width:1000px){.dos .ws.n2, .dos .ws.n3{grid-template-columns:1fr}
+.dos .shell{grid-template-columns:1fr}
+.dos .side{border-right:0;border-bottom:1px solid var(--b)}}
+.dos .pane{background:var(--p);border:1px solid var(--b);border-radius:12px;min-width:0;display:flex;flex-direction:column;overflow:hidden}
+.dos .pane.act{border-color:var(--a)}
+.dos .ph{display:flex;gap:8px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--b);background:var(--p2);flex-wrap:wrap}
+.dos .ph select{width:auto;min-width:170px}
+.dos .pb{padding:12px;overflow:auto;max-height:calc(100vh - 160px);min-width:0}
+.dos .lbl{font-size:12px;color:var(--m);margin:8px 0 4px;display:block}
+.dos .card{border:1px solid var(--b);border-radius:10px;padding:10px;background:var(--p2);margin:8px 0;overflow:auto}
+.dos .muted{color:var(--m);font-size:12.5px}
+.dos .ok{color:var(--ok)}
+.dos .bad{color:var(--bad)}
+.dos .drop{border:1px dashed var(--a);border-radius:12px;padding:18px;text-align:center;color:var(--m);cursor:pointer}
+.dos .drop.hover{background:var(--p2);color:var(--t)}
+.dos table.t{width:100%;border-collapse:collapse;font-size:12.5px}
+.dos table.t td, .dos table.t th{border-bottom:1px solid var(--b);padding:5px 6px;text-align:left;vertical-align:top;word-break:break-all}
+.dos canvas.viz{width:100%;height:auto;background:#000;border-radius:10px;border:1px solid var(--b);display:block;margin-top:8px}
+.dos .swatch{height:200px;border-radius:12px;border:1px solid var(--b);display:flex;align-items:center;justify-content:center;cursor:pointer;color:#888;user-select:none}
+.dos .swatch:fullscreen{width:100vw;height:100vh;border-radius:0;border:0}
+.dos .pal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:flex-start;justify-content:center;padding-top:12vh;z-index:50}
+.dos .palbox{width:min(640px,92vw);background:var(--p);border:1px solid var(--a);border-radius:14px;padding:12px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.dos .palres button{display:block;width:100%;text-align:left;margin:4px 0;background:transparent;border-color:transparent;word-break:break-word}
+.dos .palres button.on{background:var(--p2);border-color:var(--a)}
+.dos .fab{position:fixed;right:16px;bottom:16px;z-index:40;border-radius:999px;background:var(--p2)}
+.dos .scratch{position:fixed;right:16px;bottom:60px;width:min(340px,92vw);height:300px;background:var(--p);border:1px solid var(--b);border-radius:12px;z-index:40;display:flex;flex-direction:column;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.dos .scratch[hidden], .dos .pal[hidden]{display:none}
+.dos .scratch header{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-bottom:1px solid var(--b);font-weight:600}
+.dos .scratch textarea{flex:1;border:0;border-radius:0;resize:none}
+.dos #os-toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%) translateY(90px);background:var(--p2);border:1px solid var(--a);padding:9px 14px;border-radius:10px;transition:.25s;z-index:60;max-width:90vw}
+.dos #os-toast.show{transform:translateX(-50%) translateY(0)}
+.dos #os-toast.bad{border-color:var(--bad)}
 </style>
 </head>
 <body>
@@ -934,6 +995,7 @@ html[data-accent="pinkneon"][data-theme="light"]{--bg:#fff4f9;--bg2:#ffe6f1;--su
             <a class="am-item" href="#/languages"><span class="fi" data-ic="globe" data-s="16"></span>Ngôn ngữ thế giới</a>
             <a class="am-item" href="#/engine"><span class="fi" data-ic="send" data-s="16"></span>App máy tính (Local Engine)</a>
             <a class="am-item" href="#/packs"><span class="fi" data-ic="layers" data-s="16"></span>Gói tool (xuất/nhập)</a>
+            <a class="am-item" href="#/os"><span class="fi" data-ic="layers" data-s="16"></span>DarkTool OS</a>
             <a class="am-item" href="#/devstudio"><span class="fi" data-ic="pen" data-s="16"></span>Dark Dev Studio</a>
             <a class="am-item" href="#/gaming"><span class="fi" data-ic="sparkle" data-s="16"></span>Dark Gaming Center</a>
             <a class="am-item" href="#/apps"><span class="fi" data-ic="layers" data-s="16"></span>Ứng dụng máy tính</a>
@@ -4018,7 +4080,7 @@ function parseHash(){
   const um=h.match(/^\/user\/([A-Za-z0-9_.\-]{1,40})$/);
   if(um)return{page:'user',name:um[1]};
   if(h==='/music')return{page:'dashboard'};
-  if(['/insights','/image','/pdf','/builder','/launch','/online','/wallet','/leaderboard','/analytics','/badges','/engine','/packs','/gaming','/devstudio','/video','/donate','/apps','/privacy','/admin'].includes(h))return{page:h.slice(1)};
+  if(['/insights','/image','/pdf','/builder','/launch','/online','/wallet','/leaderboard','/analytics','/badges','/engine','/packs','/gaming','/devstudio','/os','/video','/donate','/apps','/privacy','/admin'].includes(h))return{page:h.slice(1)};
   const p=h.replace(/^\//,'');
   if(['favorites','history','contact','profile','settings','novamail','languages','community','chat'].includes(p))return{page:p};
   return{page:'404'};
@@ -4030,7 +4092,7 @@ function route(){
   updateActive();crumbs(r);closeMenu();
   render(r);window.scrollTo(0,0);
 }
-const PAGE_NAMES={dashboard:'Khám Phá',devstudio:'Dark Dev Studio',gaming:'Dark Gaming Center',engine:'App máy tính',packs:'Gói tool',user:'Hồ sơ',wallet:'Nạp xu',leaderboard:'Bảng xếp hạng',analytics:'Analytics',badges:'Huy hiệu',online:'Tool online',launch:'Đăng & Ra mắt tool',favorites:'Yêu thích',history:'Lịch sử',contact:'Liên hệ & Mạng xã hội',profile:'Hồ sơ',settings:'Cài đặt',novamail:'NovaMails · Dịch vụ Mail',languages:'Ngôn ngữ thế giới',community:'Cộng đồng & Góp ý',multi:'Chế độ Đa nhiệm',insights:'Dashboard thông minh',builder:'Tạo tool của bạn',video:'Video Studio',donate:'Ủng hộ DARKTOOL',apps:'Ứng dụng máy tính',chat:'Chat chung',privacy:'Quyền riêng tư',admin:'Quản trị',image:'Image Studio',pdf:'PDF Studio','404':'Không tìm thấy'};
+const PAGE_NAMES={dashboard:'Khám Phá',os:'DarkTool OS',devstudio:'Dark Dev Studio',gaming:'Dark Gaming Center',engine:'App máy tính',packs:'Gói tool',user:'Hồ sơ',wallet:'Nạp xu',leaderboard:'Bảng xếp hạng',analytics:'Analytics',badges:'Huy hiệu',online:'Tool online',launch:'Đăng & Ra mắt tool',favorites:'Yêu thích',history:'Lịch sử',contact:'Liên hệ & Mạng xã hội',profile:'Hồ sơ',settings:'Cài đặt',novamail:'NovaMails · Dịch vụ Mail',languages:'Ngôn ngữ thế giới',community:'Cộng đồng & Góp ý',multi:'Chế độ Đa nhiệm',insights:'Dashboard thông minh',builder:'Tạo tool của bạn',video:'Video Studio',donate:'Ủng hộ DARKTOOL',apps:'Ứng dụng máy tính',chat:'Chat chung',privacy:'Quyền riêng tư',admin:'Quản trị',image:'Image Studio',pdf:'PDF Studio','404':'Không tìm thấy'};
 function crumbs(r){
   const t=r.page==='tool'&&TOOLS.find(x=>x.id===r.id);
   $('crumbs').innerHTML=t?`<span>${PAGE_NAMES.dashboard}</span> / <b>${esc(t.name)}</b>`:`<b>${PAGE_NAMES[r.page]}</b>`;
@@ -4055,6 +4117,7 @@ function render(r){
   else if(r.page==='packs'){v.innerHTML=packsHTML()}
   else if(r.page==='gaming'){v.innerHTML=gamingHTML()}
   else if(r.page==='devstudio'){v.innerHTML=devStudioHTML()}
+  else if(r.page==='os'){v.innerHTML=osPageHTML();initOS()}
   else if(r.page==='wallet'){v.innerHTML=walletHTML();initWallet()}
   else if(r.page==='user'){v.innerHTML=userHTML(r.name);initUser(r.name)}
   else if(r.page==='leaderboard'){v.innerHTML=leaderHTML();initLeader()}
@@ -4638,6 +4701,708 @@ ORDER BY created_at DESC
 LIMIT 5;`},
  {t:'Tìm file lớn hơn 100 MB',l:'sh',c:`find . -type f -size +100M -exec ls -lh {} \\;`}
 ];
+function osPageHTML(){
+ return `<div class="dos" id="osRoot"><header class="top">
+  <div class="brand">DarkTool <span>OS</span></div>
+  <div class="row" style="margin:0">
+    <button data-split="1">1 ô</button><button data-split="2">2 ô</button><button data-split="3">3 ô</button>
+  </div>
+  <div class="grow"></div>
+  <select id="os-presetSel" style="width:auto;min-width:170px"><option value="">Preset đã lưu…</option></select>
+  <button id="os-presetSave">Lưu preset</button>
+  <button id="os-palBtn" class="pri">Tìm nhanh <kbd>Ctrl K</kbd></button>
+</header>
+<div class="shell">
+  <nav class="side" id="os-side"></nav>
+  <main id="os-ws" class="ws n1"></main>
+</div>
+<button id="os-fab" class="fab">📝 Ghi chú</button>
+<section id="os-scratch" class="scratch" hidden>
+  <header><span>Ghi chú nháp</span><button id="os-scratchX">×</button></header>
+  <textarea id="os-scratchTa" placeholder="Nháp tự động lưu trên trình duyệt này…"></textarea>
+</section>
+<div id="os-pal" class="pal" hidden><div class="palbox">
+  <input id="os-palIn" placeholder="Tên công cụ, biểu thức (2+3*4), Unix timestamp, hoặc ngày (2026-01-01)" autocomplete="off">
+  <div id="os-palRes" class="palres"></div>
+</div></div>
+<div id="os-toast"></div></div>`;
+}
+function initOS(){
+ const root=document.getElementById('osRoot');
+ if(!root)return;
+
+/* ===== Tiện ích chung ===== */
+const $=(s,r=root)=>r.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(msg,bad){const t=$('#os-toast');t.textContent=msg;t.className='show'+(bad?' bad':'');clearTimeout(toast._t);toast._t=setTimeout(()=>t.className='',2600)}
+function download(name,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
+function fmtSize(n){return n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KB':(n/1048576).toFixed(2)+' MB'}
+const store={get(k,d){try{const v=localStorage.getItem('dtos.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('dtos.'+k,JSON.stringify(v))}catch(e){}}};
+
+/* ===== Đăng ký module ===== */
+const MODS=[];
+const GROUPS={A:'Dữ liệu & Pháp y',B:'Bảo mật & Truyền tải',C:'Phần cứng & Tín hiệu',D:'Media & Đồ họa'};
+function reg(m){MODS.push(m)}
+const modById=id=>MODS.find(m=>m.id===id)||MODS[0];
+
+/* ===== Lõi workspace ===== */
+const S={split:1,panes:[{mod:'links'},{mod:'crypto'},{mod:'jdiff'}],active:0};
+const live=new Map(); // ô -> {mod, unmount, getOut, setIn}
+function saveLayout(){store.set('layout',{split:S.split,panes:S.panes.map(p=>({mod:p.mod}))})}
+function loadLayout(){const l=store.get('layout',null);if(l&&l.split&&Array.isArray(l.panes)){S.split=Math.min(3,Math.max(1,l.split));S.panes=l.panes.map(p=>({mod:modById(p.mod).id}));while(S.panes.length<3)S.panes.push({mod:MODS[0].id})}}
+function mountPane(i,body){
+  const p=S.panes[i];const m=modById(p.mod);
+  const prev=live.get(i);if(prev&&prev.unmount){try{prev.unmount()}catch(e){}}
+  body.innerHTML='';
+  const api={toast,pipe:payload=>pipeFrom(i,payload)};
+  let inst={};
+  try{inst=m.mount(body,api)||{}}catch(e){body.innerHTML='<div class="bad">Lỗi khởi tạo: '+esc(e.message)+'</div>'}
+  live.set(i,{mod:m.id,...inst});
+}
+function renderWs(){
+  const ws=$('#os-ws');
+  [...live.values()].forEach(v=>{try{v.unmount&&v.unmount()}catch(e){}});live.clear();
+  ws.className='ws n'+S.split;ws.innerHTML='';
+  for(let i=0;i<S.split;i++){
+    const p=S.panes[i];
+    const el=document.createElement('section');
+    el.className='pane'+(i===S.active?' act':'');el.dataset.i=i;
+    const targets=[...Array(S.split).keys()].filter(j=>j!==i).map(j=>`<option value="${j}">Ô ${j+1}</option>`).join('');
+    el.innerHTML=`<header class="ph">
+      <select class="msel">${MODS.map(m=>`<option value="${m.id}"${m.id===p.mod?' selected':''}>${esc(m.name)}</option>`).join('')}</select>
+      <span class="grow"></span>
+      <select class="psel" style="width:auto;min-width:80px"${targets?'':' disabled'}>${targets||'<option>Không có ô đích</option>'}</select>
+      <button class="pgo" title="Đẩy kết quả sang ô đã chọn">Pipe to →</button>
+    </header><div class="pb"></div>`;
+    ws.appendChild(el);
+    mountPane(i,el.querySelector('.pb'));
+  }
+}
+function pipeFrom(i,payload){
+  const src=live.get(i);
+  const out=payload||(src&&src.getOut&&src.getOut());
+  if(!out||out.data==null||out.data===''){toast('Ô này chưa có kết quả để gửi.',true);return}
+  const el=$(`.pane[data-i="${i}"]`);
+  const j=el?Number(el.querySelector('.psel').value):NaN;
+  if(Number.isNaN(j)||!live.get(j)){toast('Chưa có ô đích. Hãy chia thành 2 hoặc 3 ô.',true);return}
+  const dst=live.get(j);
+  if(dst.setIn&&dst.setIn(out)!==false){toast(`Đã chuyển sang Ô ${j+1}: ${modById(S.panes[j].mod).name}`);}
+  else toast('Công cụ ở ô đích không nhận loại dữ liệu này.',true);
+}
+function setSplit(n){
+  S.split=n;
+  while(S.panes.length<n)S.panes.push({mod:MODS[S.panes.length%MODS.length].id});
+  if(S.active>=n)S.active=0;
+  saveLayout();renderWs();
+}
+function openInActive(id){S.panes[S.active].mod=id;saveLayout();renderWs()}
+function renderSide(){
+  const side=$('#os-side');
+  side.innerHTML=Object.keys(GROUPS).map(g=>{
+    const items=MODS.filter(m=>m.group===g);
+    if(!items.length)return '';
+    return `<h4>${GROUPS[g]}</h4>`+items.map(m=>`<button data-open="${m.id}">${esc(m.name)}</button>`).join('');
+  }).join('');
+}
+function renderPresets(){
+  const p=store.get('presets',{});
+  $('#os-presetSel').innerHTML='<option value="">Preset đã lưu…</option>'+Object.keys(p).map(k=>`<option value="${esc(k)}">${esc(k)}</option>`).join('');
+}
+
+/* ===== Ctrl+K: tìm nhanh, tính toán, timestamp ===== */
+function calc(src){
+  const s=src.replace(/\s+/g,'');let i=0;
+  const num=()=>{const m=/^\d+(\.\d+)?/.exec(s.slice(i));if(!m)throw Error('số');i+=m[0].length;return parseFloat(m[0])};
+  const atom=()=>{if(s[i]==='('){i++;const v=expr();if(s[i]!==')')throw Error(')');i++;return v}if(s[i]==='-'){i++;return -atom()}return num()};
+  const pow=()=>{const b=atom();if(s[i]==='^'){i++;return Math.pow(b,pow())}return b};
+  const term=()=>{let v=pow();while(s[i]==='*'||s[i]==='/'||s[i]==='%'){const op=s[i++];const r=pow();v=op==='*'?v*r:op==='/'?v/r:v%r}return v};
+  const expr=()=>{let v=term();while(s[i]==='+'||s[i]==='-'){const op=s[i++];const r=term();v=op==='+'?v+r:v-r}return v};
+  const v=expr();if(i!==s.length||!isFinite(v))throw Error('biểu thức');return v;
+}
+function palResults(q){
+  q=q.trim();const out=[];if(!q)return out;
+  if(/^[\d\s+\-*/%^().]+$/.test(q)&&/[+\-*/%^]/.test(q)){try{const v=calc(q);out.push({t:`${q} = ${Number(v.toPrecision(12))}`,copy:String(Number(v.toPrecision(12)))})}catch(e){}}
+  if(/^\d{10}$/.test(q)||/^\d{13}$/.test(q)){const d=new Date(q.length===10?+q*1000:+q);out.push({t:`Unix ${q} → ${d.toLocaleString('vi-VN')} (UTC ${d.toISOString()})`,copy:d.toISOString()})}
+  else if(/\d{4}/.test(q)&&!isNaN(Date.parse(q))){out.push({t:`${q} → Unix ${Math.floor(Date.parse(q)/1000)} giây`,copy:String(Math.floor(Date.parse(q)/1000))})}
+  MODS.filter(m=>(m.name+' '+GROUPS[m.group]+' '+(m.kw||'')).toLowerCase().includes(q.toLowerCase())).forEach(m=>out.push({t:'Mở: '+m.name,mod:m.id}));
+  return out;
+}
+let palSel=0,palList=[];
+function palPaint(){
+  palList=palResults($('#os-palIn').value);palSel=Math.min(palSel,Math.max(0,palList.length-1));
+  $('#os-palRes').innerHTML=palList.map((r,i)=>`<button data-pi="${i}" class="${i===palSel?'on':''}">${esc(r.t)}</button>`).join('')||'<div class="muted">Không có kết quả.</div>';
+}
+function palOpen(){$('#os-pal').hidden=false;$('#os-palIn').value='';palSel=0;palPaint();setTimeout(()=>$('#os-palIn').focus(),0)}
+function palClose(){$('#os-pal').hidden=true}
+function palPick(i){
+  const r=palList[i];if(!r)return;
+  if(r.mod){palClose();openInActive(r.mod);}
+  else if(r.copy!=null){navigator.clipboard&&navigator.clipboard.writeText(r.copy);toast('Đã sao chép: '+r.copy);palClose()}
+}
+
+/* ===== Khởi động ===== */
+function boot(){
+  loadLayout();renderSide();renderPresets();renderWs();
+  const sc=store.get('scratch','');$('#os-scratchTa').value=sc;
+  $('#os-scratchTa').addEventListener('input',e=>store.set('scratch',e.target.value));
+}
+const kh=e=>{
+  if(!root.isConnected)return;
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();e.stopImmediatePropagation();palOpen()}
+  else if(e.key==='Escape'&&!$('#os-pal').hidden){palClose()}
+};
+window.addEventListener('keydown',kh,true);
+const ivk=setInterval(()=>{if(!root.isConnected){window.removeEventListener('keydown',kh,true);[...live.values()].forEach(v=>{try{v.unmount&&v.unmount()}catch(e){}});clearInterval(ivk)}},1000);
+
+$('#os-palBtn').onclick=palOpen;
+$('#os-pal').addEventListener('click',e=>{if(e.target.id==='pal')palClose();const b=e.target.closest('[data-pi]');if(b)palPick(Number(b.dataset.pi))});
+$('#os-palIn').addEventListener('input',()=>{palSel=0;palPaint()});
+$('#os-palIn').addEventListener('keydown',e=>{
+  if(e.key==='ArrowDown'){e.preventDefault();palSel=Math.min(palList.length-1,palSel+1);palPaint()}
+  else if(e.key==='ArrowUp'){e.preventDefault();palSel=Math.max(0,palSel-1);palPaint()}
+  else if(e.key==='Enter'){e.preventDefault();palPick(palSel)}
+});
+root.querySelectorAll('[data-split]').forEach(b=>b.onclick=()=>setSplit(Number(b.dataset.split)));
+$('#os-side').addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b)openInActive(b.dataset.open)});
+$('#os-ws').addEventListener('click',e=>{
+  const pane=e.target.closest('.pane');if(!pane)return;
+  const i=Number(pane.dataset.i);
+  if(S.active!==i){S.active=i;root.querySelectorAll('.pane').forEach(p=>p.classList.toggle('act',Number(p.dataset.i)===i))}
+  if(e.target.closest('.pgo')){pipeFrom(i)}
+});
+$('#os-ws').addEventListener('change',e=>{
+  if(e.target.classList.contains('msel')){const i=Number(e.target.closest('.pane').dataset.i);S.panes[i].mod=e.target.value;saveLayout();mountPane(i,e.target.closest('.pane').querySelector('.pb'))}
+});
+$('#os-presetSave').onclick=()=>{
+  const name=prompt('Tên preset (ví dụ: Làm việc với JWT)');if(!name)return;
+  const p=store.get('presets',{});p[name]={split:S.split,panes:S.panes.map(x=>({mod:x.mod}))};store.set('presets',p);renderPresets();$('#os-presetSel').value=name;toast('Đã lưu preset: '+name);
+};
+$('#os-presetSel').onchange=e=>{
+  const p=store.get('presets',{})[e.target.value];if(!p)return;
+  S.split=p.split;S.panes=p.panes.map(x=>({mod:modById(x.mod).id}));while(S.panes.length<3)S.panes.push({mod:MODS[0].id});
+  saveLayout();renderWs();
+};
+$('#os-fab').onclick=()=>{const s=$('#os-scratch');s.hidden=!s.hidden;if(!s.hidden)$('#os-scratchTa').focus()};
+$('#os-scratchX').onclick=()=>{$('#os-scratch').hidden=true};
+
+
+/* ---------- A1: Binary & Magic-Byte Inspector ---------- */
+const MAGIC=[
+  ['PNG',[0x89,0x50,0x4E,0x47,0x0D,0x0A,0x1A,0x0A],0,['png']],
+  ['JPEG',[0xFF,0xD8,0xFF],0,['jpg','jpeg']],
+  ['GIF',[0x47,0x49,0x46,0x38],0,['gif']],
+  ['PDF',[0x25,0x50,0x44,0x46],0,['pdf']],
+  ['ZIP (ZIP/DOCX/XLSX/APK/JAR)',[0x50,0x4B,0x03,0x04],0,['zip','docx','xlsx','pptx','apk','jar']],
+  ['WebAssembly',[0x00,0x61,0x73,0x6D],0,['wasm']],
+  ['ELF (Linux)',[0x7F,0x45,0x4C,0x46],0,['so','elf','bin','out']],
+  ['EXE/DLL (Windows)',[0x4D,0x5A],0,['exe','dll','sys','scr']],
+  ['GZIP',[0x1F,0x8B],0,['gz','tgz']],
+  ['7-Zip',[0x37,0x7A,0xBC,0xAF,0x27,0x1C],0,['7z']],
+  ['MP3 (ID3)',[0x49,0x44,0x33],0,['mp3']],
+  ['MP4/MOV (ftyp)',[0x66,0x74,0x79,0x70],4,['mp4','mov','m4a','m4v']],
+  ['WebP',[0x57,0x45,0x42,0x50],8,['webp']],
+  ['WAV',[0x57,0x41,0x56,0x45],8,['wav']]
+];
+function detectMagic(u8){
+  const hit=MAGIC.find(([n,sig,off])=>u8.length>=off+sig.length&&sig.every((b,i)=>u8[off+i]===b));
+  return hit||null;
+}
+function hexDump(u8,base){
+  let s='';
+  for(let i=0;i<u8.length;i+=16){
+    const row=u8.subarray(i,i+16);
+    const hx=[...row].map(b=>b.toString(16).padStart(2,'0')).join(' ').padEnd(47,' ');
+    const asc=[...row].map(b=>b>=32&&b<127?String.fromCharCode(b):'.').join('');
+    s+=(base+i).toString(16).padStart(8,'0')+'  '+hx+'  |'+asc+'|\n';
+  }
+  return s;
+}
+reg({id:'bin',name:'Binary & Magic-Byte',group:'A',kw:'hex dump magic byte file strings nhị phân',
+mount(el,api){
+  el.innerHTML=`<div class="drop" id="os-bDrop">Kéo thả file vào đây, hoặc bấm để chọn</div><input type="file" id="os-bFile" hidden>
+  <div class="row"><div style="flex:1"><label class="lbl">Bắt đầu (byte)</label><input id="os-bOff" type="number" value="0" min="0"></div>
+  <div style="flex:1"><label class="lbl">Số byte hiển thị (tối đa 65536)</label><input id="os-bLen" type="number" value="512" min="16" max="65536"></div></div>
+  <div id="os-bInfo" class="card muted">Chưa có file.</div>
+  <pre id="os-bHex" class="mono card" style="white-space:pre;max-height:260px;margin:0"></pre>
+  <div class="row"><button id="os-bStr" class="pri">Trích chuỗi (strings)</button><button id="os-bDl">Tải hex dump</button></div>
+  <div id="os-bStrs" class="mono" style="max-height:220px;overflow:auto"></div>`;
+  let file=null;
+  const q=s=>el.querySelector(s);
+  const load=async f=>{if(!f)return;file=f;await show()};
+  q('#os-bDrop').onclick=()=>q('#os-bFile').click();
+  q('#os-bFile').onchange=e=>load(e.target.files[0]);
+  const d=q('#os-bDrop');
+  d.ondragover=e=>{e.preventDefault();d.classList.add('hover')};
+  d.ondragleave=()=>d.classList.remove('hover');
+  d.ondrop=e=>{e.preventDefault();d.classList.remove('hover');load(e.dataTransfer.files[0])};
+  q('#os-bOff').onchange=()=>show();q('#os-bLen').onchange=()=>show();
+  async function show(){
+    if(!file)return;
+    const off=Math.max(0,+q('#os-bOff').value||0);
+    const len=Math.min(65536,Math.max(16,+q('#os-bLen').value||512));
+    const u8=new Uint8Array(await file.slice(off,off+len).arrayBuffer());
+    q('#os-bHex').textContent=hexDump(u8,off)||'(trống)';
+    const head=new Uint8Array(await file.slice(0,16).arrayBuffer());
+    const hit=detectMagic(head);
+    const ext=(file.name.split('.').pop()||'').toLowerCase();
+    let verdict;
+    if(!hit)verdict='Không nhận diện được chữ ký định dạng.';
+    else if(hit[3].includes(ext))verdict=`<span class="ok">Khớp đuôi .${esc(ext)}</span>: ${esc(hit[0])}`;
+    else verdict=`<span class="bad">Lệch đuôi</span>: đuôi .${esc(ext)} nhưng nội dung thật là ${esc(hit[0])}`;
+    q('#os-bInfo').innerHTML=`${esc(file.name)} · ${fmtSize(file.size)}<br>${verdict}<br><span class="muted">Mã đầu: ${[...head.slice(0,8)].map(b=>b.toString(16).padStart(2,'0')).join(' ')}</span>`;
+  }
+  q('#os-bStr').onclick=async()=>{
+    if(!file)return toast('Chưa có file.',true);
+    const buf=new Uint8Array(await file.slice(0,2*1024*1024).arrayBuffer());
+    const out=[];let start=-1;
+    for(let i=0;i<=buf.length;i++){
+      const b=i<buf.length?buf[i]:0;
+      const ok=(b>=32&&b<127)||b===9;
+      if(ok&&start<0)start=i;
+      if(!ok&&start>=0){if(i-start>=6)out.push([start,new TextDecoder().decode(buf.slice(start,i))]);start=-1;if(out.length>=300)break}
+    }
+    q('#os-bStrs').innerHTML=out.length?out.map(([o,s])=>`<div><span class="muted">${o.toString(16)}</span>  ${esc(s)}</div>`).join(''):'<span class="muted">Không tìm thấy chuỗi từ 6 ký tự trở lên trong 2 MB đầu.</span>';
+  };
+  q('#os-bDl').onclick=()=>{if(!file)return toast('Chưa có file.',true);download('hexdump.txt',new Blob([q('#os-bHex').textContent],{type:'text/plain'}))};
+  return{
+    getOut:()=>q('#os-bHex').textContent?{type:'text',data:q('#os-bHex').textContent}:null,
+    setIn:p=>{if(p.type==='text'){toast('Ô Binary chỉ nhận file, hãy kéo file vào.');return false}return false}
+  };
+}});
+
+/* ---------- A2: Semantic JSON Diff & Query ---------- */
+const jtype=v=>v===null?'null':Array.isArray(v)?'array':typeof v;
+function jsonDiff(a,b,path='',out=[]){
+  if(a===b)return out;
+  const ta=jtype(a),tb=jtype(b);
+  if(ta!==tb){out.push({k:'đổi kiểu',path,from:a,to:b});return out}
+  if(ta==='array'){
+    const n=Math.max(a.length,b.length);
+    for(let i=0;i<n;i++){
+      const p=`${path}[${i}]`;
+      if(i>=a.length)out.push({k:'thêm',path:p,to:b[i]});
+      else if(i>=b.length)out.push({k:'xóa',path:p,from:a[i]});
+      else jsonDiff(a[i],b[i],p,out);
+    }
+    return out;
+  }
+  if(ta==='object'){
+    const keys=[...new Set([...Object.keys(a),...Object.keys(b)])].sort();
+    for(const k of keys){
+      const p=path?`${path}.${k}`:k;
+      if(!(k in b))out.push({k:'xóa',path:p,from:a[k]});
+      else if(!(k in a))out.push({k:'thêm',path:p,to:b[k]});
+      else jsonDiff(a[k],b[k],p,out);
+    }
+    return out;
+  }
+  out.push({k:'đổi',path,from:a,to:b});
+  return out;
+}
+function jsonGet(root,path){
+  if(!path.trim())return root;
+  const toks=path.match(/[^.[\]]+|\[\d+\]/g)||[];
+  let cur=root;
+  for(const t of toks){
+    if(cur==null)throw Error('không có đường dẫn này');
+    const key=t.startsWith('[')?Number(t.slice(1,-1)):t;
+    if(!(key in Object(cur)))throw Error(`không có khóa "${key}"`);
+    cur=cur[key];
+  }
+  return cur;
+}
+reg({id:'jdiff',name:'JSON Diff & Query',group:'A',kw:'json so sánh diff query đường dẫn',
+mount(el,api){
+  el.innerHTML=`<div class="row" style="align-items:stretch"><div style="flex:1;min-width:200px"><label class="lbl">JSON A</label><textarea id="os-jA" class="mono" rows="7" spellcheck="false">{"ten":"DarkTool","phien_ban":2,"tinh_nang":["jwt","hash"],"mo":true}</textarea></div>
+  <div style="flex:1;min-width:200px"><label class="lbl">JSON B</label><textarea id="os-jB" class="mono" rows="7" spellcheck="false">{"mo":true,"phien_ban":3,"tinh_nang":["jwt","aes","hash"],"tac_gia":"Ai đó"}</textarea></div></div>
+  <div class="row"><button id="os-jCmp" class="pri">So sánh theo cấu trúc</button><span class="muted">Không phụ thuộc thứ tự khóa.</span></div>
+  <div id="os-jRes" class="card muted">Bấm So sánh để xem khác biệt.</div>
+  <label class="lbl">Truy vấn đường dẫn (ví dụ: tinh_nang[1] hoặc a.b[0].c)</label>
+  <div class="row"><input id="os-jPath" class="mono" placeholder="tinh_nang[1]"><button id="os-jQ">Lấy giá trị (A)</button></div>
+  <pre id="os-jQOut" class="mono card" style="white-space:pre-wrap;margin:0;max-height:200px"></pre>`;
+  const q=s=>el.querySelector(s);
+  const parseBoth=()=>{try{return{a:JSON.parse(q('#os-jA').value),b:JSON.parse(q('#os-jB').value)}}catch(e){throw Error('JSON không hợp lệ: '+e.message)}};
+  q('#os-jCmp').onclick=()=>{
+    try{
+      const {a,b}=parseBoth();const d=jsonDiff(a,b);
+      if(!d.length){q('#os-jRes').innerHTML='<span class="ok">Hai JSON giống nhau về cấu trúc và giá trị.</span>';return}
+      q('#os-jRes').innerHTML=`<div class="muted">${d.length} khác biệt</div><table class="t"><thead><tr><th>Loại</th><th>Đường dẫn</th><th>A</th><th>B</th></tr></thead><tbody>${d.map(x=>`<tr><td class="${x.k==='thêm'?'ok':x.k==='xóa'||x.k==='đổi kiểu'?'bad':''}">${x.k}</td><td class="mono">${esc(x.path||'(gốc)')}</td><td class="mono">${x.from===undefined?'':esc(JSON.stringify(x.from))}</td><td class="mono">${x.to===undefined?'':esc(JSON.stringify(x.to))}</td></tr>`).join('')}</tbody></table>`;
+    }catch(e){q('#os-jRes').innerHTML=`<span class="bad">${esc(e.message)}</span>`}
+  };
+  q('#os-jQ').onclick=()=>{
+    try{const a=JSON.parse(q('#os-jA').value);const v=jsonGet(a,q('#os-jPath').value);q('#os-jQOut').textContent=JSON.stringify(v,null,2)}
+    catch(e){q('#os-jQOut').textContent='Lỗi: '+e.message}
+  };
+  return{
+    getOut:()=>q('#os-jQOut').textContent?{type:'json',data:q('#os-jQOut').textContent}:{type:'json',data:q('#os-jA').value},
+    setIn:p=>{if(p.type==='json'||p.type==='text'){q('#os-jA').value=typeof p.data==='string'?p.data:JSON.stringify(p.data,null,2);return true}return false}
+  };
+}});
+
+/* ---------- B1: Crypto & JWT Workbench ---------- */
+const enc=new TextEncoder(),dec=new TextDecoder();
+const u8b64=u8=>{let s='';for(const b of u8)s+=String.fromCharCode(b);return btoa(s)};
+const b64u8=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const b64urlDecode=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return dec.decode(b64u8(s))};
+async function hashHex(alg,text){
+  const buf=await crypto.subtle.digest(alg,enc.encode(text));
+  return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+async function aesKey(pass,salt){
+  const base=await crypto.subtle.importKey('raw',enc.encode(pass),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:150000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+}
+async function aesEncrypt(pass,text){
+  const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+  const key=await aesKey(pass,salt);
+  const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,enc.encode(text)));
+  const out=new Uint8Array(28+ct.length);out.set(salt,0);out.set(iv,16);out.set(ct,28);
+  return u8b64(out);
+}
+async function aesDecrypt(pass,b64){
+  const buf=b64u8(b64.trim());
+  if(buf.length<29)throw Error('dữ liệu quá ngắn');
+  const salt=buf.slice(0,16),iv=buf.slice(16,28),ct=buf.slice(28);
+  const key=await aesKey(pass,salt);
+  try{return dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv},key,ct))}
+  catch(e){throw Error('sai mật khẩu hoặc dữ liệu đã bị thay đổi')}
+}
+reg({id:'crypto',name:'Crypto & JWT',group:'B',kw:'jwt decode hash sha aes mã hóa giải mã token',
+mount(el,api){
+  el.innerHTML=`<div class="card"><b>Giải mã JWT</b> <span class="muted">(chỉ đọc, không kiểm tra chữ ký)</span>
+    <textarea id="os-jwt" class="mono" rows="3" placeholder="eyJhbGciOi..."></textarea>
+    <div class="row"><button id="os-jwtGo">Giải mã</button></div><pre id="os-jwtOut" class="mono" style="white-space:pre-wrap;margin:0"></pre></div>
+  <div class="card"><b>Băm (hash)</b>
+    <label class="lbl">Văn bản</label><textarea id="os-hIn" class="mono" rows="2" placeholder="Nhập văn bản cần băm"></textarea>
+    <div class="row"><button id="os-hGo">SHA-1 / SHA-256 / SHA-512</button></div>
+    <div id="os-hOut" class="mono" style="word-break:break-all"></div></div>
+  <div class="card"><b>AES-256-GCM</b> <span class="muted">Khóa lấy từ mật khẩu (PBKDF2, 150.000 vòng).</span>
+    <label class="lbl">Mật khẩu</label><input id="os-aPass" type="password" autocomplete="new-password">
+    <label class="lbl">Văn bản cần mã hóa / chuỗi đã mã hóa cần giải mã</label><textarea id="os-aIn" class="mono" rows="3"></textarea>
+    <div class="row"><button id="os-aEnc" class="pri">Mã hóa</button><button id="os-aDec">Giải mã</button></div>
+    <label class="lbl">Kết quả</label><textarea id="os-aOut" class="mono" rows="3" readonly></textarea><div id="os-aSt" class="muted"></div></div>`;
+  const q=s=>el.querySelector(s);
+  q('#os-jwtGo').onclick=()=>{
+    const t=q('#os-jwt').value.trim();const parts=t.split('.');
+    if(parts.length!==3){q('#os-jwtOut').innerHTML='<span class="bad">Chuỗi không đúng định dạng JWT (cần 3 phần, cách nhau bằng dấu chấm).</span>';return}
+    try{
+      const h=JSON.parse(b64urlDecode(parts[0])),p=JSON.parse(b64urlDecode(parts[1]));
+      let info='';
+      if(p.exp)info+=`\nHết hạn: ${new Date(p.exp*1000).toLocaleString('vi-VN')} → ${p.exp*1000<Date.now()?'ĐÃ HẾT HẠN':'còn hiệu lực'}`;
+      if(p.iat)info+=`\nCấp lúc: ${new Date(p.iat*1000).toLocaleString('vi-VN')}`;
+      q('#os-jwtOut').textContent='HEADER\n'+JSON.stringify(h,null,2)+'\n\nPAYLOAD\n'+JSON.stringify(p,null,2)+info+'\n\nChữ ký (base64url): '+parts[2].slice(0,24)+'…';
+    }catch(e){q('#os-jwtOut').innerHTML='<span class="bad">Không giải mã được: '+esc(e.message)+'</span>'}
+  };
+  q('#os-hGo').onclick=async()=>{
+    const t=q('#os-hIn').value;
+    const rows=await Promise.all(['SHA-1','SHA-256','SHA-512'].map(async a=>`${a}: ${await hashHex(a,t)}`));
+    q('#os-hOut').textContent=rows.join('\n');
+  };
+  q('#os-aEnc').onclick=async()=>{
+    const pass=q('#os-aPass').value;if(!pass)return toast('Nhập mật khẩu.',true);
+    q('#os-aSt').textContent='Đang mã hóa…';
+    try{q('#os-aOut').value=await aesEncrypt(pass,q('#os-aIn').value);q('#os-aSt').innerHTML='<span class="ok">Đã mã hóa.</span>'}
+    catch(e){q('#os-aSt').innerHTML='<span class="bad">'+esc(e.message)+'</span>'}
+  };
+  q('#os-aDec').onclick=async()=>{
+    const pass=q('#os-aPass').value;if(!pass)return toast('Nhập mật khẩu.',true);
+    q('#os-aSt').textContent='Đang giải mã…';
+    try{q('#os-aOut').value=await aesDecrypt(pass,q('#os-aIn').value);q('#os-aSt').innerHTML='<span class="ok">Đã giải mã.</span>'}
+    catch(e){q('#os-aSt').innerHTML='<span class="bad">'+esc(e.message)+'</span>'}
+  };
+  return{
+    getOut:()=>({type:'text',data:q('#os-aOut').value||q('#os-hIn').value}),
+    setIn:p=>{q('#os-hIn').value=String(p.data);q('#os-aIn').value=String(p.data);return true}
+  };
+}});
+
+/* ---------- B2: Link Tracking Stripper ---------- */
+const TRACK_RE=/^(utm_[a-z_]+|fbclid|gclid|yclid|msclkid|mc_cid|mc_eid|igshid|_hsenc|_hsmi|mkt_tok|ref_src|ref_url|si|feature|vero_id|__s)$/i;
+function stripUrl(raw){
+  const u=new URL(raw.trim());
+  const removed=[];
+  [...u.searchParams.keys()].forEach(k=>{if(TRACK_RE.test(k)){removed.push(k);}});
+  const kept=[...u.searchParams.entries()].filter(([k])=>!TRACK_RE.test(k));
+  u.search='';kept.forEach(([k,v])=>u.searchParams.append(k,v));
+  return{clean:u.href,removed,kept};
+}
+reg({id:'links',name:'Link Tracking Stripper',group:'B',kw:'url utm fbclid gclid theo dõi tham số link',
+mount(el,api){
+  el.innerHTML=`<label class="lbl">Dán một hoặc nhiều link (mỗi dòng một link)</label>
+  <textarea id="os-lIn" class="mono" rows="5" placeholder="https://example.com/bai-viet?id=5&utm_source=fb&fbclid=abc"></textarea>
+  <div class="row"><button id="os-lGo" class="pri">Làm sạch link</button><button id="os-lCopy">Sao chép kết quả</button></div>
+  <label class="lbl">Link đã làm sạch</label><textarea id="os-lOut" class="mono" rows="4" readonly></textarea>
+  <div id="os-lInfo" class="card muted"></div>`;
+  const q=s=>el.querySelector(s);
+  const run=()=>{
+    const lines=q('#os-lIn').value.split('\n').map(x=>x.trim()).filter(Boolean);
+    const outs=[];let removedTotal=0;const rows=[];
+    for(const line of lines){
+      try{const r=stripUrl(line);outs.push(r.clean);removedTotal+=r.removed.length;rows.push(`<tr><td class="mono">${esc(r.removed.join(', ')||'không có')}</td><td class="mono">${esc(r.kept.map(([k,v])=>k+'='+v).join('&')||'(không tham số)')}</td></tr>`)}
+      catch(e){outs.push('(không phải link hợp lệ: '+line+')')}
+    }
+    q('#os-lOut').value=outs.join('\n');
+    q('#os-lInfo').innerHTML=lines.length?`Đã gỡ <b>${removedTotal}</b> tham số theo dõi.<table class="t" style="margin-top:6px"><thead><tr><th>Đã gỡ</th><th>Còn lại</th></tr></thead><tbody>${rows.join('')}</tbody></table>`:'Dán link để bắt đầu.';
+  };
+  q('#os-lGo').onclick=run;q('#os-lIn').addEventListener('input',run);
+  q('#os-lCopy').onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(q('#os-lOut').value);toast('Đã sao chép.')};
+  return{
+    getOut:()=>({type:'text',data:q('#os-lOut').value}),
+    setIn:p=>{q('#os-lIn').value=String(p.data);run();return true}
+  };
+}});
+
+/* ---------- C1: Oscilloscope & Tone Generator ---------- */
+reg({id:'scope',name:'Scope & Tone',group:'C',kw:'âm thanh sóng fft micro tone oscilloscope tần số',
+mount(el,api){
+  el.innerHTML=`<div class="card"><b>Máy phát âm</b>
+    <div class="row"><select id="os-tWave" style="width:auto"><option>sine</option><option>square</option><option>sawtooth</option><option>triangle</option></select>
+    <input id="os-tFreq" type="number" value="440" min="20" max="20000" style="width:120px"><span class="muted">Hz</span>
+    <span class="muted">Âm lượng</span><input id="os-tVol" type="range" min="0" max="100" value="15" style="width:140px">
+    <button id="os-tGo" class="pri">Phát</button><button id="os-tStop">Dừng</button></div>
+    <div class="muted">Âm lượng mặc định thấp để tránh chói tai.</div></div>
+  <div class="card"><b>Micro: dạng sóng và phổ tần số</b>
+    <div class="row"><button id="os-mGo" class="pri">Bật micro</button><button id="os-mStop">Tắt micro</button></div>
+    <canvas id="os-cWave" class="viz" width="600" height="160"></canvas>
+    <canvas id="os-cFft" class="viz" width="600" height="160"></canvas>
+    <div id="os-mErr" class="muted"></div></div>`;
+  const q=s=>el.querySelector(s);
+  let ac=null,osc=null,gain=null,stream=null,an=null,raf=0;
+  const ctx=()=>{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();return ac};
+  const stopTone=()=>{try{osc&&osc.stop()}catch(e){}osc=null};
+  q('#os-tGo').onclick=()=>{
+    const c=ctx();stopTone();
+    osc=c.createOscillator();gain=c.createGain();
+    osc.type=q('#os-tWave').value;
+    osc.frequency.value=Math.min(20000,Math.max(20,+q('#os-tFreq').value||440));
+    gain.gain.value=(+q('#os-tVol').value)/100*0.5;
+    osc.connect(gain).connect(c.destination);osc.start();
+  };
+  q('#os-tStop').onclick=stopTone;
+  q('#os-tVol').oninput=e=>{if(gain)gain.gain.value=(+e.target.value)/100*0.5};
+  const cw=q('#os-cWave'),cf=q('#os-cFft'),gw=cw.getContext('2d'),gf=cf.getContext('2d');
+  function loop(){
+    if(!an)return;
+    const td=new Uint8Array(an.fftSize),fd=new Uint8Array(an.frequencyBinCount);
+    an.getByteTimeDomainData(td);an.getByteFrequencyData(fd);
+    gw.fillStyle='#000';gw.fillRect(0,0,cw.width,cw.height);
+    gw.strokeStyle='#34d399';gw.lineWidth=2;gw.beginPath();
+    const step=cw.width/td.length;
+    for(let i=0;i<td.length;i++){const y=td[i]/255*cw.height;i?gw.lineTo(i*step,y):gw.moveTo(0,y)}
+    gw.stroke();
+    gf.fillStyle='#000';gf.fillRect(0,0,cf.width,cf.height);
+    const bars=120,bw=cf.width/bars;
+    for(let i=0;i<bars;i++){const v=fd[Math.floor(i*fd.length/bars/2)]/255;const h=v*cf.height;gf.fillStyle='#22d3ee';gf.fillRect(i*bw,cf.height-h,bw-1,h)}
+    raf=requestAnimationFrame(loop);
+  }
+  q('#os-mGo').onclick=async()=>{
+    q('#os-mErr').textContent='';
+    try{
+      stream=await navigator.mediaDevices.getUserMedia({audio:true});
+      const c=ctx();const src=c.createMediaStreamSource(stream);
+      an=c.createAnalyser();an.fftSize=2048;src.connect(an);
+      cancelAnimationFrame(raf);loop();
+    }catch(e){q('#os-mErr').innerHTML='<span class="bad">Không mở được micro: '+esc(e.message)+'. Hãy cho phép quyền micro rồi thử lại.</span>'}
+  };
+  q('#os-mStop').onclick=()=>{
+    cancelAnimationFrame(raf);an=null;
+    if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
+    gw.clearRect(0,0,cw.width,cw.height);gf.clearRect(0,0,cf.width,cf.height);
+  };
+  return{
+    unmount:()=>{cancelAnimationFrame(raf);stopTone();if(stream)stream.getTracks().forEach(t=>t.stop());an=null},
+    getOut:()=>({type:'text',data:`sóng: ${q('#os-tWave').value}, tần số: ${q('#os-tFreq').value} Hz`}),
+    setIn:p=>{const f=parseFloat(p.data);if(!isNaN(f)){q('#os-tFreq').value=Math.round(f);return true}return false}
+  };
+}});
+
+/* ---------- C2: Display & Input Latency Lab ---------- */
+reg({id:'latency',name:'Display & Input Lab',group:'C',kw:'fps màn hình phím độ trễ điểm chết dead pixel chuột',
+mount(el,api){
+  el.innerHTML=`<div class="card"><b>FPS trình duyệt</b>
+    <div id="os-fpsV" style="font-size:30px;font-weight:700">-- FPS</div>
+    <div id="os-fpsA" class="muted">Đo theo khung hình (requestAnimationFrame). Số này phụ thuộc trình duyệt, tab đang mở và máy.</div></div>
+  <div class="card"><b>Kiểm tra điểm chết</b> <span class="muted">Bấm ô để đổi màu. Bấm nút để vào toàn màn hình, nhấn Esc để thoát.</span>
+    <div id="os-sw" class="swatch" style="margin-top:8px">Bấm để đổi màu</div>
+    <div class="row"><button id="os-swFs">Toàn màn hình</button></div></div>
+  <div class="card"><b>Độ trễ và mã phím</b> <span class="muted">Bấm vào ô rồi nhấn phím.</span>
+    <div id="os-kIn" tabindex="0" class="swatch" style="height:64px;color:#a1a1aa;margin-top:8px">Bấm vào đây rồi nhấn phím</div>
+    <table class="t" style="margin-top:8px"><thead><tr><th>code</th><th>key</th><th>keyCode</th><th>Cách lần nhấn trước</th></tr></thead><tbody id="os-kBody"></tbody></table></div>`;
+  const q=s=>el.querySelector(s);
+  let frames=0,last=performance.now(),raf=0,hist=[];
+  function fpsLoop(t){
+    frames++;
+    if(t-last>=1000){const f=Math.round(frames*1000/(t-last));hist.push(f);if(hist.length>5)hist.shift();q('#os-fpsV').textContent=f+' FPS';q('#os-fpsA').textContent='Trung bình 5 giây: '+Math.round(hist.reduce((a,b)=>a+b,0)/hist.length)+' FPS';frames=0;last=t}
+    raf=requestAnimationFrame(fpsLoop);
+  }
+  raf=requestAnimationFrame(fpsLoop);
+  const COLORS=['#ff0000','#00ff00','#0000ff','#ffffff','#000000'];
+  let ci=0;
+  const sw=q('#os-sw');
+  sw.onclick=()=>{ci=(ci+1)%COLORS.length;sw.style.background=COLORS[ci];sw.style.color=ci===3?'#000':'#888'};
+  q('#os-swFs').onclick=()=>{(sw.requestFullscreen||sw.webkitRequestFullscreen).call(sw)};
+  let prevT=0;
+  const kIn=q('#os-kIn');
+  kIn.onkeydown=e=>{
+    const now=performance.now();
+    const d=prevT?Math.round(now-prevT)+' ms':'—';prevT=now;
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td class="mono">${esc(e.code)}</td><td class="mono">${esc(e.key===' '?'Space':e.key)}</td><td class="mono">${e.keyCode}</td><td class="mono">${d}</td>`;
+    const body=q('#os-kBody');body.prepend(tr);while(body.children.length>15)body.lastChild.remove();
+    if(e.code==='Space')e.preventDefault();
+  };
+  return{
+    unmount:()=>cancelAnimationFrame(raf),
+    getOut:()=>({type:'text',data:q('#os-fpsV').textContent}),
+    setIn:()=>false
+  };
+}});
+
+/* ---------- D1: Image Optimizer & Base64 Studio ---------- */
+reg({id:'img',name:'Image Optimizer & Base64',group:'D',kw:'nén ảnh webp jpeg png base64 data uri',
+mount(el,api){
+  el.innerHTML=`<div class="drop" id="os-iDrop">Chọn ảnh (PNG, JPG, WEBP, GIF) hoặc kéo thả vào đây</div><input type="file" id="os-iFile" accept="image/*" hidden>
+  <div class="row">
+    <div style="flex:1;min-width:140px"><label class="lbl">Định dạng đầu ra</label><select id="os-iFmt"><option value="image/webp">WebP</option><option value="image/jpeg">JPEG</option><option value="image/png">PNG</option></select></div>
+    <div style="flex:1;min-width:140px"><label class="lbl">Chất lượng: <span id="os-iQv">80</span>%</label><input id="os-iQ" type="range" min="10" max="100" value="80" style="width:100%"></div>
+    <div style="flex:1;min-width:140px"><label class="lbl">Chiều rộng tối đa (px, 0 = giữ nguyên)</label><input id="os-iW" type="number" value="0" min="0"></div>
+  </div>
+  <div id="os-iInfo" class="card muted">Chưa có ảnh.</div>
+  <img id="os-iPrev" alt="" style="max-width:100%;border-radius:10px;display:none;margin-top:6px">
+  <div class="row"><button id="os-iRun" class="pri">Nén & chuyển định dạng</button><button id="os-iDl">Tải về</button></div>
+  <label class="lbl">Data URI (Base64) của kết quả</label>
+  <textarea id="os-iOut" class="mono" rows="4" readonly></textarea>`;
+  const q=s=>el.querySelector(s);
+  let src=null,srcName='anh',result=null;
+  const EXT={'image/webp':'webp','image/jpeg':'jpg','image/png':'png'};
+  q('#os-iQ').oninput=()=>{q('#os-iQv').textContent=q('#os-iQ').value};
+  const d=q('#os-iDrop');
+  d.onclick=()=>q('#os-iFile').click();
+  q('#os-iFile').onchange=e=>loadBlob(e.target.files[0]);
+  d.ondragover=e=>{e.preventDefault();d.classList.add('hover')};
+  d.ondragleave=()=>d.classList.remove('hover');
+  d.ondrop=e=>{e.preventDefault();d.classList.remove('hover');loadBlob(e.dataTransfer.files[0])};
+  async function loadBlob(blob,name){
+    if(!blob)return;
+    src=blob;srcName=(name||blob.name||'anh').replace(/\.[^.]+$/,'');
+    const url=URL.createObjectURL(blob);
+    q('#os-iPrev').src=url;q('#os-iPrev').style.display='block';
+    q('#os-iInfo').textContent=`Gốc: ${fmtSize(blob.size)}`;
+  }
+  q('#os-iRun').onclick=async()=>{
+    if(!src)return toast('Chưa có ảnh.',true);
+    try{
+      const bmp=await createImageBitmap(src);
+      const maxW=+q('#os-iW').value||0;
+      const w=maxW&&bmp.width>maxW?maxW:bmp.width;const h=Math.round(bmp.height*w/bmp.width);
+      const cv=document.createElement('canvas');cv.width=w;cv.height=h;
+      const cx=cv.getContext('2d');cx.drawImage(bmp,0,0,w,h);
+      const fmt=q('#os-iFmt').value;
+      const blob=await new Promise(r=>cv.toBlob(r,fmt,fmt==='image/png'?undefined:(+q('#os-iQ').value)/100));
+      if(!blob)throw Error('trình duyệt không hỗ trợ định dạng này');
+      result={blob,fmt};
+      const uri=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(blob)});
+      q('#os-iOut').value=uri;
+      const save=src.size?Math.round((1-blob.size/src.size)*100):0;
+      q('#os-iInfo').innerHTML=`Gốc: ${fmtSize(src.size)} → Kết quả: <b>${fmtSize(blob.size)}</b> (${save>=0?'giảm '+save:'tăng '+(-save)}%) · ${w}×${h}px`;
+      q('#os-iPrev').src=URL.createObjectURL(blob);
+    }catch(e){toast('Không xử lý được ảnh: '+e.message,true)}
+  };
+  q('#os-iDl').onclick=()=>{if(!result)return toast('Chưa có kết quả. Bấm Nén trước.',true);download(`${srcName}.${EXT[result.fmt]}`,result.blob)};
+  return{
+    getOut:()=>({type:'base64',data:q('#os-iOut').value}),
+    setIn:async p=>{
+      if(p.type==='base64'||p.type==='dataUrl'){
+        const blob=await fetch(String(p.data)).then(r=>r.blob()).catch(()=>null);
+        if(blob&&blob.type.startsWith('image/')){loadBlob(blob,'nhan-tu-o-khac');return true}
+        return false;
+      }
+      return false;
+    }
+  };
+}});
+
+/* ---------- D2: OCR & Text Cleaner ---------- */
+function cleanText(t,o){
+  let lines=t.normalize('NFC').replace(/\r\n?/g,'\n').split('\n');
+  if(o.trim)lines=lines.map(x=>x.trim());
+  if(o.space)lines=lines.map(x=>x.replace(/[ \t]+/g,' '));
+  if(o.empty)lines=lines.filter(x=>x.trim()!=='');
+  if(o.join){
+    const out=[];
+    for(const x of lines){
+      const prev=out.length?out[out.length-1]:undefined;
+      if(prev!==undefined&&prev!==''&&x!==''&&!/[.!?:;]$/.test(prev)&&/^[a-zà-ỹ]/.test(x))out[out.length-1]=prev+' '+x;
+      else out.push(x);
+    }
+    lines=out;
+  }
+  return lines.join('\n');
+}
+let tessPromise=null;
+function loadTesseract(){
+  if(window.Tesseract)return Promise.resolve(window.Tesseract);
+  if(tessPromise)return tessPromise;
+  tessPromise=new Promise((res,rej)=>{
+    const s=document.createElement('script');
+    s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+    s.onload=()=>res(window.Tesseract);
+    s.onerror=()=>{tessPromise=null;rej(new Error('không tải được Tesseract.js'))};
+    document.head.appendChild(s);
+  });
+  return tessPromise;
+}
+reg({id:'ocr',name:'OCR & Text Cleaner',group:'D',kw:'ocr nhận dạng chữ văn bản làm sạch tesseract từ ảnh',
+mount(el,api){
+  el.innerHTML=`<div class="card"><b>Nhận dạng chữ từ ảnh (OCR)</b>
+    <div class="muted">Dùng Tesseract.js tải từ CDN. Cần mạng ở lần dùng đầu tiên.</div>
+    <div class="row"><input type="file" id="os-oFile" accept="image/*" style="width:auto"><select id="os-oLang" style="width:auto"><option value="vie+eng">Tiếng Việt + Anh</option><option value="eng">Tiếng Anh</option></select><button id="os-oRun" class="pri">Nhận dạng</button></div>
+    <div id="os-oSt" class="muted"></div></div>
+  <div class="card"><b>Làm sạch văn bản</b>
+    <textarea id="os-cIn" class="mono" rows="5" placeholder="Dán văn bản hoặc kết quả OCR vào đây…"></textarea>
+    <div class="row">
+      <label class="muted"><input type="checkbox" id="os-cEmpty" checked> Bỏ dòng trống</label>
+      <label class="muted"><input type="checkbox" id="os-cJoin" checked> Gộp dòng bị gãy</label>
+      <label class="muted"><input type="checkbox" id="os-cSpace" checked> Gộp khoảng trắng</label>
+      <label class="muted"><input type="checkbox" id="os-cTrim" checked> Cắt đầu/cuối dòng</label>
+    </div>
+    <label class="lbl">Kết quả</label><textarea id="os-cOut" class="mono" rows="5" readonly></textarea>
+    <div id="os-cStat" class="muted"></div></div>`;
+  const q=s=>el.querySelector(s);
+  const opts=()=>({empty:q('#os-cEmpty').checked,join:q('#os-cJoin').checked,space:q('#os-cSpace').checked,trim:q('#os-cTrim').checked});
+  const run=()=>{
+    const out=cleanText(q('#os-cIn').value,opts());
+    q('#os-cOut').value=out;
+    const words=out.split(/\s+/).filter(Boolean).length;
+    q('#os-cStat').textContent=`${words} từ · ${out.length} ký tự · ${out?out.split('\n').length:0} dòng`;
+  };
+  ['#os-cIn','#os-cEmpty','#os-cJoin','#os-cSpace','#os-cTrim'].forEach(s=>q(s).addEventListener('input',run));
+  ['#os-cEmpty','#os-cJoin','#os-cSpace','#os-cTrim'].forEach(s=>q(s).addEventListener('change',run));
+  q('#os-oRun').onclick=async()=>{
+    const f=q('#os-oFile').files[0];if(!f)return toast('Chọn ảnh trước.',true);
+    q('#os-oSt').textContent='Đang tải Tesseract.js…';
+    try{
+      const T=await loadTesseract();
+      q('#os-oSt').textContent='Đang nhận dạng…';
+      const r=await T.recognize(f,q('#os-oLang').value,{logger:m=>{if(m.status)q('#os-oSt').textContent=m.status+' '+Math.round((m.progress||0)*100)+'%'}});
+      q('#os-cIn').value=r.data.text;run();
+      q('#os-oSt').innerHTML='<span class="ok">Xong. Kết quả đã đưa vào ô làm sạch.</span>';
+    }catch(e){
+      q('#os-oSt').innerHTML='<span class="bad">Không chạy được OCR: '+esc(e.message)+'. Kiểm tra kết nối mạng rồi thử lại.</span>';
+    }
+  };
+  run();
+  return{
+    getOut:()=>({type:'text',data:q('#os-cOut').value}),
+    setIn:p=>{q('#os-cIn').value=String(p.data);run();return true}
+  };
+}});
+
+/* ===== Khởi chạy ===== */
+boot();
+
+
+}
 function devStudioHTML(){
   const cards=DS_IDS.map(id=>{
     const t=TOOLS.find(x=>x.id===id);if(!t)return '';
