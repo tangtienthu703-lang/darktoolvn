@@ -609,6 +609,16 @@ html[data-theme="light"] .topnav{background:rgba(255,255,255,.92)}
 .uname:hover{text-decoration:underline;color:var(--ok)}
 .up-av{width:96px;height:96px;border-radius:50%;border:4px solid var(--bg);background:var(--grad);color:#fff;display:grid;place-items:center;overflow:hidden;font-size:34px;font-weight:800}
 .up-av img{width:100%;height:100%;object-fit:cover}
+/* Điện thoại: thanh điều hướng cuộn ngang, không tràn màn hình */
+@media (max-width:900px){
+  .topnav{min-width:0;max-width:100%}
+  #tnTabs,.tn-tabs{max-width:100%;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  #tnTabs::-webkit-scrollbar,.tn-tabs::-webkit-scrollbar{display:none}
+  #tnTabs a,.tn-tabs a{flex:0 0 auto;white-space:nowrap}
+  .main{min-width:0}
+  .topbar{flex-wrap:wrap;row-gap:8px}
+  .top-right{flex-wrap:wrap;justify-content:flex-end;max-width:100%;min-width:0}
+}
 /* App máy tính & gói tool */
 .en-card{display:grid;gap:10px}
 .en-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
@@ -2196,7 +2206,54 @@ const NEW_SPECS=[
   };
   $('phDl').onclick=()=>{const cv=$('phCanvas');cv.toBlob(b=>{if(b)download(cv.dataset.name||'placeholder.png',b)},'image/png')};
   listen(['phW','phH','phBg','phFg','phText'],draw);draw();
- }]
+ }],
+ ['fuelcost','Ước tính chi phí xăng đi lại','Tài chính & Đời sống','send','Tính tiền xăng cho một chuyến đi hoặc cả tháng từ quãng đường và mức tiêu hao.','Nhập quãng đường, mức tiêu hao (lít/100 km), giá xăng và số chuyến. Kết quả hiện ngay.',
+ `<div class="two"><div><label class="lbl" for="fcKm">Quãng đường (km)</label><input class="inp" id="fcKm" type="number" min="0" step="0.1" value="100"></div><div><label class="lbl" for="fcCons">Tiêu hao (lít/100 km)</label><input class="inp" id="fcCons" type="number" min="0" step="0.1" value="6"></div></div><div class="two"><div><label class="lbl" for="fcPrice">Giá nhiên liệu (đ/lít)</label><input class="inp" id="fcPrice" type="number" min="0" step="100" value="22000"></div><div><label class="lbl" for="fcTrips">Số chuyến</label><input class="inp" id="fcTrips" type="number" min="1" step="1" value="1"></div></div><label class="lbl">Kết quả</label><div class="result" id="fcOut"></div>`,
+ ()=>{
+  const run=()=>{
+    const km=Number($('fcKm').value),c=Number($('fcCons').value),p=Number($('fcPrice').value),t=Number($('fcTrips').value);
+    if(!(km>=0&&c>=0&&p>=0&&t>=1)){$('fcOut').textContent='Nhập số hợp lệ ở tất cả các ô.';return}
+    const lit=km*c/100*t,cost=lit*p,dist=km*t;
+    $('fcOut').innerHTML=`Tổng chi phí: <b>${Math.round(cost).toLocaleString('vi-VN')} đ</b><br>Lượng xăng: ${lit.toFixed(1)} lít · Tổng quãng đường: ${dist.toLocaleString('vi-VN')} km<br>Chi phí mỗi km: ${dist>0?Math.round(cost/dist).toLocaleString('vi-VN'):0} đ`;
+  };
+  ['fcKm','fcCons','fcPrice','fcTrips'].forEach(id=>$(id).addEventListener('input',run));
+  run();
+ }],
+ ['mtable','Bảng cửu chương','Toán & Chuyển đổi','layers','Xem bảng nhân của một số từ 1 đến 10 để học hoặc kiểm tra nhanh.','Nhập số cần xem (1–100). Bảng nhân từ 1 đến 10 hiện ngay bên dưới.',
+ `<label class="lbl" for="mtN">Số cần xem</label><input class="inp" id="mtN" type="number" min="1" max="100" step="1" value="2"><div class="result" id="mtOut"></div>`,
+ ()=>{
+  const run=()=>{
+    const n=Math.round(Number($('mtN').value));
+    if(!(n>=1&&n<=100)){$('mtOut').textContent='Nhập số từ 1 đến 100.';return}
+    let html='<table class="ol-table" style="width:100%"><tbody>';
+    for(let i=1;i<=10;i++)html+=`<tr><td>${n} × ${i}</td><td style="text-align:right"><b>${(n*i).toLocaleString('vi-VN')}</b></td></tr>`;
+    $('mtOut').innerHTML=html+'</tbody></table>';
+  };
+  $('mtN').addEventListener('input',run);
+  run();
+ }],
+ ['elecbill','Ước tính tiền điện theo bậc thang','Tài chính & Đời sống','bank','Tính tiền điện sinh hoạt theo bậc thang của EVN, có VAT. Giá các bậc có thể sửa theo bảng giá hiện hành.','Nhập số kWh tiêu thụ trong tháng. Có thể mở phần giá để sửa theo bảng giá điện hiện hành.',
+ `<label class="lbl" for="ebKwh">Điện tiêu thụ trong tháng (kWh)</label><input class="inp" id="ebKwh" type="number" min="0" step="1" value="250">
+  <label class="lbl" for="ebVat">VAT (%)</label><input class="inp" id="ebVat" type="number" min="0" max="20" step="1" value="8">
+  <details style="margin-top:8px"><summary style="cursor:pointer">Giá các bậc (đ/kWh, chưa VAT) – sửa theo bảng giá hiện hành</summary>
+  <div class="two" style="margin-top:8px"><div><label class="lbl" for="ebP1">Bậc 1 (0–50)</label><input class="inp" id="ebP1" type="number" value="1893"></div><div><label class="lbl" for="ebP2">Bậc 2 (51–100)</label><input class="inp" id="ebP2" type="number" value="1956"></div></div>
+  <div class="two"><div><label class="lbl" for="ebP3">Bậc 3 (101–200)</label><input class="inp" id="ebP3" type="number" value="2271"></div><div><label class="lbl" for="ebP4">Bậc 4 (201–300)</label><input class="inp" id="ebP4" type="number" value="2860"></div></div>
+  <div class="two"><div><label class="lbl" for="ebP5">Bậc 5 (301–400)</label><input class="inp" id="ebP5" type="number" value="3197"></div><div><label class="lbl" for="ebP6">Bậc 6 (trên 400)</label><input class="inp" id="ebP6" type="number" value="3302"></div></div></details>
+  <label class="lbl" style="margin-top:10px">Kết quả</label><div class="result" id="ebOut"></div>`,
+ ()=>{
+  const run=()=>{
+    const kwh=Number($('ebKwh').value),vat=Number($('ebVat').value);
+    const prices=[1,2,3,4,5,6].map(i=>Number($('ebP'+i).value));
+    if(!(kwh>=0&&vat>=0&&prices.every(p=>p>=0))){$('ebOut').textContent='Nhập số hợp lệ ở tất cả các ô.';return}
+    const sizes=[50,50,100,100,100,Infinity];
+    let left=kwh,sub=0,lines=[];
+    for(let k=0;k<6&&left>0;k++){const x=Math.min(left,sizes[k]);sub+=x*prices[k];lines.push(`Bậc ${k+1}: ${x.toLocaleString('vi-VN')} kWh × ${prices[k].toLocaleString('vi-VN')} đ = ${Math.round(x*prices[k]).toLocaleString('vi-VN')} đ`);left-=x}
+    const v=sub*vat/100,total=sub+v;
+    $('ebOut').innerHTML=(lines.join('<br>')||'Chưa có điện tiêu thụ.')+`<br>Tiền điện trước VAT: <b>${Math.round(sub).toLocaleString('vi-VN')} đ</b><br>VAT ${vat}%: ${Math.round(v).toLocaleString('vi-VN')} đ<br>Tổng cộng: <b>${Math.round(total).toLocaleString('vi-VN')} đ</b><br><span class="hint">Ước tính theo bậc thang, chưa tính các phụ phí khác trên hóa đơn thực tế.</span>`;
+  };
+  ['ebKwh','ebVat','ebP1','ebP2','ebP3','ebP4','ebP5','ebP6'].forEach(id=>$(id).addEventListener('input',run));
+  run();
+ }],
 ];
 
 const NEW_IDS=new Set(NEW_SPECS.map(s=>s[0]));
