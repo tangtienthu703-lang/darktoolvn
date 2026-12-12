@@ -2475,19 +2475,19 @@ const NEW_SPECS=[
   $('lgSvg').addEventListener('click',()=>download('logo.svg',new Blob([svgLogo()],{type:'image/svg+xml'})));
   paint();
  }],
- ['pcbuild','PC Build Simulator',"Dark Gaming Center",'layers','Chọn linh kiện để lắp PC, kiểm tra tương thích (socket, RAM, độ dài GPU, nguồn) và xem tổng giá.','Chọn từng linh kiện. Các dòng ✓ là tương thích, ✗ là cần đổi linh kiện.',
-`<div class="two"><div><label class="lbl" for="pbcpu">CPU</label><select class="inp" id="pbcpu"></select></div><div><label class="lbl" for="pbmb">Mainboard</label><select class="inp" id="pbmb"></select></div></div>
+ ['pcbuild','PC Build Simulator',"Dark Gaming Center",'layers','Chọn một trong 9 cấu hình sẵn từ văn phòng đến đỉnh cao, hoặc tự chọn từng linh kiện. Kiểm tra socket, loại RAM, độ dài GPU so với vỏ case và công suất nguồn.','Chọn cấu hình sẵn rồi bấm Áp dụng. Có thể đổi từng linh kiện. Các dòng ✓ là tương thích, ✗ là cần đổi.',
+`<label class="lbl" for="pbPreset">Cấu hình sẵn</label>
+<div class="row"><select class="inp" id="pbPreset" style="flex:1;min-width:200px"></select><button class="btn" id="pbApply" type="button">Áp dụng</button></div>
+<div class="muted" id="pbDesc"></div>
+<div class="two" style="margin-top:10px"><div><label class="lbl" for="pbcpu">CPU</label><select class="inp" id="pbcpu"></select></div><div><label class="lbl" for="pbmb">Mainboard</label><select class="inp" id="pbmb"></select></div></div>
 <div class="two"><div><label class="lbl" for="pbram">RAM</label><select class="inp" id="pbram"></select></div><div><label class="lbl" for="pbgpu">Card đồ họa (GPU)</label><select class="inp" id="pbgpu"></select></div></div>
 <div class="two"><div><label class="lbl" for="pbpsu">Nguồn (PSU)</label><select class="inp" id="pbpsu"></select></div><div><label class="lbl" for="pbcase">Vỏ case</label><select class="inp" id="pbcase"></select></div></div>
 <label class="lbl" for="pbssd">Ổ cứng</label><select class="inp" id="pbssd"></select>
 <div class="result" id="pbOut" style="margin-top:12px"></div>`,
 ()=>{
   const KEYS=['cpu','mb','ram','gpu','psu','case','ssd'];
-  KEYS.forEach(k=>{
-    $('pb'+k).innerHTML=PC_PARTS[k].map((p,i)=>`<option value="${i}">${esc(p.n)} — ${p.p.toLocaleString('vi-VN')} đ</option>`).join('');
-  });
-  const defaults={cpu:0,mb:0,ram:2,gpu:0,psu:1,case:0,ssd:0};
-  KEYS.forEach(k=>{$('pb'+k).value=String(defaults[k])});
+  KEYS.forEach(k=>{$('pb'+k).innerHTML=PC_PARTS[k].map((p,i)=>`<option value="${i}">${esc(p.n)} — ${p.p.toLocaleString('vi-VN')} đ</option>`).join('')});
+  $('pbPreset').innerHTML=PC_BUILDS.map((b,i)=>`<option value="${i}">${esc(b.name)} — ${esc(b.tier)}</option>`).join('');
   const run=()=>{
     const p={};KEYS.forEach(k=>p[k]=PC_PARTS[k][Number($('pb'+k).value)]);
     const total=KEYS.reduce((a,k)=>a+p[k].p,0);
@@ -2499,15 +2499,94 @@ const NEW_SPECS=[
       [p.gpu.l<=p.case.l,`GPU dài ${p.gpu.l} mm, vỏ case hỗ trợ tối đa ${p.case.l} mm`],
       [p.psu.w>=need,`Nguồn ${p.psu.w} W, ước tính cần tối thiểu ${need} W`]
     ];
-    $('pbOut').innerHTML=rows.map(([ok,t])=>`<div style="color:${ok?'var(--ok)':'var(--err)'}">${ok?'✓':'✗'} ${esc(t)}</div>`).join('')
+    const allOk=rows.every(r=>r[0]);
+    $('pbOut').innerHTML=`<div style="font-weight:700;color:${allOk?'#34d399':'#fb7185'}">${allOk?'Cấu hình tương thích':'Có linh kiện chưa tương thích'}</div>`
+      +rows.map(([ok,t])=>`<div style="color:${ok?'#34d399':'#fb7185'}">${ok?'✓':'✗'} ${esc(t)}</div>`).join('')
       +`<div style="margin-top:8px">Công suất ước tính toàn hệ thống: ${power} W</div>`
       +`<div>Tổng giá linh kiện (tham khảo): <b>${total.toLocaleString('vi-VN')} đ</b></div>`
-      +`<div class="hint">Giá tham khảo, có thể khác nơi bạn mua. Không tính FPS vì phụ thuộc game và cấu hình.</div>`;
+      +`<div class="muted">Giá tham khảo, có thể khác nơi bạn mua. Không dự đoán FPS vì phụ thuộc game và cấu hình.</div>`;
   };
+  const apply=(i,quiet)=>{
+    const b=PC_BUILDS[i];if(!b)return;
+    KEYS.forEach(k=>{const idx=PC_PARTS[k].findIndex(p=>p.n===b.pick[k]);$('pb'+k).value=String(idx>=0?idx:0)});
+    $('pbPreset').value=String(i);
+    $('pbDesc').textContent=b.desc;
+    run();
+    if(!quiet)toast('Đã áp dụng: '+b.name);
+  };
+  $('pbApply').onclick=()=>apply(Number($('pbPreset').value));
+  $('pbPreset').onchange=()=>{$('pbDesc').textContent=PC_BUILDS[Number($('pbPreset').value)].desc};
   KEYS.forEach(k=>$('pb'+k).addEventListener('change',run));
-  run();
+  apply(2,true);
  }],
- ['devcode','Code Editor',"Dark Dev Studio",'pen','Trình soạn code có số dòng, tự thụt lề, lưu nháp tự động, sao chép và tải file.','Dán hoặc viết code. Tab thụt 2 dấu cách, Enter giữ nguyên lề dòng trước. Bản nháp được lưu trên trình duyệt.',
+['ytmovies','Xem phim YouTube (Data API v3)',"Giải trí & Video",'video','Bảng phim và video từ YouTube theo từ khóa, độ dài, thứ tự và khu vực. Dùng API key YouTube Data API v3 của bạn.','Dán API key, chọn bộ lọc rồi bấm Tìm. Bấm Xem để phát ngay trong khung, hoặc mở trên YouTube.',
+`<div class="card"><b>API key YouTube Data API v3</b> <span class="muted">Key chỉ lưu trên trình duyệt của bạn.</span>
+<div class="row"><input id="ytKey" type="password" placeholder="Dán API key" autocomplete="off" style="flex:1;min-width:200px"><button class="btn" id="ytSaveKey" type="button">Lưu key</button><button class="btn-ghost" id="ytClearKey" type="button">Xóa key</button></div>
+<div class="muted">Nên giới hạn key trong Google Cloud Console theo tên miền (HTTP referrer) để tránh bị lạm dụng.</div></div>
+<div class="row"><input id="ytQ" placeholder="Từ khóa, ví dụ: phim hành động" value="phim full" style="flex:2;min-width:200px"><select class="inp" id="ytMode" style="width:auto"><option value="search">Tìm video</option><option value="popular">Phổ biến (Phim &amp; Hoạt hình)</option></select><select class="inp" id="ytDur" style="width:auto"><option value="long">Phim dài (trên 20 phút)</option><option value="medium">4–20 phút</option><option value="any">Mọi độ dài</option></select><select class="inp" id="ytOrder" style="width:auto"><option value="relevance">Liên quan</option><option value="viewCount">Lượt xem</option><option value="date">Mới nhất</option></select><select class="inp" id="ytRegion" style="width:auto"><option>VN</option><option>US</option><option>KR</option><option>JP</option></select></div>
+<div class="row"><button class="btn" id="ytGo" type="button">Tải danh sách</button><button class="btn-ghost" id="ytNext" type="button" disabled>Trang sau</button><span id="ytSt" class="muted"></span></div>
+<div style="overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr><th style="text-align:left;padding:6px">#</th><th></th><th style="text-align:left;padding:6px">Tiêu đề</th><th style="text-align:left;padding:6px">Kênh</th><th style="text-align:left;padding:6px">Lượt xem</th><th style="text-align:left;padding:6px">Thời lượng</th><th style="text-align:left;padding:6px">Ngày đăng</th><th></th></tr></thead><tbody id="ytBody"></tbody></table></div>
+<div id="ytPlayer" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:80;place-items:center"><div style="width:min(960px,94vw)"><div style="text-align:right;margin-bottom:6px"><button class="btn-ghost" id="ytClose" type="button">Đóng ×</button></div><iframe id="ytFrame" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen style="width:100%;aspect-ratio:16/9;border:0;border-radius:12px;background:#000"></iframe></div></div>`,
+()=>{
+  const KEY='darktool_yt_key';
+  const getKey=()=>{try{return localStorage.getItem(KEY)||''}catch(e){return ''}};
+  const st=h=>{$('ytSt').innerHTML=h};
+  $('ytKey').value=getKey();
+  $('ytSaveKey').onclick=()=>{const k=$('ytKey').value.trim();if(!k)return toast('Nhập API key trước.',true);try{localStorage.setItem(KEY,k)}catch(e){};toast('Đã lưu API key trên trình duyệt này.')};
+  $('ytClearKey').onclick=()=>{try{localStorage.removeItem(KEY)}catch(e){};$('ytKey').value='';toast('Đã xóa API key.')};
+  const fmtN=n=>Number(n||0).toLocaleString('vi-VN');
+  const dur=iso=>{const m=/^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(iso||'');if(!m)return '—';const h=+(m[1]||0),mi=+(m[2]||0),se=+(m[3]||0);return h?`${h}:${String(mi).padStart(2,'0')}:${String(se).padStart(2,'0')}`:`${mi}:${String(se).padStart(2,'0')}`};
+  const api=async(path,params)=>{
+    const k=getKey();if(!k)throw new Error('Chưa có API key. Dán key rồi bấm Lưu key.');
+    const u=new URL('https://www.googleapis.com/youtube/v3/'+path);
+    Object.entries(Object.assign({},params,{key:k})).forEach(([a,b])=>{if(b!==undefined&&b!=='')u.searchParams.set(a,b)});
+    const r=await fetch(u.href);
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error((j.error&&j.error.message)||('Lỗi HTTP '+r.status));
+    return j;
+  };
+  let next='';
+  const render=list=>{
+    $('ytBody').innerHTML=list.map((v,i)=>{
+      const sn=v.snippet||{},cd=v.contentDetails||{},stt=v.statistics||{},stat=v.status||{};
+      const th=(sn.thumbnails&&(sn.thumbnails.medium||sn.thumbnails.default))||{};
+      const canEmbed=stat.embeddable!==false;
+      return `<tr style="border-top:1px solid #27272a"><td style="padding:6px">${i+1}</td><td style="padding:6px">${th.url?`<img src="${esc(th.url)}" alt="" width="96" style="border-radius:6px">`:''}</td><td style="padding:6px"><b>${esc(sn.title||'')}</b></td><td style="padding:6px">${esc(sn.channelTitle||'')}</td><td style="padding:6px">${fmtN(stt.viewCount)}</td><td style="padding:6px">${dur(cd.duration)}</td><td style="padding:6px">${sn.publishedAt?new Date(sn.publishedAt).toLocaleDateString('vi-VN'):''}</td><td style="padding:6px;white-space:nowrap">${canEmbed?`<button class="btn-ghost" data-yt="${esc(v.id)}" type="button">Xem</button> `:''}<a href="https://www.youtube.com/watch?v=${esc(v.id)}" target="_blank" rel="noopener noreferrer">YouTube ↗</a></td></tr>`;
+    }).join('');
+  };
+  const load=async(token)=>{
+    st('Đang tải…');
+    try{
+      let list=[];
+      if($('ytMode').value==='search'){
+        const sr=await api('search',{part:'snippet',type:'video',q:$('ytQ').value.trim(),maxResults:20,order:$('ytOrder').value,regionCode:$('ytRegion').value,videoDuration:$('ytDur').value==='any'?'':$('ytDur').value,pageToken:token});
+        const ids=(sr.items||[]).map(x=>x.id&&x.id.videoId).filter(Boolean);
+        next=sr.nextPageToken||'';
+        if(!ids.length){render([]);st('Không có kết quả. Thử từ khóa khác.');$('ytNext').disabled=true;return}
+        const vr=await api('videos',{part:'snippet,contentDetails,statistics,status',id:ids.join(',')});
+        list=vr.items||[];
+      }else{
+        const vr=await api('videos',{part:'snippet,contentDetails,statistics,status',chart:'mostPopular',regionCode:$('ytRegion').value,videoCategoryId:'1',maxResults:20,pageToken:token});
+        list=vr.items||[];next=vr.nextPageToken||'';
+      }
+      render(list);
+      $('ytNext').disabled=!next;
+      st(`Hiển thị ${list.length} video${next?' · còn trang sau':''}`);
+    }catch(e){
+      render([]);$('ytNext').disabled=true;
+      st('<span style="color:#fb7185">Lỗi: '+esc(e.message)+'</span>');
+    }
+  };
+  $('ytGo').onclick=()=>load('');
+  $('ytNext').onclick=()=>{if(next)load(next)};
+  $('ytBody').addEventListener('click',e=>{
+    const b=e.target.closest('[data-yt]');if(!b)return;
+    $('ytFrame').src='https://www.youtube-nocookie.com/embed/'+encodeURIComponent(b.dataset.yt)+'?autoplay=1';
+    $('ytPlayer').style.display='grid';
+  });
+  $('ytClose').onclick=()=>{$('ytPlayer').style.display='none';$('ytFrame').src=''};
+ }],
+['devcode','Code Editor',"Dark Dev Studio",'pen','Trình soạn code có số dòng, tự thụt lề, lưu nháp tự động, sao chép và tải file.','Dán hoặc viết code. Tab thụt 2 dấu cách, Enter giữ nguyên lề dòng trước. Bản nháp được lưu trên trình duyệt.',
 `<div class="btn-row"><select class="inp" id="dcLang" style="max-width:200px"><option value="text">Văn bản</option><option value="js">JavaScript</option><option value="py">Python</option><option value="html">HTML</option><option value="css">CSS</option><option value="json">JSON</option></select><button class="btn-ghost" id="dcCopy" type="button">Sao chép</button><button class="btn-ghost" id="dcDl" type="button">Tải file</button><button class="btn-ghost" id="dcClear" type="button">Xóa</button></div>
 <div class="ds-wrap"><pre class="ds-nums" id="dcNums" aria-hidden="true">1</pre><textarea class="ds-code" id="dcCode" spellcheck="false" wrap="off" placeholder="Viết code ở đây..."></textarea></div>
 <div class="hint" id="dcStat" style="margin-top:6px">0 dòng · 0 ký tự</div>`,
@@ -4618,15 +4697,9 @@ document.addEventListener('change',e=>{if(e.target.id==='pkFile'&&e.target.files
 
 /* ===== Dark Gaming Center: dữ liệu và trang tổng hợp ===== */
 const GAMING_IDS=['nickgame','crosshair','edpi','keytest','logomaker','pcbuild'];
-const PC_PARTS={
-  cpu:[{n:'Intel Core i5-12400F',s:'LGA1700',w:65,p:3400000},{n:'Intel Core i5-13600K',s:'LGA1700',w:125,p:7500000},{n:'Intel Core i7-14700K',s:'LGA1700',w:125,p:10500000},{n:'AMD Ryzen 5 5600',s:'AM4',w:65,p:2700000},{n:'AMD Ryzen 5 7600',s:'AM5',w:65,p:4600000},{n:'AMD Ryzen 7 7800X3D',s:'AM5',w:120,p:11500000}],
-  mb:[{n:'Mainboard B760M (LGA1700, DDR5)',s:'LGA1700',r:'DDR5',p:4200000},{n:'Mainboard B760M (LGA1700, DDR4)',s:'LGA1700',r:'DDR4',p:3500000},{n:'Mainboard B550M (AM4, DDR4)',s:'AM4',r:'DDR4',p:2600000},{n:'Mainboard B650M (AM5, DDR5)',s:'AM5',r:'DDR5',p:4100000}],
-  ram:[{n:'RAM DDR4 16GB (2×8)',r:'DDR4',p:900000},{n:'RAM DDR4 32GB (2×16)',r:'DDR4',p:1700000},{n:'RAM DDR5 32GB (2×16)',r:'DDR5',p:2200000}],
-  gpu:[{n:'NVIDIA RTX 4060',w:115,l:240,p:7500000},{n:'NVIDIA RTX 4060 Ti',w:160,l:240,p:10500000},{n:'NVIDIA RTX 5070',w:250,l:270,p:15000000},{n:'AMD RX 7600',w:165,l:240,p:6500000},{n:'AMD RX 7800 XT',w:263,l:267,p:13000000},{n:'NVIDIA RTX 4090',w:450,l:336,p:45000000}],
-  psu:[{n:'Nguồn 550W',w:550,p:1100000},{n:'Nguồn 650W',w:650,p:1500000},{n:'Nguồn 750W',w:750,p:1900000},{n:'Nguồn 850W',w:850,p:2500000},{n:'Nguồn 1000W',w:1000,p:3800000}],
-  case:[{n:'Vỏ case thường (GPU tối đa 320 mm)',l:320,p:900000},{n:'Vỏ case lớn (GPU tối đa 400 mm)',l:400,p:1800000}],
-  ssd:[{n:'SSD NVMe 1TB',p:1500000},{n:'SSD NVMe 2TB',p:2600000}]
-};
+const PC_PARTS={"cpu":[{"n":"Intel Core i3-12100F","s":"LGA1700","w":60,"p":1900000},{"n":"Intel Core i5-12400F","s":"LGA1700","w":65,"p":3400000},{"n":"Intel Core i5-13400F","s":"LGA1700","w":65,"p":4300000},{"n":"Intel Core i5-14600K","s":"LGA1700","w":125,"p":6900000},{"n":"Intel Core i7-13700K","s":"LGA1700","w":125,"p":9200000},{"n":"Intel Core i7-14700K","s":"LGA1700","w":125,"p":10500000},{"n":"Intel Core i9-14900K","s":"LGA1700","w":125,"p":13500000},{"n":"AMD Ryzen 5 5600G (có iGPU)","s":"AM4","w":65,"p":2600000},{"n":"AMD Ryzen 5 5600","s":"AM4","w":65,"p":2700000},{"n":"AMD Ryzen 7 5800X3D","s":"AM4","w":105,"p":6900000},{"n":"AMD Ryzen 5 7600","s":"AM5","w":65,"p":4600000},{"n":"AMD Ryzen 7 7700","s":"AM5","w":65,"p":6200000},{"n":"AMD Ryzen 7 7800X3D","s":"AM5","w":120,"p":11500000},{"n":"AMD Ryzen 9 7950X3D","s":"AM5","w":120,"p":16000000}],"mb":[{"n":"Mainboard B450M DDR4 (AM4)","s":"AM4","r":"DDR4","p":1700000},{"n":"Mainboard B550M DDR4 (AM4)","s":"AM4","r":"DDR4","p":2600000},{"n":"Mainboard B650M DDR5 (AM5)","s":"AM5","r":"DDR5","p":4100000},{"n":"Mainboard X670E DDR5 (AM5)","s":"AM5","r":"DDR5","p":9500000},{"n":"Mainboard B760M DDR4 (LGA1700)","s":"LGA1700","r":"DDR4","p":3500000},{"n":"Mainboard B760M DDR5 (LGA1700)","s":"LGA1700","r":"DDR5","p":4200000},{"n":"Mainboard Z790 DDR5 (LGA1700)","s":"LGA1700","r":"DDR5","p":7800000}],"ram":[{"n":"RAM DDR4 8GB","r":"DDR4","p":450000},{"n":"RAM DDR4 16GB (2×8)","r":"DDR4","p":900000},{"n":"RAM DDR4 32GB (2×16)","r":"DDR4","p":1700000},{"n":"RAM DDR5 16GB (2×8)","r":"DDR5","p":1200000},{"n":"RAM DDR5 32GB (2×16)","r":"DDR5","p":2200000},{"n":"RAM DDR5 64GB (2×32)","r":"DDR5","p":4300000}],"gpu":[{"n":"Không có card rời (dùng iGPU)","w":0,"l":0,"p":0},{"n":"NVIDIA GTX 1650","w":75,"l":200,"p":3200000},{"n":"NVIDIA RTX 3050","w":130,"l":200,"p":5200000},{"n":"AMD RX 6600","w":132,"l":225,"p":4800000},{"n":"NVIDIA RTX 4060","w":115,"l":240,"p":7500000},{"n":"AMD RX 7600","w":165,"l":240,"p":6500000},{"n":"NVIDIA RTX 4060 Ti","w":160,"l":240,"p":10500000},{"n":"AMD RX 7700 XT","w":245,"l":267,"p":11500000},{"n":"NVIDIA RTX 4070 Super","w":220,"l":267,"p":15500000},{"n":"AMD RX 7800 XT","w":263,"l":267,"p":13000000},{"n":"NVIDIA RTX 5070","w":250,"l":270,"p":15000000},{"n":"NVIDIA RTX 5070 Ti","w":300,"l":300,"p":21000000},{"n":"NVIDIA RTX 4080 Super","w":320,"l":310,"p":27000000},{"n":"NVIDIA RTX 5080","w":360,"l":320,"p":34000000},{"n":"AMD RX 7900 XTX","w":355,"l":287,"p":24000000},{"n":"NVIDIA RTX 4090","w":450,"l":336,"p":45000000}],"psu":[{"n":"Nguồn 450W","w":450,"p":800000},{"n":"Nguồn 550W","w":550,"p":1100000},{"n":"Nguồn 650W","w":650,"p":1500000},{"n":"Nguồn 750W","w":750,"p":1900000},{"n":"Nguồn 850W","w":850,"p":2500000},{"n":"Nguồn 1000W","w":1000,"p":3800000}],"case":[{"n":"Vỏ case nhỏ (GPU tối đa 280 mm)","l":280,"p":700000},{"n":"Vỏ case vừa (GPU tối đa 340 mm)","l":340,"p":1100000},{"n":"Vỏ case lớn (GPU tối đa 400 mm)","l":400,"p":1800000}],"ssd":[{"n":"SSD NVMe 500GB","p":900000},{"n":"SSD NVMe 1TB","p":1500000},{"n":"SSD NVMe 2TB","p":2600000}]};
+const PC_BUILDS=[{"name":"Văn phòng & học tập","tier":"Tiết kiệm","desc":"Office, trình duyệt, học online. Dùng iGPU của CPU, không cần card rời.","pick":{"cpu":"AMD Ryzen 5 5600G (có iGPU)","mb":"Mainboard B550M DDR4 (AM4)","ram":"RAM DDR4 16GB (2×8)","gpu":"Không có card rời (dùng iGPU)","psu":"Nguồn 550W","case":"Vỏ case nhỏ (GPU tối đa 280 mm)","ssd":"SSD NVMe 500GB"}},{"name":"Gaming 1080p – giá rẻ","tier":"Phổ thông","desc":"Chơi game 1080p ở mức đồ họa vừa, dùng AM4 để tiết kiệm.","pick":{"cpu":"AMD Ryzen 5 5600","mb":"Mainboard B550M DDR4 (AM4)","ram":"RAM DDR4 16GB (2×8)","gpu":"AMD RX 7600","psu":"Nguồn 650W","case":"Vỏ case vừa (GPU tối đa 340 mm)","ssd":"SSD NVMe 1TB"}},{"name":"Gaming 1080p – cân bằng","tier":"Phổ thông","desc":"Chơi game 1080p mượt, nâng cấp GPU dễ dàng sau này.","pick":{"cpu":"Intel Core i5-12400F","mb":"Mainboard B760M DDR4 (LGA1700)","ram":"RAM DDR4 16GB (2×8)","gpu":"NVIDIA RTX 4060","psu":"Nguồn 650W","case":"Vỏ case vừa (GPU tối đa 340 mm)","ssd":"SSD NVMe 1TB"}},{"name":"Gaming 1440p – AM5","tier":"Tầm trung","desc":"Chơi 1440p, nền tảng AM5 và DDR5 để dùng lâu dài.","pick":{"cpu":"AMD Ryzen 7 7700","mb":"Mainboard B650M DDR5 (AM5)","ram":"RAM DDR5 32GB (2×16)","gpu":"NVIDIA RTX 4070 Super","psu":"Nguồn 750W","case":"Vỏ case vừa (GPU tối đa 340 mm)","ssd":"SSD NVMe 1TB"}},{"name":"Gaming 1440p – Intel","tier":"Tầm trung","desc":"Chơi 1440p với CPU Intel mới, ép xung được.","pick":{"cpu":"Intel Core i5-14600K","mb":"Mainboard Z790 DDR5 (LGA1700)","ram":"RAM DDR5 32GB (2×16)","gpu":"NVIDIA RTX 5070","psu":"Nguồn 750W","case":"Vỏ case vừa (GPU tối đa 340 mm)","ssd":"SSD NVMe 1TB"}},{"name":"Gaming 4K – cao cấp","tier":"Cao cấp","desc":"Chơi 4K với đồ họa cao. Vỏ lớn để đặt GPU dài.","pick":{"cpu":"Intel Core i7-14700K","mb":"Mainboard Z790 DDR5 (LGA1700)","ram":"RAM DDR5 32GB (2×16)","gpu":"NVIDIA RTX 4080 Super","psu":"Nguồn 850W","case":"Vỏ case lớn (GPU tối đa 400 mm)","ssd":"SSD NVMe 2TB"}},{"name":"Gaming 4K – AMD 3D cache","tier":"Cao cấp","desc":"CPU 3D V-Cache cho game nặng và GPU AMD mạnh.","pick":{"cpu":"AMD Ryzen 7 7800X3D","mb":"Mainboard B650M DDR5 (AM5)","ram":"RAM DDR5 32GB (2×16)","gpu":"AMD RX 7900 XTX","psu":"Nguồn 1000W","case":"Vỏ case lớn (GPU tối đa 400 mm)","ssd":"SSD NVMe 2TB"}},{"name":"Đỉnh cao – RTX 4090","tier":"Đỉnh cao","desc":"Hiệu năng cao nhất cho game và render nặng.","pick":{"cpu":"Intel Core i9-14900K","mb":"Mainboard Z790 DDR5 (LGA1700)","ram":"RAM DDR5 64GB (2×32)","gpu":"NVIDIA RTX 4090","psu":"Nguồn 1000W","case":"Vỏ case lớn (GPU tối đa 400 mm)","ssd":"SSD NVMe 2TB"}},{"name":"Sáng tạo nội dung & stream","tier":"Cao cấp","desc":"Dựng video, render, stream và chơi game cùng lúc.","pick":{"cpu":"AMD Ryzen 9 7950X3D","mb":"Mainboard X670E DDR5 (AM5)","ram":"RAM DDR5 64GB (2×32)","gpu":"NVIDIA RTX 5070 Ti","psu":"Nguồn 850W","case":"Vỏ case lớn (GPU tối đa 400 mm)","ssd":"SSD NVMe 2TB"}}];
+
 function gamingToPng(svgText,name,size){
   const url=URL.createObjectURL(new Blob([svgText],{type:'image/svg+xml'}));
   const img=new Image();
