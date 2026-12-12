@@ -619,6 +619,12 @@ html[data-theme="light"] .topnav{background:rgba(255,255,255,.92)}
   .topbar{flex-wrap:wrap;row-gap:8px}
   .top-right{flex-wrap:wrap;justify-content:flex-end;max-width:100%;min-width:0}
 }
+/* Dark Dev Studio */
+.ds-wrap{display:flex;border:1px solid var(--border);border-radius:14px;overflow:hidden;background:var(--bg2);margin-top:8px}
+.ds-nums{margin:0;padding:12px 10px;min-width:44px;text-align:right;color:var(--muted);font:13px/1.6 ui-monospace,Consolas,monospace;background:var(--surface-hi);user-select:none;overflow:hidden}
+.ds-code{flex:1;min-height:320px;border:0;outline:0;resize:vertical;padding:12px;background:transparent;color:var(--text);font:13px/1.6 ui-monospace,Consolas,monospace;tab-size:2;white-space:pre;overflow:auto}
+.ds-pre{margin:0;padding:12px;border-radius:12px;background:var(--bg2);border:1px solid var(--border);color:var(--text);font:12.5px/1.55 ui-monospace,Consolas,monospace;white-space:pre-wrap;word-break:break-word;max-height:360px;overflow:auto}
+.ds-mark{background:rgba(167,139,250,.45);color:inherit;border-radius:3px;padding:0 2px}
 /* App máy tính & gói tool */
 .en-card{display:grid;gap:10px}
 .en-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
@@ -928,6 +934,7 @@ html[data-accent="pinkneon"][data-theme="light"]{--bg:#fff4f9;--bg2:#ffe6f1;--su
             <a class="am-item" href="#/languages"><span class="fi" data-ic="globe" data-s="16"></span>Ngôn ngữ thế giới</a>
             <a class="am-item" href="#/engine"><span class="fi" data-ic="send" data-s="16"></span>App máy tính (Local Engine)</a>
             <a class="am-item" href="#/packs"><span class="fi" data-ic="layers" data-s="16"></span>Gói tool (xuất/nhập)</a>
+            <a class="am-item" href="#/devstudio"><span class="fi" data-ic="pen" data-s="16"></span>Dark Dev Studio</a>
             <a class="am-item" href="#/gaming"><span class="fi" data-ic="sparkle" data-s="16"></span>Dark Gaming Center</a>
             <a class="am-item" href="#/apps"><span class="fi" data-ic="layers" data-s="16"></span>Ứng dụng máy tính</a>
             <a class="am-item" href="#/chat"><span class="fi" data-ic="pen" data-s="16"></span>Chat chung</a>
@@ -2438,6 +2445,170 @@ const NEW_SPECS=[
   KEYS.forEach(k=>$('pb'+k).addEventListener('change',run));
   run();
  }],
+ ['devcode','Code Editor',"Dark Dev Studio",'pen','Trình soạn code có số dòng, tự thụt lề, lưu nháp tự động, sao chép và tải file.','Dán hoặc viết code. Tab thụt 2 dấu cách, Enter giữ nguyên lề dòng trước. Bản nháp được lưu trên trình duyệt.',
+`<div class="btn-row"><select class="inp" id="dcLang" style="max-width:200px"><option value="text">Văn bản</option><option value="js">JavaScript</option><option value="py">Python</option><option value="html">HTML</option><option value="css">CSS</option><option value="json">JSON</option></select><button class="btn-ghost" id="dcCopy" type="button">Sao chép</button><button class="btn-ghost" id="dcDl" type="button">Tải file</button><button class="btn-ghost" id="dcClear" type="button">Xóa</button></div>
+<div class="ds-wrap"><pre class="ds-nums" id="dcNums" aria-hidden="true">1</pre><textarea class="ds-code" id="dcCode" spellcheck="false" wrap="off" placeholder="Viết code ở đây..."></textarea></div>
+<div class="hint" id="dcStat" style="margin-top:6px">0 dòng · 0 ký tự</div>`,
+()=>{
+  const ta=$('dcCode'),nums=$('dcNums'),stat=$('dcStat'),lang=$('dcLang');
+  const KEY='darktool_dc_draft';
+  try{const d=localStorage.getItem(KEY);if(d&&!ta.value)ta.value=d}catch(e){}
+  const paint=()=>{
+    const v=ta.value,lines=v.split('\n').length;
+    nums.textContent=Array.from({length:lines},(_,i)=>i+1).join('\n');
+    nums.scrollTop=ta.scrollTop;
+    stat.textContent=`${lines} dòng · ${v.length} ký tự`;
+    try{localStorage.setItem(KEY,v.slice(0,200000))}catch(e){}
+  };
+  ta.addEventListener('input',paint);
+  ta.addEventListener('scroll',()=>{nums.scrollTop=ta.scrollTop});
+  ta.addEventListener('keydown',e=>{
+    if(e.key==='Tab'){
+      e.preventDefault();
+      const s=ta.selectionStart,t=ta.selectionEnd;
+      ta.value=ta.value.slice(0,s)+'  '+ta.value.slice(t);
+      ta.selectionStart=ta.selectionEnd=s+2;paint();
+    }else if(e.key==='Enter'){
+      const s=ta.selectionStart;
+      const lineStart=ta.value.lastIndexOf('\n',s-1)+1;
+      const indent=(ta.value.slice(lineStart,s).match(/^\s*/)||[''])[0];
+      e.preventDefault();
+      ta.value=ta.value.slice(0,s)+'\n'+indent+ta.value.slice(ta.selectionEnd);
+      ta.selectionStart=ta.selectionEnd=s+1+indent.length;paint();
+    }
+  });
+  $('dcCopy').addEventListener('click',()=>{if(navigator.clipboard)navigator.clipboard.writeText(ta.value);toast('Đã sao chép code.')});
+  $('dcDl').addEventListener('click',()=>{const ext={text:'txt',js:'js',py:'py',html:'html',css:'css',json:'json'}[lang.value]||'txt';download('code.'+ext,new Blob([ta.value],{type:'text/plain'}))});
+  $('dcClear').addEventListener('click',()=>{ta.value='';paint();ta.focus()});
+  paint();
+ }],
+ ['htmlpreview','HTML Live Preview',"Dark Dev Studio",'eye','Viết HTML, CSS và JavaScript rồi xem kết quả ngay. Trang xem trước chạy trong khung cách ly.','Sửa mã ở ba ô bên dưới, kết quả hiện trong khung ngay sau khi bạn ngừng gõ.',
+`<label class="lbl" for="hpHtml">HTML</label><textarea class="inp" id="hpHtml" rows="5" spellcheck="false" style="font-family:ui-monospace,Consolas,monospace">&lt;h1 id="tieu-de"&gt;Xin chào&lt;/h1&gt;
+&lt;button id="nut"&gt;Bấm tôi&lt;/button&gt;
+&lt;p id="dem"&gt;Đã bấm 0 lần&lt;/p&gt;</textarea>
+<label class="lbl" for="hpCss">CSS</label><textarea class="inp" id="hpCss" rows="4" spellcheck="false" style="font-family:ui-monospace,Consolas,monospace">body{font-family:system-ui;padding:16px;background:#fff;color:#111}
+button{padding:8px 14px;border-radius:10px;border:0;background:#7c3aed;color:#fff;cursor:pointer}</textarea>
+<label class="lbl" for="hpJs">JavaScript</label><textarea class="inp" id="hpJs" rows="4" spellcheck="false" style="font-family:ui-monospace,Consolas,monospace">let n=0;
+document.getElementById('nut').onclick=()=>{n++;document.getElementById('dem').textContent='Đã bấm '+n+' lần'};</textarea>
+<label class="lbl" style="margin-top:10px">Xem trước</label>
+<iframe id="hpFrame" sandbox="allow-scripts" title="Xem trước" style="width:100%;height:320px;border:1px solid var(--border);border-radius:14px;background:#fff"></iframe>`,
+()=>{
+  const h=$('hpHtml'),c=$('hpCss'),j=$('hpJs'),f=$('hpFrame');
+  let t=null;
+  const build=()=>`<!doctype html><html><head><meta charset="utf-8"><style>${c.value}</style></head><body>${h.value}<script>${j.value}<\/script></body></html>`;
+  const run=()=>{clearTimeout(t);t=setTimeout(()=>{f.srcdoc=build()},300)};
+  [h,c,j].forEach(x=>x.addEventListener('input',run));
+  f.srcdoc=build();
+ }],
+ ['jsontools','JSON Tools',"Dark Dev Studio",'layers','Định dạng, thu gọn, sắp xếp khóa và kiểm tra JSON. Báo đúng dòng và cột khi có lỗi.','Dán JSON vào ô trên rồi chọn thao tác. Lỗi sẽ hiện dòng và cột cụ thể.',
+`<label class="lbl" for="jtIn">JSON đầu vào</label><textarea class="inp" id="jtIn" rows="7" spellcheck="false" style="font-family:ui-monospace,Consolas,monospace" placeholder='{"ten": "DarkTool", "phien_ban": 2}'></textarea>
+<div class="btn-row"><button class="btn" id="jtFmt" type="button">Định dạng</button><button class="btn-ghost" id="jtMin" type="button">Thu gọn</button><button class="btn-ghost" id="jtSort" type="button">Sắp xếp khóa</button><button class="btn-ghost" id="jtChk" type="button">Kiểm tra</button><button class="btn-ghost" data-copy="jtOut" type="button">Sao chép</button></div>
+<pre class="ds-pre" id="jtOut">Kết quả hiện ở đây.</pre>`,
+()=>{
+  const inp=$('jtIn'),out=$('jtOut');
+  const errText=e=>{
+    const m=/position (\d+)/.exec(e.message);
+    if(m){const pos=Number(m[1]);const before=inp.value.slice(0,pos).split('\n');return `Lỗi JSON ở dòng ${before.length}, cột ${before[before.length-1].length+1}: ${e.message}`}
+    return 'Lỗi JSON: '+e.message;
+  };
+  const sortKeys=v=>Array.isArray(v)?v.map(sortKeys):(v&&typeof v==='object'?Object.keys(v).sort().reduce((o,k)=>(o[k]=sortKeys(v[k]),o),{}):v);
+  const parse=()=>{try{return{ok:true,v:JSON.parse(inp.value)}}catch(e){return{ok:false,msg:errText(e)}}};
+  const show=(t,bad)=>{out.textContent=t;out.style.color=bad?'var(--err)':''};
+  $('jtFmt').addEventListener('click',()=>{const r=parse();r.ok?show(JSON.stringify(r.v,null,2)):show(r.msg,true)});
+  $('jtMin').addEventListener('click',()=>{const r=parse();r.ok?show(JSON.stringify(r.v)):show(r.msg,true)});
+  $('jtSort').addEventListener('click',()=>{const r=parse();r.ok?show(JSON.stringify(sortKeys(r.v),null,2)):show(r.msg,true)});
+  $('jtChk').addEventListener('click',()=>{
+    const r=parse();
+    if(!r.ok)return show(r.msg,true);
+    const v=r.v;
+    const kind=Array.isArray(v)?`mảng (${v.length} phần tử)`:(v&&typeof v==='object'?`đối tượng (${Object.keys(v).length} khóa)`:typeof v);
+    show('Hợp lệ. Kiểu dữ liệu gốc: '+kind+'.');
+  });
+ }],
+ ['apitester','API Tester',"Dark Dev Studio",'send','Gửi yêu cầu GET, POST, PUT, PATCH hoặc DELETE tới API, xem mã trạng thái, thời gian, header và nội dung trả về.','Nhập địa chỉ, thêm header (mỗi dòng dạng Tên: giá trị) và nội dung nếu cần, rồi bấm Gửi. Một số API chặn gọi từ trình duyệt (CORS).',
+`<div class="two"><div><label class="lbl" for="atMethod">Phương thức</label><select class="inp" id="atMethod"><option>GET</option><option>POST</option><option>PUT</option><option>PATCH</option><option>DELETE</option></select></div><div><label class="lbl" for="atUrl">Địa chỉ (URL)</label><input class="inp" id="atUrl" placeholder="https://api.example.com/users" value="/api/xu/config" autocomplete="off"></div></div>
+<label class="lbl" for="atHead">Header (mỗi dòng: Tên: giá trị)</label><textarea class="inp" id="atHead" rows="2" spellcheck="false" placeholder="Authorization: Bearer ..."></textarea>
+<label class="lbl" for="atBody">Nội dung gửi đi (không dùng cho GET)</label><textarea class="inp" id="atBody" rows="3" spellcheck="false" placeholder='{"ten": "DarkTool"}'></textarea>
+<div class="btn-row"><button class="btn" id="atSend" type="button">Gửi</button></div>
+<div class="result" id="atStatus" style="margin-top:8px">Chưa gửi yêu cầu.</div>
+<label class="lbl" style="margin-top:10px">Header trả về</label><pre class="ds-pre" id="atHeads"></pre>
+<label class="lbl" style="margin-top:10px">Nội dung trả về</label><pre class="ds-pre" id="atResp"></pre>`,
+()=>{
+  const show=(html)=>{$('atStatus').innerHTML=html};
+  $('atSend').addEventListener('click',async()=>{
+    const m=$('atMethod').value;
+    let url;
+    const raw=$('atUrl').value.trim();
+    try{url=new URL(raw.startsWith('/')?location.origin+raw:raw)}catch(e){return show('<b style="color:var(--err)">URL không hợp lệ.</b> Ví dụ: https://api.example.com/users')}
+    if(!/^https?:$/.test(url.protocol))return show('<b style="color:var(--err)">Chỉ hỗ trợ http hoặc https.</b>');
+    const headers={};
+    $('atHead').value.split('\n').forEach(line=>{const i=line.indexOf(':');if(i>0){const k=line.slice(0,i).trim(),v=line.slice(i+1).trim();if(k)headers[k]=v}});
+    const body=(m==='GET'||m==='HEAD')?undefined:$('atBody').value;
+    const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),15000);
+    show('Đang gửi yêu cầu...');
+    const t0=performance.now();
+    try{
+      const r=await fetch(url.href,{method:m,headers,body,signal:ctl.signal});
+      const ms=Math.round(performance.now()-t0);
+      const text=await r.text();
+      let pretty=text;try{pretty=JSON.stringify(JSON.parse(text),null,2)}catch(e){}
+      show(`<b style="color:${r.ok?'var(--ok)':'var(--err)'}">${r.status} ${esc(r.statusText||'')}</b> · ${ms} ms · ${text.length} ký tự`);
+      $('atHeads').textContent=[...r.headers].map(([k,v])=>k+': '+v).join('\n');
+      $('atResp').textContent=pretty.slice(0,200000);
+    }catch(e){
+      show(`<b style="color:var(--err)">Lỗi:</b> ${esc(e.name==='AbortError'?'quá 15 giây, đã hủy':e.message)}. Nếu là lỗi CORS, API cần cho phép trang này gọi.`);
+      $('atHeads').textContent='';$('atResp').textContent='';
+    }finally{clearTimeout(timer)}
+  });
+ }],
+ ['regextest','Regex Tester',"Dark Dev Studio",'search','Kiểm tra biểu thức chính quy: đánh dấu kết quả trên văn bản, liệt kê vị trí và nhóm bắt được.','Nhập biểu thức, chọn cờ (i, m, s, u) và dán văn bản. Kết quả cập nhật ngay khi bạn gõ.',
+`<label class="lbl" for="rxPat">Biểu thức</label><input class="inp" id="rxPat" value="\\d+" spellcheck="false" style="font-family:ui-monospace,Consolas,monospace" autocomplete="off">
+<div class="btn-row"><label class="en-check"><input type="checkbox" id="rxFi"> i (không phân biệt hoa thường)</label><label class="en-check"><input type="checkbox" id="rxFm"> m (nhiều dòng)</label><label class="en-check"><input type="checkbox" id="rxFs"> s (dấu chấm khớp cả xuống dòng)</label><label class="en-check"><input type="checkbox" id="rxFu"> u (Unicode)</label></div>
+<label class="lbl" for="rxText">Văn bản</label><textarea class="inp" id="rxText" rows="5" spellcheck="false">a1 b22 c333
+Email: anh@example.com, sdt 0912345678</textarea>
+<div class="result" id="rxInfo" style="margin-top:8px"></div>
+<div class="ds-pre" id="rxOut" style="margin-top:8px"></div>
+<div id="rxList" style="margin-top:8px;display:grid;gap:4px"></div>`,
+()=>{
+  const pat=$('rxPat'),txt=$('rxText'),info=$('rxInfo'),outEl=$('rxOut'),list=$('rxList');
+  const run=()=>{
+    const flags=['i','m','s','u'].filter(f=>$('rxF'+f).checked).join('');
+    if(!pat.value){info.textContent='Nhập biểu thức.';outEl.innerHTML=esc(txt.value);list.textContent='';return}
+    let re;
+    try{re=new RegExp(pat.value,flags+'g')}catch(e){
+      info.innerHTML='<span style="color:var(--err)">Biểu thức không hợp lệ: '+esc(e.message)+'</span>';
+      outEl.innerHTML=esc(txt.value);list.textContent='';return;
+    }
+    const s=txt.value;let last=0,html='',found=[],m,guard=0;
+    while((m=re.exec(s))!==null&&guard++<500){
+      if(m[0]==='')re.lastIndex++;
+      html+=esc(s.slice(last,m.index))+'<mark class="ds-mark">'+esc(m[0])+'</mark>';
+      last=m.index+m[0].length;
+      found.push(m);
+    }
+    html+=esc(s.slice(last));
+    outEl.innerHTML=html;
+    info.textContent=`${found.length} kết quả${found.length>=500?' (hiển thị 500 đầu tiên)':''}`;
+    list.innerHTML=found.slice(0,50).map((x,i)=>`<div class="hint">#${i+1} tại vị trí ${x.index}: <b>${esc(x[0]||'(chuỗi rỗng)')}</b>${x.length>1?' · nhóm: '+esc(x.slice(1).map(v=>v===undefined?'∅':v).join(' | ')):''}</div>`).join('');
+  };
+  [pat,txt].forEach(x=>x.addEventListener('input',run));
+  ['rxFi','rxFm','rxFs','rxFu'].forEach(id=>$(id).addEventListener('change',run));
+  run();
+ }],
+ ['snippets','Code Snippets',"Dark Dev Studio",'tag','Thư viện đoạn mã mẫu cho JavaScript, Python, CSS, HTML, SQL và Bash. Tìm kiếm và sao chép nhanh.','Gõ từ khóa hoặc chọn ngôn ngữ để lọc. Bấm Sao chép để lấy đoạn mã.',
+`<div class="two"><div><label class="lbl" for="snQ">Tìm kiếm</label><input class="inp" id="snQ" placeholder="Ví dụ: fetch, csv, flex" autocomplete="off"></div><div><label class="lbl" for="snLang">Ngôn ngữ</label><select class="inp" id="snLang"><option value="all">Tất cả</option><option value="js">JavaScript</option><option value="py">Python</option><option value="css">CSS</option><option value="html">HTML</option><option value="sql">SQL</option><option value="sh">Bash</option></select></div></div>
+<div id="snList" style="display:grid;gap:12px;margin-top:12px"></div>`,
+()=>{
+  const q=$('snQ'),lg=$('snLang'),list=$('snList');
+  const LN={js:'JavaScript',py:'Python',css:'CSS',html:'HTML',sql:'SQL',sh:'Bash'};
+  const paint=()=>{
+    const kw=q.value.trim().toLowerCase(),L=lg.value;
+    const items=DEV_SNIPPETS.map((x,i)=>({x,i})).filter(({x})=>(L==='all'||x.l===L)&&(!kw||(x.t+' '+x.c).toLowerCase().includes(kw)));
+    list.innerHTML=items.map(({x,i})=>`<div class="card" style="display:grid;gap:8px"><div class="en-job-top"><b>${esc(x.t)}</b><span class="en-pill en-off">${esc(LN[x.l]||x.l)}</span></div><pre class="ds-pre" id="sn${i}">${esc(x.c)}</pre><div class="btn-row"><button class="btn-ghost" data-copy="sn${i}" type="button">Sao chép</button></div></div>`).join('')||'<p class="hint">Không có đoạn mã nào khớp.</p>';
+  };
+  q.addEventListener('input',paint);lg.addEventListener('change',paint);
+  paint();
+ }],
 ];
 
 const NEW_IDS=new Set(NEW_SPECS.map(s=>s[0]));
@@ -3847,7 +4018,7 @@ function parseHash(){
   const um=h.match(/^\/user\/([A-Za-z0-9_.\-]{1,40})$/);
   if(um)return{page:'user',name:um[1]};
   if(h==='/music')return{page:'dashboard'};
-  if(['/insights','/image','/pdf','/builder','/launch','/online','/wallet','/leaderboard','/analytics','/badges','/engine','/packs','/gaming','/video','/donate','/apps','/privacy','/admin'].includes(h))return{page:h.slice(1)};
+  if(['/insights','/image','/pdf','/builder','/launch','/online','/wallet','/leaderboard','/analytics','/badges','/engine','/packs','/gaming','/devstudio','/video','/donate','/apps','/privacy','/admin'].includes(h))return{page:h.slice(1)};
   const p=h.replace(/^\//,'');
   if(['favorites','history','contact','profile','settings','novamail','languages','community','chat'].includes(p))return{page:p};
   return{page:'404'};
@@ -3859,7 +4030,7 @@ function route(){
   updateActive();crumbs(r);closeMenu();
   render(r);window.scrollTo(0,0);
 }
-const PAGE_NAMES={dashboard:'Khám Phá',gaming:'Dark Gaming Center',engine:'App máy tính',packs:'Gói tool',user:'Hồ sơ',wallet:'Nạp xu',leaderboard:'Bảng xếp hạng',analytics:'Analytics',badges:'Huy hiệu',online:'Tool online',launch:'Đăng & Ra mắt tool',favorites:'Yêu thích',history:'Lịch sử',contact:'Liên hệ & Mạng xã hội',profile:'Hồ sơ',settings:'Cài đặt',novamail:'NovaMails · Dịch vụ Mail',languages:'Ngôn ngữ thế giới',community:'Cộng đồng & Góp ý',multi:'Chế độ Đa nhiệm',insights:'Dashboard thông minh',builder:'Tạo tool của bạn',video:'Video Studio',donate:'Ủng hộ DARKTOOL',apps:'Ứng dụng máy tính',chat:'Chat chung',privacy:'Quyền riêng tư',admin:'Quản trị',image:'Image Studio',pdf:'PDF Studio','404':'Không tìm thấy'};
+const PAGE_NAMES={dashboard:'Khám Phá',devstudio:'Dark Dev Studio',gaming:'Dark Gaming Center',engine:'App máy tính',packs:'Gói tool',user:'Hồ sơ',wallet:'Nạp xu',leaderboard:'Bảng xếp hạng',analytics:'Analytics',badges:'Huy hiệu',online:'Tool online',launch:'Đăng & Ra mắt tool',favorites:'Yêu thích',history:'Lịch sử',contact:'Liên hệ & Mạng xã hội',profile:'Hồ sơ',settings:'Cài đặt',novamail:'NovaMails · Dịch vụ Mail',languages:'Ngôn ngữ thế giới',community:'Cộng đồng & Góp ý',multi:'Chế độ Đa nhiệm',insights:'Dashboard thông minh',builder:'Tạo tool của bạn',video:'Video Studio',donate:'Ủng hộ DARKTOOL',apps:'Ứng dụng máy tính',chat:'Chat chung',privacy:'Quyền riêng tư',admin:'Quản trị',image:'Image Studio',pdf:'PDF Studio','404':'Không tìm thấy'};
 function crumbs(r){
   const t=r.page==='tool'&&TOOLS.find(x=>x.id===r.id);
   $('crumbs').innerHTML=t?`<span>${PAGE_NAMES.dashboard}</span> / <b>${esc(t.name)}</b>`:`<b>${PAGE_NAMES[r.page]}</b>`;
@@ -3883,6 +4054,7 @@ function render(r){
   else if(r.page==='engine'){v.innerHTML=engineHTML();initEngine()}
   else if(r.page==='packs'){v.innerHTML=packsHTML()}
   else if(r.page==='gaming'){v.innerHTML=gamingHTML()}
+  else if(r.page==='devstudio'){v.innerHTML=devStudioHTML()}
   else if(r.page==='wallet'){v.innerHTML=walletHTML();initWallet()}
   else if(r.page==='user'){v.innerHTML=userHTML(r.name);initUser(r.name)}
   else if(r.page==='leaderboard'){v.innerHTML=leaderHTML();initLeader()}
@@ -4412,6 +4584,68 @@ function gamingHTML(){
   return `<div class="page-head"><span class="pill">${ic('sparkle',14)} DARK GAMING CENTER</span>
     <h1 style="margin-top:12px">Dark <span class="grad">Gaming Center</span></h1>
     <p>Bộ công cụ dành cho game thủ: tên game, tâm ngắm, độ nhạy chuột, kiểm tra thiết bị, logo và lắp PC.</p></div>
+  <div class="en-forms">${cards}</div>`;
+}
+
+/* ===== Dark Dev Studio: thư viện đoạn mã và trang tổng hợp ===== */
+const DS_IDS=['devcode','htmlpreview','jsontools','apitester','regextest','snippets'];
+const DEV_SNIPPETS=[
+ {t:'Gọi API và đọc JSON',l:'js',c:`async function getData(url) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  return res.json();
+}`},
+ {t:'Debounce (chống gọi lặp)',l:'js',c:`function debounce(fn, ms = 300) {
+  let t;
+  return (...args) => {
+    clearTimeout(t);
+    t = setTimeout(() => fn(...args), ms);
+  };
+}`},
+ {t:'Sao chép sâu đối tượng',l:'js',c:`const copy = structuredClone(original);`},
+ {t:'Nhóm mảng theo khóa',l:'js',c:`const groupBy = (arr, key) =>
+  arr.reduce((acc, item) => {
+    (acc[item[key]] ||= []).push(item);
+    return acc;
+  }, {});`},
+ {t:'Đọc file CSV',l:'py',c:`import csv
+
+with open('data.csv', encoding='utf-8') as f:
+    for row in csv.DictReader(f):
+        print(row['name'])`},
+ {t:'Lọc số chẵn',l:'py',c:`numbers = [1, 2, 3, 4, 5, 6]
+even = [n for n in numbers if n % 2 == 0]`},
+ {t:'Căn giữa bằng Flexbox',l:'css',c:`.center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+}`},
+ {t:'Chữ gradient',l:'css',c:`.grad-text {
+  background: linear-gradient(90deg, #a78bfa, #22d3ee);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}`},
+ {t:'Khung form cơ bản',l:'html',c:`<form id="contact">
+  <label>Tên <input name="name" required></label>
+  <label>Email <input type="email" name="email" required></label>
+  <button type="submit">Gửi</button>
+</form>`},
+ {t:'Lấy 5 đơn hàng mới nhất',l:'sql',c:`SELECT id, customer_name, total
+FROM orders
+ORDER BY created_at DESC
+LIMIT 5;`},
+ {t:'Tìm file lớn hơn 100 MB',l:'sh',c:`find . -type f -size +100M -exec ls -lh {} \\;`}
+];
+function devStudioHTML(){
+  const cards=DS_IDS.map(id=>{
+    const t=TOOLS.find(x=>x.id===id);if(!t)return '';
+    return `<a class="card" href="#/tool/${id}" style="text-decoration:none;display:grid;gap:8px"><div>${ic(t.icon,22)}</div><b>${esc(t.name)}</b><span class="hint">${esc(t.desc)}</span></a>`;
+  }).join('');
+  return `<div class="page-head"><span class="pill">${ic('pen',14)} DARK DEV STUDIO</span>
+    <h1 style="margin-top:12px">Dark <span class="grad">Dev Studio</span></h1>
+    <p>Bộ công cụ cho lập trình viên: viết code, xem trước HTML, xử lý JSON, gọi API, kiểm tra regex và thư viện đoạn mã.</p></div>
   <div class="en-forms">${cards}</div>`;
 }
 
