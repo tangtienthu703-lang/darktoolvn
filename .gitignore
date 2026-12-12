@@ -4,3 +4,9 @@ launch-img/
 backups/
 node_modules/
 .env
+
+__pycache__/
+.venv/
+engine/build/
+engine/dist/
+*.spec
