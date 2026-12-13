@@ -489,7 +489,7 @@ html[data-theme="light"] .topnav{background:rgba(255,255,255,.92)}
 .acct-menu .grp{margin:12px 8px 4px}
 .acct-menu .user-chip{margin:0 0 6px}
 @media (max-width:900px){.tn-brand .brand-name{display:none}.tn-zalo{display:none}.topnav{padding:0 10px;gap:10px}.tn-launch{padding:7px 11px;font-size:13px}.acct-menu{width:260px;right:-4px}}
-/* Bảng xếp hạng, analytics, huy hiệu */
+/* Bảng xếp hạng, huy hiệu */
 .lb-tabs{display:flex;gap:8px;margin:16px 0}
 .lb-podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .lb-card{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:22px 16px;border-radius:20px;border:1px solid var(--border);background:var(--surface-hi);text-align:center}
@@ -2982,7 +2982,7 @@ function closeMenu(){}
 /* Sidebar */
 /* Thanh điều hướng trên cùng: các tab chính, nút Launch, Group Zalo và menu tài khoản */
 const ZALO_GROUP_URL='';   // dán link nhóm Zalo vào đây; để trống thì ẩn nút
-const TN_TABS=[['#/dashboard','Khám Phá'],['#/community','Cộng Đồng'],['#/online','Tool Online'],['#/badges','Huy Hiệu'],['#/leaderboard','Bảng Xếp Hạng'],['#/analytics','Analytics']];
+const TN_TABS=[['#/dashboard','Khám Phá'],['#/community','Cộng Đồng'],['#/online','Tool Online'],['#/badges','Huy Hiệu'],['#/leaderboard','Bảng Xếp Hạng']];
 function buildNav(){
   const tabs=$('tnTabs');if(!tabs)return;
   tabs.innerHTML=TN_TABS.map(([h,l])=>`<a href="${h}">${l}</a>`).join('');
@@ -4184,7 +4184,7 @@ function parseHash(){
   const um=h.match(/^\/user\/([A-Za-z0-9_.\-]{1,40})$/);
   if(um)return{page:'user',name:um[1]};
   if(h==='/music')return{page:'dashboard'};
-  if(['/insights','/image','/pdf','/builder','/launch','/online','/wallet','/leaderboard','/analytics','/badges','/engine','/packs','/gaming','/devstudio','/os','/video','/donate','/apps','/privacy','/admin'].includes(h))return{page:h.slice(1)};
+  if(['/insights','/image','/pdf','/builder','/launch','/online','/wallet','/leaderboard','/badges','/engine','/packs','/gaming','/devstudio','/os','/video','/donate','/apps','/privacy','/admin'].includes(h))return{page:h.slice(1)};
   const p=h.replace(/^\//,'');
   if(['favorites','history','contact','profile','settings','novamail','languages','community','chat'].includes(p))return{page:p};
   return{page:'404'};
@@ -4196,7 +4196,7 @@ function route(){
   updateActive();crumbs(r);closeMenu();
   render(r);window.scrollTo(0,0);
 }
-const PAGE_NAMES={dashboard:'Khám Phá',os:'DarkTool OS',devstudio:'Dark Dev Studio',gaming:'Dark Gaming Center',engine:'App máy tính',packs:'Gói tool',user:'Hồ sơ',wallet:'Nạp xu',leaderboard:'Bảng xếp hạng',analytics:'Analytics',badges:'Huy hiệu',online:'Tool online',launch:'Đăng & Ra mắt tool',favorites:'Yêu thích',history:'Lịch sử',contact:'Liên hệ & Mạng xã hội',profile:'Hồ sơ',settings:'Cài đặt',novamail:'NovaMails · Dịch vụ Mail',languages:'Ngôn ngữ thế giới',community:'Cộng đồng & Góp ý',multi:'Chế độ Đa nhiệm',insights:'Dashboard thông minh',builder:'Tạo tool của bạn',video:'Video Studio',donate:'Ủng hộ DARKTOOL',apps:'Ứng dụng máy tính',chat:'Chat chung',privacy:'Quyền riêng tư',admin:'Quản trị',image:'Image Studio',pdf:'PDF Studio','404':'Không tìm thấy'};
+const PAGE_NAMES={dashboard:'Khám Phá',os:'DarkTool OS',devstudio:'Dark Dev Studio',gaming:'Dark Gaming Center',engine:'App máy tính',packs:'Gói tool',user:'Hồ sơ',wallet:'Nạp xu',leaderboard:'Bảng xếp hạng',badges:'Huy hiệu',online:'Tool online',launch:'Đăng & Ra mắt tool',favorites:'Yêu thích',history:'Lịch sử',contact:'Liên hệ & Mạng xã hội',profile:'Hồ sơ',settings:'Cài đặt',novamail:'NovaMails · Dịch vụ Mail',languages:'Ngôn ngữ thế giới',community:'Cộng đồng & Góp ý',multi:'Chế độ Đa nhiệm',insights:'Dashboard thông minh',builder:'Tạo tool của bạn',video:'Video Studio',donate:'Ủng hộ DARKTOOL',apps:'Ứng dụng máy tính',chat:'Chat chung',privacy:'Quyền riêng tư',admin:'Quản trị',image:'Image Studio',pdf:'PDF Studio','404':'Không tìm thấy'};
 function crumbs(r){
   const t=r.page==='tool'&&TOOLS.find(x=>x.id===r.id);
   $('crumbs').innerHTML=t?`<span>${PAGE_NAMES.dashboard}</span> / <b>${esc(t.name)}</b>`:`<b>${PAGE_NAMES[r.page]}</b>`;
@@ -4225,7 +4225,6 @@ function render(r){
   else if(r.page==='wallet'){v.innerHTML=walletHTML();initWallet()}
   else if(r.page==='user'){v.innerHTML=userHTML(r.name);initUser(r.name)}
   else if(r.page==='leaderboard'){v.innerHTML=leaderHTML();initLeader()}
-  else if(r.page==='analytics'){v.innerHTML=analyticsHTML();initAnalytics()}
   else if(r.page==='badges'){v.innerHTML=badgesHTML();initBadges()}
   else if(r.page==='builder'){v.innerHTML=builderHTML();initBuilder()}
   else if(r.page==='video'){v.innerHTML=videoHTML();initVideo()}
@@ -5580,26 +5579,6 @@ async function initLeader(){
   if(!$('lbBody'))return;
   if(!r.ok){toast(r.data.error||'Không tải được bảng xếp hạng.',false);return}
   LB.data=r.data;lbRender();
-}
-
-/* ===== Analytics ===== */
-function analyticsHTML(){
-  return `<div class="page-head"><span class="pill">${ic('ext',14)} ANALYTICS</span>
-    <h1 style="margin-top:12px">Số liệu <span class="grad">DARKTOOL</span></h1>
-    <p>Thống kê chung của cộng đồng và kho công cụ.</p></div>
-    <div class="an-cards" id="anCards"><p class="hint">Đang tải...</p></div>
-    <div class="sec"><h2>Tool mới được duyệt</h2></div><div id="anRecent"></div>`;
-}
-async function initAnalytics(){
-  const cards=$('anCards');if(!cards)return;
-  if(!SRV.on){cards.innerHTML='<p class="hint">Analytics cần chạy qua máy chủ DARKTOOL.</p>';return}
-  const [s,a]=await Promise.all([api('GET','/api/stats'),api('GET','/api/launch/approved')]);
-  if(!$('anCards'))return;
-  const v=k=>s.ok?s.data[k]:'—';
-  const stat=(n,l)=>`<div class="an-card"><b>${n}</b><small>${l}</small></div>`;
-  cards.innerHTML=[stat(v('visits'),'Lượt truy cập'),stat(v('users'),'Thành viên'),stat(v('posts'),'Bài cộng đồng'),stat(v('tools'),'Tool cộng đồng đã duyệt'),stat(TOOLS.length,'Tool tích hợp sẵn')].join('');
-  const items=a.ok?(a.data.items||[]).slice(0,10):[];
-  $('anRecent').innerHTML=items.length?`<div class="ol-wrap card"><table class="ol-table"><thead><tr><th>Tool</th><th>Developer</th><th>Mô hình</th><th>Ngày duyệt</th></tr></thead><tbody>${items.map(x=>`<tr><td><b>${esc(x.name)}</b></td><td>${uLink(x.owner||'')}</td><td>${OL_TAG[x.model]||''}</td><td class="ol-date">${new Date(x.created).toLocaleDateString('vi-VN')}</td></tr>`).join('')}</tbody></table></div>`:'<p class="hint">Chưa có tool cộng đồng nào được duyệt.</p>';
 }
 
 /* ===== Huy hiệu ===== */
