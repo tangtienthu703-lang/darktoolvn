@@ -1108,6 +1108,12 @@ html[data-accent="navy"]{--grad:linear-gradient(135deg,var(--violet),var(--blue)
 .wc-colors{display:flex;gap:16px;flex-wrap:wrap}
 .wc-colors input[type=color]{width:64px;height:42px;border:1px solid var(--border);border-radius:10px;background:transparent;padding:2px;cursor:pointer}
 #wcPane input[type=range]{width:100%}
+.wc-code{border:1px solid var(--border);border-radius:14px;background:var(--bg);overflow:hidden}
+.wc-code-h{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;color:var(--muted);font-size:13px;border-bottom:1px solid var(--border)}
+.wc-code pre{margin:0;padding:14px;overflow:auto;max-height:340px;font:13px/1.65 ui-monospace,Consolas,monospace;color:var(--text);white-space:pre}
+.wc-copy{background:transparent;border:1px solid var(--border);color:var(--text);border-radius:8px;padding:4px 12px;cursor:pointer;font-size:12px}
+.wc-copy:hover{border-color:var(--violet)}
+.wc-steps{margin:0;padding-left:20px;color:var(--muted);font-size:14px;display:grid;gap:4px}
 </style>
 <script>
 const $=id=>document.getElementById(id);
@@ -2810,7 +2816,7 @@ const WC_KEY='darktool_wc_v1',WC_UNLOCK='darktool_wc_unlock';
 const WC_DEF=()=>({ts:0,pin:'',ui:{c1:'',c2:'',c3:'',radius:'',zoom:100,brand:'',hideSig:false,css:''},cats:{off:[]},notices:[],maint:{on:false,title:'Website đang bảo trì',msg:'Chúng tôi đang nâng cấp hệ thống. Vui lòng quay lại sau ít phút.',eta:''},ver:{current:'',history:[]},gifts:[]});
 const WC_PRESETS=[['Mặc định','#8b5cf6','#3b82f6','#22d3ee'],['Đỏ cam','#ef4444','#f97316','#facc15'],['Xanh lá','#10b981','#22c55e','#84cc16'],['Hồng tím','#ec4899','#a855f7','#f472b6'],['Xanh dương','#2563eb','#0ea5e9','#22d3ee']];
 const WC_TABS=[['ui','Giao diện','palette'],['cats','Danh mục tool','layers'],['notice','Thông báo','bell'],['maint','Bảo trì','alert'],['ver','Phiên bản','list'],['gift','Giftcode','tag'],['data','Cấu hình','download']];
-let WC_REMOTE=null,WC_SRV_MAINT=null,WC_TAB='ui';
+let WC_REMOTE=null,WC_SRV_MAINT=null,WC_TAB='ui',WC_DEPLOY=null;
 function wcCfg(){
   const b=WC_DEF(),s=store.get(WC_KEY,null)||WC_REMOTE||{};
   const c={...b,...s,ui:{...b.ui,...(s.ui||{})},cats:{...b.cats,...(s.cats||{})},maint:{...b.maint,...(s.maint||{})},ver:{...b.ver,...(s.ver||{})}};
@@ -2923,10 +2929,28 @@ function wcDraw(){
   box.innerHTML=`<div class="chips" id="wcTabs" style="margin-bottom:14px">${WC_TABS.map(([k,l])=>`<button class="chip ${WC_TAB===k?'on':''}" type="button" data-wc-tab="${k}">${l}</button>`).join('')}</div><div id="wcPane"></div>`;
   wcTab();
 }
+function wcDeploy(tab,commit,note){WC_DEPLOY={tab,commit,note}}
+function wcDeployCmd(commit){
+  const c=wcCfg();c.gifts=c.gifts.map(({code,...r})=>r);
+  const j=JSON.stringify(c,null,2);
+  return 'cd C:\\darktool-repo\n$j = @\'\n'+j+'\n\'@\n[IO.File]::WriteAllText((Join-Path (Get-Location) \'site-config.json\'), $j, (New-Object Text.UTF8Encoding($false)))\ngit add site-config.json\ngit commit -m "'+commit+'"\ngit push';
+}
+function wcDeployHTML(){
+  const d=WC_DEPLOY;if(!d||d.tab!==WC_TAB)return '';
+  return `<section class="card wc-form" style="margin-bottom:16px;border-color:var(--violet)"><h3>${ic('send',16)} Đẩy lên GitHub và deploy trên Render</h3>
+    <p class="hint">${esc(d.note)}</p>
+    <ol class="wc-steps"><li>Mở PowerShell trên máy có repo <b>C:\\darktool-repo</b>.</li><li>Dán nguyên khối lệnh bên dưới rồi nhấn Enter (không dán ký tự <b>&gt;&gt;</b>).</li><li>Vào Render, tab <b>Events</b>, đợi trạng thái <b>Live</b> (khoảng 1–2 phút).</li></ol>
+    <div class="wc-code"><div class="wc-code-h"><span>powershell</span><button class="wc-copy" type="button" data-wc-copy>Sao chép</button></div><pre id="wcDeployCode">${esc(wcDeployCmd(d.commit))}</pre></div>
+    <div class="btn-row"><button class="btn-ghost" type="button" data-wc-deployclose>Ẩn khối lệnh</button></div></section>`;
+}
+function wcCopy(t,done){
+  const fb=()=>{const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();try{document.execCommand('copy');done()}catch(e){toast('Không sao chép được, hãy bôi đen và Ctrl+C.',false)}a.remove()};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done,fb);else fb();
+}
 function wcTab(){
   const p=$('wcPane');if(!p)return;
   document.querySelectorAll('[data-wc-tab]').forEach(b=>b.classList.toggle('on',b.dataset.wcTab===WC_TAB));
-  p.innerHTML=({ui:wcUiTab,cats:wcCatsTab,notice:wcNoticeTab,maint:wcMaintTab,ver:wcVerTab,gift:wcGiftTab,data:wcDataTab}[WC_TAB]||wcUiTab)();
+  p.innerHTML=wcDeployHTML()+({ui:wcUiTab,cats:wcCatsTab,notice:wcNoticeTab,maint:wcMaintTab,ver:wcVerTab,gift:wcGiftTab,data:wcDataTab}[WC_TAB]||wcUiTab)();
 }
 const wcSw=(on,attr)=>`<button class="wc-sw ${on?'on':''}" type="button" role="switch" aria-checked="${on?'true':'false'}" ${attr}></button>`;
 function wcUiTab(){
@@ -3011,6 +3035,8 @@ document.addEventListener('click',async e=>{
   const t=e.target,q=s=>t.closest(s);let b;
   const cfgEdit=fn=>{const c=wcCfg();fn(c);wcSave(c)};
   if((b=q('[data-wc-tab]'))){WC_TAB=b.dataset.wcTab;wcTab();return}
+  if((b=q('[data-wc-copy]'))){wcCopy($('wcDeployCode').textContent,()=>{b.textContent='Đã sao chép';setTimeout(()=>{b.textContent='Sao chép'},1800)});return}
+  if(q('[data-wc-deployclose]')){WC_DEPLOY=null;wcTab();return}
   if(q('#wcGGo')){
     const c=wcCfg(),p=$('wcGPin').value;
     if(c.pin){if(await wcHash(p)!==c.pin)return toast('Sai mã quản trị.',false)}
@@ -3045,10 +3071,10 @@ document.addEventListener('click',async e=>{
     const title=$('wcNTitle').value.trim(),text=$('wcNText').value.trim();
     if(!title||!text)return toast('Nhập tiêu đề và nội dung thông báo.',false);
     cfgEdit(c=>{c.notices.unshift({id:'wcn-'+Date.now(),type:$('wcNType').value,title,text,from:$('wcNFrom').value,to:$('wcNTo').value,pin:$('wcNPin').checked,on:true})});
-    wcTab();toast('Đã đăng thông báo.');return;
+    wcDeploy('notice','Them thong bao','Thông báo chỉ hiện với mọi người sau khi bạn đẩy cấu hình lên GitHub và Render. Dán khối lệnh dưới để làm việc đó.');wcTab();toast('Đã đăng thông báo.');return;
   }
-  if((b=q('[data-wc-ntog]'))){cfgEdit(c=>{const n=c.notices.find(x=>x.id===b.dataset.wcNtog);if(n)n.on=n.on===false});wcTab();return}
-  if((b=q('[data-wc-ndel]'))){cfgEdit(c=>{c.notices=c.notices.filter(x=>x.id!==b.dataset.wcNdel)});wcTab();return}
+  if((b=q('[data-wc-ntog]'))){cfgEdit(c=>{const n=c.notices.find(x=>x.id===b.dataset.wcNtog);if(n)n.on=n.on===false});wcDeploy('notice','Cap nhat thong bao','Thông báo chỉ hiện với mọi người sau khi bạn đẩy cấu hình lên GitHub và Render. Dán khối lệnh dưới để làm việc đó.');wcTab();return}
+  if((b=q('[data-wc-ndel]'))){cfgEdit(c=>{c.notices=c.notices.filter(x=>x.id!==b.dataset.wcNdel)});wcDeploy('notice','Xoa thong bao','Thông báo chỉ hiện với mọi người sau khi bạn đẩy cấu hình lên GitHub và Render. Dán khối lệnh dưới để làm việc đó.');wcTab();return}
   if(q('#wcMOn')){const on=!q('#wcMOn').classList.contains('on');q('#wcMOn').classList.toggle('on',on);q('#wcMOn').setAttribute('aria-checked',on);return}
   if(q('#wcMSave')){
     const on=$('wcMOn').classList.contains('on');
@@ -3056,7 +3082,8 @@ document.addEventListener('click',async e=>{
     const maintNew={on,title:$('wcMTitle').value.trim(),msg:$('wcMMsg').value.trim(),eta:$('wcMEta').value.trim()};
      if(SRV.on){const r=await api('POST','/api/admin/maint',maintNew);if(!r.ok)return toast(r.data.error||'Không lưu được chế độ bảo trì lên máy chủ.',false);WC_SRV_MAINT=r.data.maint}
      cfgEdit(c=>{c.maint=maintNew});
-    toast(on?'Đã bật chế độ bảo trì.':'Đã tắt chế độ bảo trì.');return;
+    wcDeploy('maint',on?'Bat bao tri':'Tat bao tri',SRV.on?'Bảo trì đã lưu trên máy chủ và có hiệu lực ngay, không cần đẩy GitHub. Khối lệnh dưới chỉ để ghi bản sao cấu hình vào repo (không bắt buộc).':'Dán khối lệnh dưới để đưa cấu hình bảo trì lên GitHub và Render. Sau khi deploy xong, người dùng mới thấy thay đổi.');
+    wcTab();toast(on?'Đã bật chế độ bảo trì.':'Đã tắt chế độ bảo trì.');return;
   }
   if(q('#wcVAdd')){
     const v=$('wcVv').value.trim(),d=$('wcVd').value,tx=$('wcVt').value.trim();
@@ -3075,10 +3102,10 @@ document.addEventListener('click',async e=>{
     const h=await wcHash(code);
     if(wcCfg().gifts.some(x=>x.h===h))return toast('Mã này đã tồn tại.',false);
     cfgEdit(c=>{c.gifts.unshift({code,h,xu,max:Math.max(0,Math.round(+$('wcGMax').value||0)),exp:$('wcGExp').value,note:$('wcGNote').value.trim(),on:true})});
-    wcTab();toast('Đã tạo giftcode '+code+'.');return;
+    wcDeploy('gift','Them giftcode','Giftcode chỉ dùng được với mọi người sau khi bạn đẩy cấu hình lên GitHub và Render. Hãy ghi lại mã gốc ngay, vì khối lệnh chỉ chứa bản mã hóa. Dán khối lệnh dưới để đẩy lên.');wcTab();toast('Đã tạo giftcode '+code+'.');return;
   }
-  if((b=q('[data-wc-gtog]'))){cfgEdit(c=>{const g=c.gifts.find(x=>x.h===b.dataset.wcGtog);if(g)g.on=g.on===false});wcTab();return}
-  if((b=q('[data-wc-gdel]'))){cfgEdit(c=>{c.gifts=c.gifts.filter(x=>x.h!==b.dataset.wcGdel)});wcTab();return}
+  if((b=q('[data-wc-gtog]'))){cfgEdit(c=>{const g=c.gifts.find(x=>x.h===b.dataset.wcGtog);if(g)g.on=g.on===false});wcDeploy('gift','Cap nhat giftcode','Giftcode chỉ dùng được với mọi người sau khi bạn đẩy cấu hình lên GitHub và Render. Hãy ghi lại mã gốc ngay, vì khối lệnh chỉ chứa bản mã hóa. Dán khối lệnh dưới để đẩy lên.');wcTab();return}
+  if((b=q('[data-wc-gdel]'))){cfgEdit(c=>{c.gifts=c.gifts.filter(x=>x.h!==b.dataset.wcGdel)});wcDeploy('gift','Xoa giftcode','Giftcode chỉ dùng được với mọi người sau khi bạn đẩy cấu hình lên GitHub và Render. Hãy ghi lại mã gốc ngay, vì khối lệnh chỉ chứa bản mã hóa. Dán khối lệnh dưới để đẩy lên.');wcTab();return}
   if(q('#wcExport')){
     const c=wcCfg();c.gifts=c.gifts.map(({code,...r})=>r);
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(c,null,2)],{type:'application/json'}));a.download='site-config.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);return;
