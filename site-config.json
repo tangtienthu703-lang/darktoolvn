@@ -1,5 +1,5 @@
 {
-  "ts": 1797150927421,
+  "ts": 1797151454308,
   "pin": "",
   "ui": {
     "c1": "",
@@ -8,11 +8,29 @@
     "radius": 32,
     "zoom": 100,
     "brand": "Nhìn K Con Tuất??",
+    "title": "",
+    "fav": "",
+    "font": "",
+    "calm": false,
     "hideSig": true,
     "css": ""
   },
   "cats": {
     "off": []
+  },
+  "tools": {
+    "off": []
+  },
+  "pages": {
+    "off": []
+  },
+  "popup": {
+    "on": true,
+    "title": "Welcome",
+    "text": "Chào Mừng Còn Dời Đến Với Web Tool Phờ Re",
+    "btn": "",
+    "link": "",
+    "id": 1797151454308
   },
   "notices": [
     {
