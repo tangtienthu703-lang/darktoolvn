@@ -512,6 +512,12 @@ async function handleApi(req, res, url) {
     return send(res, 200, { visits: db.stats.visits });
   }
 
+  // Danh sách tài khoản có tích xanh (tài khoản quản trị)
+  if (m === 'GET' && p === '/api/verified') {
+    const users = ADMINS.filter(k => db.users[k]);
+    return send(res, 200, { users });
+  }
+
   if (m === 'GET' && p === '/api/stats') {
     return send(res, 200, { visits: (db.stats && db.stats.visits) || 0, users: Object.keys(db.users).length, posts: db.posts.length, tools: db.launch.items.filter(i => i.status === 'approved').length });
   }
