@@ -2810,7 +2810,7 @@ const WC_KEY='darktool_wc_v1',WC_UNLOCK='darktool_wc_unlock';
 const WC_DEF=()=>({ts:0,pin:'',ui:{c1:'',c2:'',c3:'',radius:'',zoom:100,brand:'',hideSig:false,css:''},cats:{off:[]},notices:[],maint:{on:false,title:'Website đang bảo trì',msg:'Chúng tôi đang nâng cấp hệ thống. Vui lòng quay lại sau ít phút.',eta:''},ver:{current:'',history:[]},gifts:[]});
 const WC_PRESETS=[['Mặc định','#8b5cf6','#3b82f6','#22d3ee'],['Đỏ cam','#ef4444','#f97316','#facc15'],['Xanh lá','#10b981','#22c55e','#84cc16'],['Hồng tím','#ec4899','#a855f7','#f472b6'],['Xanh dương','#2563eb','#0ea5e9','#22d3ee']];
 const WC_TABS=[['ui','Giao diện','palette'],['cats','Danh mục tool','layers'],['notice','Thông báo','bell'],['maint','Bảo trì','alert'],['ver','Phiên bản','list'],['gift','Giftcode','tag'],['data','Cấu hình','download']];
-let WC_REMOTE=null,WC_TAB='ui';
+let WC_REMOTE=null,WC_SRV_MAINT=null,WC_TAB='ui';
 function wcCfg(){
   const b=WC_DEF(),s=store.get(WC_KEY,null)||WC_REMOTE||{};
   const c={...b,...s,ui:{...b.ui,...(s.ui||{})},cats:{...b.cats,...(s.cats||{})},maint:{...b.maint,...(s.maint||{})},ver:{...b.ver,...(s.ver||{})}};
@@ -2819,6 +2819,7 @@ function wcCfg(){
   if(!Array.isArray(c.cats.off))c.cats.off=[];
   if(!Array.isArray(c.ver.history))c.ver.history=[];
   if(WC_REMOTE&&WC_REMOTE.pin)c.pin=WC_REMOTE.pin;
+  if(WC_SRV_MAINT&&typeof WC_SRV_MAINT==='object')c.maint={...b.maint,...WC_SRV_MAINT};
   return c;
 }
 const wcOff=()=>wcCfg().cats.off;
@@ -2832,12 +2833,16 @@ function wcApplyAll(){
   const s=$('sig');if(s&&me)s.innerHTML=sigHTML();
 }
 async function wcLoadRemote(){
-  const before=JSON.stringify(WC_REMOTE);
+  const before=JSON.stringify(WC_REMOTE)+JSON.stringify(WC_SRV_MAINT);
   try{
     const r=await fetch('site-config.json?_='+Date.now(),{cache:'no-store'});
     if(r.ok){const d=await r.json();if(d&&typeof d==='object'&&!Array.isArray(d))WC_REMOTE=d}
   }catch(e){}
-  if(JSON.stringify(WC_REMOTE)!==before){wcApplyAll();if(me&&location.hash!=='#/admin'&&typeof refresh==='function')refresh()}
+  try{
+    const r=await fetch('/api/site-status?_='+Date.now(),{cache:'no-store'});
+    if(r.ok){const d=await r.json();if(d&&d.maint&&typeof d.maint==='object')WC_SRV_MAINT=d.maint}
+  }catch(e){}
+  if(JSON.stringify(WC_REMOTE)+JSON.stringify(WC_SRV_MAINT)!==before){wcApplyAll();if(me&&location.hash!=='#/admin'&&typeof refresh==='function')refresh()}
 }
 function wcApplyUI(u){
   u=u||wcCfg().ui;
@@ -3048,7 +3053,9 @@ document.addEventListener('click',async e=>{
   if(q('#wcMSave')){
     const on=$('wcMOn').classList.contains('on');
     if(on&&!confirm('Bật bảo trì? Người dùng thường sẽ không truy cập được website.'))return;
-    cfgEdit(c=>{c.maint={on,title:$('wcMTitle').value.trim(),msg:$('wcMMsg').value.trim(),eta:$('wcMEta').value.trim()}});
+    const maintNew={on,title:$('wcMTitle').value.trim(),msg:$('wcMMsg').value.trim(),eta:$('wcMEta').value.trim()};
+     if(SRV.on){const r=await api('POST','/api/admin/maint',maintNew);if(!r.ok)return toast(r.data.error||'Không lưu được chế độ bảo trì lên máy chủ.',false);WC_SRV_MAINT=r.data.maint}
+     cfgEdit(c=>{c.maint=maintNew});
     toast(on?'Đã bật chế độ bảo trì.':'Đã tắt chế độ bảo trì.');return;
   }
   if(q('#wcVAdd')){
@@ -5880,6 +5887,7 @@ document.addEventListener('click',async e=>{
   if(it){it.liked=r.data.liked;it.likes=r.data.count}
   olRender();
 });
+setInterval(()=>{if(!document.hidden)wcLoadRemote()},60000);
 /* ===== Menu tài khoản và thông báo ===== */
 async function fillAcct(){
   if(!me)return;

@@ -372,6 +372,21 @@ async function handleApi(req, res, url) {
     return send(res, 200, { ...publicProfile(k), tools, recent: posts }), true;
   }
 
+  // Chế độ bảo trì lưu trên máy chủ: mọi khách đọc cùng một trạng thái
+  if (m === 'GET' && p === '/api/site-status') {
+    const maint = (db.site && db.site.maint) || { on: false, title: '', msg: '', eta: '' };
+    return send(res, 200, { maint }), true;
+  }
+  if (m === 'POST' && p === '/api/admin/maint') {
+    const me = authUser(req);
+    if (!me || !isAdmin(me)) return fail(res, 403, 'Chỉ quản trị viên được bật hoặc tắt bảo trì.'), true;
+    const b = await readBody(req);
+    const maint = { on: b.on === true, title: clean(b.title, 80), msg: clean(b.msg, 200), eta: clean(b.eta, 40) };
+    db.site = { ...(db.site || {}), maint };
+    save();
+    return send(res, 200, { maint }), true;
+  }
+
   // ---------- Đăng nhập Google ----------
   if (m === 'GET' && p === '/api/auth/config') return send(res, 200, { google: !!GOOGLE_CLIENT_ID });
 
