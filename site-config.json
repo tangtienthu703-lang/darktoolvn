@@ -1,44 +1,63 @@
-﻿{
-    "ts":  1797132668410,
-    "pin":  "",
-    "ui":  {
-               "c1":  "",
-               "c2":  "",
-               "c3":  "",
-               "radius":  "",
-               "zoom":  100,
-               "brand":  "",
-               "hideSig":  false,
-               "css":  ""
-           },
-    "cats":  {
-                 "off":  [
-
-                         ]
-             },
-    "notices":  [
-
-                ],
-    "maint":  {
-                  "on":  false,
-                  "title":  "Website Ä‘ang báº£o trÃ¬",
-                  "msg":  "ChÃºng tÃ´i Ä‘ang nÃ¢ng cáº¥p há»‡ thá»‘ng. Vui lÃ²ng quay láº¡i sau Ã­t phÃºt.",
-                  "eta":  "14h"
-              },
-    "ver":  {
-                "current":  "",
-                "history":  [
-
-                            ]
-            },
-    "gifts":  [
-                  {
-                      "h":  "de0705cea63086e273a38f69d1450e427450543c5c293986250efd9f5de73181",
-                      "xu":  50,
-                      "max":  0,
-                      "exp":  "",
-                      "note":  "",
-                      "on":  true
-                  }
-              ]
+{
+  "ts": 1797150623573,
+  "pin": "",
+  "ui": {
+    "c1": "",
+    "c2": "",
+    "c3": "",
+    "radius": 32,
+    "zoom": 100,
+    "brand": "Nhìn K Con Tuất??",
+    "hideSig": true,
+    "css": ""
+  },
+  "cats": {
+    "off": []
+  },
+  "notices": [
+    {
+      "id": "wcn-1797149328132",
+      "type": "maint",
+      "title": "Lỗi",
+      "text": "Do đăng lỗi đăng kí và đăng nhập bằng email nên mọi người đăng nhập bằng tài khoản google nhé",
+      "from": "2026-12-13",
+      "to": "2026-12-15",
+      "pin": true,
+      "on": true
+    }
+  ],
+  "maint": {
+    "on": true,
+    "title": "Website đang bảo trì",
+    "msg": "Uptime web",
+    "eta": "Vào ngày mai"
+  },
+  "ver": {
+    "current": "36.18",
+    "history": [
+      {
+        "v": "36.18",
+        "d": "2026-12-13",
+        "t": "update big size"
+      }
+    ]
+  },
+  "gifts": [
+    {
+      "h": "b5a58fb87b1e7c254a6eba4930890d884258589220984a66973de859a9e28957",
+      "xu": 5,
+      "max": 0,
+      "exp": "2026-12-14",
+      "note": "",
+      "on": true
+    },
+    {
+      "h": "de0705cea63086e273a38f69d1450e427450543c5c293986250efd9f5de73181",
+      "xu": 10,
+      "max": 0,
+      "exp": "2026-12-14",
+      "note": "",
+      "on": true
+    }
+  ]
 }
