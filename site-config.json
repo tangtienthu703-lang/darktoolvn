@@ -1,0 +1,29 @@
+{
+  "ts": 1797132668410,
+  "pin": "",
+  "ui": {
+    "c1": "",
+    "c2": "",
+    "c3": "",
+    "radius": "",
+    "zoom": 100,
+    "brand": "",
+    "hideSig": false,
+    "css": ""
+  },
+  "cats": {
+    "off": []
+  },
+  "notices": [],
+  "maint": {
+    "on": true,
+    "title": "Website đang bảo trì",
+    "msg": "Chúng tôi đang nâng cấp hệ thống. Vui lòng quay lại sau ít phút.",
+    "eta": "14h"
+  },
+  "ver": {
+    "current": "",
+    "history": []
+  },
+  "gifts": []
+}
