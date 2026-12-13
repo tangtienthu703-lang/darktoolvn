@@ -1,4 +1,4 @@
-{
+﻿{
   "ts": 1797132668410,
   "pin": "",
   "ui": {
@@ -16,9 +16,9 @@
   },
   "notices": [],
   "maint": {
-    "on": true,
-    "title": "Website đang bảo trì",
-    "msg": "Chúng tôi đang nâng cấp hệ thống. Vui lòng quay lại sau ít phút.",
+    "on": false,
+    "title": "Website Ä‘ang báº£o trÃ¬",
+    "msg": "ChÃºng tÃ´i Ä‘ang nÃ¢ng cáº¥p há»‡ thá»‘ng. Vui lÃ²ng quay láº¡i sau Ã­t phÃºt.",
     "eta": "14h"
   },
   "ver": {
