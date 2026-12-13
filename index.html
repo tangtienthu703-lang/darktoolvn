@@ -1108,6 +1108,12 @@ html[data-accent="navy"]{--grad:linear-gradient(135deg,var(--violet),var(--blue)
 .wc-colors{display:flex;gap:16px;flex-wrap:wrap}
 .wc-colors input[type=color]{width:64px;height:42px;border:1px solid var(--border);border-radius:10px;background:transparent;padding:2px;cursor:pointer}
 #wcPane input[type=range]{width:100%}
+.wc-stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.wc-stat{padding:14px;border:1px solid var(--border);border-radius:14px;background:var(--surface-hi);display:grid;gap:2px}
+.wc-stat b{font-size:21px}.wc-stat small{color:var(--muted)}
+#wcPop{position:fixed;inset:0;z-index:9000;display:grid;place-items:center;padding:20px;background:rgba(0,0,0,.62);backdrop-filter:blur(4px)}
+.wc-pop-b{max-width:440px;width:100%;background:var(--surface-hi);border:1px solid var(--border);border-radius:20px;padding:28px;text-align:center;display:grid;gap:12px;justify-items:center}
+.wc-pop-b h2{margin:0}.wc-pop-b p{margin:0;color:var(--muted);white-space:pre-line}
 .wc-code{border:1px solid var(--border);border-radius:14px;background:var(--bg);overflow:hidden}
 .wc-code-h{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;color:var(--muted);font-size:13px;border-bottom:1px solid var(--border)}
 .wc-code pre{margin:0;padding:14px;overflow:auto;max-height:340px;font:13px/1.65 ui-monospace,Consolas,monospace;color:var(--text);white-space:pre}
@@ -2813,19 +2819,22 @@ let TOOLS=BASE_TOOLS;
 let CATS=uniq(TOOLS.map(t=>t.g));
 /* ===== WEBSITE CONTROL: giao diện, danh mục, thông báo, bảo trì, phiên bản, giftcode ===== */
 const WC_KEY='darktool_wc_v1',WC_UNLOCK='darktool_wc_unlock';
-const WC_DEF=()=>({ts:0,pin:'',ui:{c1:'',c2:'',c3:'',radius:'',zoom:100,brand:'',hideSig:false,css:''},cats:{off:[]},notices:[],maint:{on:false,title:'Website đang bảo trì',msg:'Chúng tôi đang nâng cấp hệ thống. Vui lòng quay lại sau ít phút.',eta:''},ver:{current:'',history:[]},gifts:[]});
+const WC_DEF=()=>({ts:0,pin:'',ui:{c1:'',c2:'',c3:'',radius:'',zoom:100,brand:'',title:'',fav:'',font:'',calm:false,hideSig:false,css:''},cats:{off:[]},tools:{off:[]},pages:{off:[]},popup:{on:false,title:'',text:'',btn:'',link:'',id:1},notices:[],maint:{on:false,title:'Website đang bảo trì',msg:'Chúng tôi đang nâng cấp hệ thống. Vui lòng quay lại sau ít phút.',eta:''},ver:{current:'',history:[]},gifts:[]});
 const WC_PRESETS=[['Mặc định','#8b5cf6','#3b82f6','#22d3ee'],['Đỏ cam','#ef4444','#f97316','#facc15'],['Xanh lá','#10b981','#22c55e','#84cc16'],['Hồng tím','#ec4899','#a855f7','#f472b6'],['Xanh dương','#2563eb','#0ea5e9','#22d3ee']];
-const WC_TABS=[['ui','Giao diện','palette'],['cats','Danh mục tool','layers'],['notice','Thông báo','bell'],['maint','Bảo trì','alert'],['ver','Phiên bản','list'],['gift','Giftcode','tag'],['data','Cấu hình','download']];
-let WC_REMOTE=null,WC_SRV_MAINT=null,WC_TAB='ui',WC_DEPLOY=null;
-function wcCfg(){
-  const b=WC_DEF(),s=store.get(WC_KEY,null)||WC_REMOTE||{};
-  const c={...b,...s,ui:{...b.ui,...(s.ui||{})},cats:{...b.cats,...(s.cats||{})},maint:{...b.maint,...(s.maint||{})},ver:{...b.ver,...(s.ver||{})}};
-  if(!Array.isArray(c.notices))c.notices=[];
-  if(!Array.isArray(c.gifts))c.gifts=[];
-  if(!Array.isArray(c.cats.off))c.cats.off=[];
+const WC_TABS=[['overview','Tổng quan','settings'],['ui','Giao diện','palette'],['cats','Danh mục tool','layers'],['tools','Từng tool','layers'],['pages','Ẩn/hiện trang','list'],['notice','Thông báo','bell'],['popup','Popup','bell'],['maint','Bảo trì','alert'],['ver','Phiên bản','list'],['gift','Giftcode','tag'],['data','Cấu hình','download'],['log','Nhật ký','list']];
+let WC_REMOTE=null,WC_SRV_MAINT=null,WC_TAB='overview',WC_DEPLOY=null,WC_TQ='',WC_TC='';
+function wcMerge(s){
+  const b=WC_DEF();s=s||{};
+  const c={...b,...s,ui:{...b.ui,...(s.ui||{})},cats:{...b.cats,...(s.cats||{})},tools:{...b.tools,...(s.tools||{})},pages:{...b.pages,...(s.pages||{})},popup:{...b.popup,...(s.popup||{})},maint:{...b.maint,...(s.maint||{})},ver:{...b.ver,...(s.ver||{})}};
+  ['notices','gifts'].forEach(k=>{if(!Array.isArray(c[k]))c[k]=[]});
+  [c.cats,c.tools,c.pages].forEach(o=>{if(!Array.isArray(o.off))o.off=[]});
   if(!Array.isArray(c.ver.history))c.ver.history=[];
+  return c;
+}
+function wcCfg(){
+  const c=wcMerge(store.get(WC_KEY,null)||WC_REMOTE);
   if(WC_REMOTE&&WC_REMOTE.pin)c.pin=WC_REMOTE.pin;
-  if(WC_SRV_MAINT&&typeof WC_SRV_MAINT==='object')c.maint={...b.maint,...WC_SRV_MAINT};
+  if(WC_SRV_MAINT&&typeof WC_SRV_MAINT==='object')c.maint={...WC_DEF().maint,...WC_SRV_MAINT};
   return c;
 }
 const wcOff=()=>wcCfg().cats.off;
@@ -2858,9 +2867,12 @@ function wcApplyUI(u){
   set('--r',(u.radius===''||u.radius==null)?'':u.radius+'px');
   const z=+u.zoom||100,v=$('view');if(v)v.style.zoom=z===100?'':String(z/100);
   document.querySelectorAll('.brand-name').forEach(b=>{b.innerHTML=u.brand?esc(u.brand):'DARK<span>TOOL</span>'});
-  if(u.brand)document.title=u.brand;
+  if(u.title||u.brand)document.title=u.title||u.brand;
+  wcSetFav(u.fav);
   let st=$('wcCss');if(!st){st=document.createElement('style');st.id='wcCss';document.head.appendChild(st)}
-  st.textContent=(u.hideSig?'#sig{display:none}\n':'')+(u.css||'');
+  const FONTS={sys:'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif',serif:'Georgia,"Times New Roman",serif',mono:'ui-monospace,Consolas,monospace',round:'"Trebuchet MS","Segoe UI",sans-serif'};
+  const pOff=wcCfg().pages.off.map(p=>'#acctMenu a[href="#/'+p+'"]{display:none!important}').join('\n');
+  st.textContent=(u.hideSig?'#sig{display:none}\n':'')+(FONTS[u.font]?'body,body *:not(pre):not(code):not(.mono){font-family:'+FONTS[u.font]+'!important}\n':'')+(u.calm?'*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}\n':'')+pOff+'\n'+(u.css||'');
 }
 function wcMaintCheck(){
   const m=wcCfg().maint;let el=$('wcMaint');
@@ -2947,10 +2959,102 @@ function wcCopy(t,done){
   const fb=()=>{const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();try{document.execCommand('copy');done()}catch(e){toast('Không sao chép được, hãy bôi đen và Ctrl+C.',false)}a.remove()};
   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done,fb);else fb();
 }
+/* ===== Website Control: mở rộng ===== */
+const WC_PAGES=['community','online','badges','leaderboard','wallet','giftcode','contact','languages','gaming','os','devstudio','engine','apps','packs','video','image','pdf','builder','insights','multi','launch','donate','chat'];
+const WC_COMMIT={overview:'Dong bo cau hinh',ui:'Cap nhat giao dien',cats:'Cap nhat danh muc tool',tools:'Cap nhat tool',pages:'Cap nhat trang',notice:'Cap nhat thong bao',popup:'Cap nhat popup',maint:'Cap nhat bao tri',ver:'Phat hanh phien ban',gift:'Cap nhat giftcode',data:'Cap nhat cau hinh',log:'Cap nhat cau hinh'};
+const wcPageOff=p=>wcCfg().pages.off.includes(p);
+const wcPageClosed=p=>p!=='dashboard'&&p!=='tool'&&p!=='admin'&&wcPageOff(p)&&!wcAdmin();
+function wcClosedHTML(p){
+  return `<div class="page-head"><h1>Trang tạm đóng</h1><p>Mục “${esc(PAGE_NAMES[p]||p)}” đang được quản trị viên tạm đóng. Vui lòng quay lại sau.</p></div><section class="card" style="text-align:center"><a class="btn" href="#/dashboard" style="display:inline-block;max-width:220px">Về trang chủ</a></section>`;
+}
+function wcSetFav(e){
+  const em=Array.from(String(e||'')).slice(0,2).join('').replace(/[<>&"']/g,'');
+  let l=document.querySelector('link[rel~="icon"]');
+  if(!l){l=document.createElement('link');l.rel='icon';document.head.appendChild(l)}
+  if(l.dataset.orig===undefined)l.dataset.orig=l.getAttribute('href')||'';
+  if(em)l.href='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y=".9em" font-size="90">'+em+'</text></svg>');
+  else if(l.dataset.orig)l.href=l.dataset.orig;
+  else l.removeAttribute('href');
+}
+function wcAllTools(){return [...BASE_TOOLS,...(me?store.get('darktool_custom_'+me,[]):[])]}
+function wcNorm(c){return JSON.stringify({ui:c.ui,cats:c.cats,tools:c.tools,pages:c.pages,popup:{...c.popup,id:0},notices:c.notices,ver:c.ver,gifts:c.gifts.map(({code,...r})=>r)})}
+function wcSync(){
+  if(!store.get(WC_KEY,null))return {k:'file',t:'Máy này chưa chỉnh sửa gì. Website đang dùng cấu hình từ file site-config.json (nếu có).'};
+  if(!WC_REMOTE)return {k:'new',t:'Website chưa có file site-config.json. Hãy đẩy cấu hình lên để mọi người thấy thay đổi.'};
+  return wcNorm(wcCfg())===wcNorm(wcMerge(WC_REMOTE))?{k:'ok',t:'Cấu hình trên máy này trùng với file trên website.'}:{k:'diff',t:'Cấu hình trên máy này khác file trên website. Hãy đẩy lên để mọi người thấy thay đổi.'};
+}
+function wcLog(){
+  const l=store.get('darktool_wc_log',[]),t=(WC_TABS.find(x=>x[0]===WC_TAB)||[0,WC_TAB])[1];
+  l.unshift({t:Date.now(),u:me||'',a:t});store.set('darktool_wc_log',l.slice(0,60));
+}
+/* Popup chào mừng */
+function wcPopupShow(p,pid){
+  if(!p||!p.title)return;
+  const old=$('wcPop');if(old)old.remove();
+  const el=document.createElement('div');el.id='wcPop';el.dataset.pid=pid||'';
+  const link=/^https?:\/\//i.test(p.link||'')?p.link:'';
+  el.innerHTML=`<div class="wc-pop-b" role="dialog" aria-modal="true"><div class="wc-ic">${ic('bell',28)}</div><h2>${esc(p.title)}</h2><p>${esc(p.text||'')}</p><div class="btn-row" style="justify-content:center">${link?`<a class="btn" href="${esc(link)}" target="_blank" rel="noopener" data-wc-popx style="display:inline-block">${esc(p.btn||'Xem ngay')}</a>`:''}<button class="btn-ghost" type="button" data-wc-popx>Đóng</button></div></div>`;
+  document.body.appendChild(el);
+}
+function wcPopupCheck(){
+  const p=wcCfg().popup;
+  if(!p.on||!p.title||!p.text||$('wcPop')||$('wcMaint'))return;
+  if(store.get('darktool_popup_seen',0)===p.id)return;
+  wcPopupShow(p,p.id);
+}
+/* Tab: Tổng quan */
+function wcOverviewTab(){
+  const c=wcCfg(),all=wcAllTools(),sy=wcSync(),today=new Date().toISOString().slice(0,10);
+  const hidden=all.filter(t=>c.cats.off.includes(t.g)||c.tools.off.includes(t.id)).length;
+  const nAct=c.notices.filter(n=>n.on!==false).length,gAct=c.gifts.filter(g=>g.on!==false&&(!g.exp||g.exp>=today)).length;
+  const st=(l,v,sub)=>`<div class="wc-stat"><small>${l}</small><b>${v}</b>${sub?`<small>${sub}</small>`:''}</div>`;
+  const tag=sy.k==='ok'?'Đã đồng bộ':sy.k==='file'?'Đang dùng file trên web':sy.k==='new'?'Chưa có file trên web':'Chưa đồng bộ';
+  return `<section class="card wc-form"><h3>${ic('settings',16)} Tổng quan website</h3>
+    <div class="wc-stats">${st('Trạng thái website',c.maint.on?'Đang bảo trì':'Đang mở',c.maint.on?'Người dùng thường bị chặn':'Mọi người truy cập được')}${st('Tool đang hiện',(all.length-hidden)+'/'+all.length,hidden+' tool đang ẩn')}${st('Danh mục đang tắt',c.cats.off.length,'')}${st('Trang đang đóng',c.pages.off.length,'')}${st('Thông báo đang bật',nAct,'')}${st('Giftcode còn hiệu lực',gAct,'')}${st('Phiên bản',esc(wcVerCur()),'')}${st('Popup chào mừng',c.popup.on?'Đang bật':'Đang tắt','')}</div>
+    <div class="wc-row"><div><b>${tag}</b><br><small style="color:var(--muted)">${esc(sy.t)}</small></div></div>
+    <div class="btn-row"><button class="btn" id="wcOvSync" type="button">Lấy khối lệnh đẩy lên GitHub</button><button class="btn-ghost" id="wcOvPull" type="button">Tải lại file trên website</button></div></section>`;
+}
+/* Tab: Tool riêng lẻ */
+function wcToolsList(){
+  const off=wcCfg().tools.off,catOff=wcOff(),q=WC_TQ.trim().toLowerCase();
+  let a=wcAllTools().filter(t=>(!WC_TC||t.g===WC_TC)&&(!q||String(t.name||'').toLowerCase().includes(q)||String(t.id).includes(q)));
+  const n=a.length;a=a.slice(0,80);
+  return `<p class="hint">Hiển thị ${a.length}/${n} tool khớp bộ lọc${n>80?' (thu hẹp bằng ô tìm kiếm để thấy thêm)':''}.</p>`+a.map(t=>`<div class="wc-row" style="margin-top:6px"><div style="min-width:0"><b>${esc(t.name||t.id)}</b><br><small style="color:var(--muted)">${esc(t.g)}${catOff.includes(t.g)?' · danh mục đang tắt':''}</small></div>${wcSw(!off.includes(t.id),`data-wc-tool="${esc(t.id)}"`)}</div>`).join('');
+}
+function wcToolsTab(){
+  const cats=wcAllCats().map(x=>x[0]);
+  return `<section class="card wc-form"><h3>${ic('layers',16)} Bật / tắt từng tool</h3>
+    <p class="hint">Tool bị tắt sẽ ẩn khỏi trang chủ, tìm kiếm, yêu thích và lịch sử. Hiện đang tắt riêng ${wcCfg().tools.off.length} tool.</p>
+    <div class="two"><input class="inp" id="wcTQ" placeholder="Tìm tool theo tên..." value="${esc(WC_TQ)}" autocomplete="off"><select class="inp" id="wcTCat"><option value="">Tất cả danh mục</option>${cats.map(g=>`<option value="${esc(g)}" ${WC_TC===g?'selected':''}>${esc(g)}</option>`).join('')}</select></div>
+    <div class="btn-row"><button class="btn-ghost" type="button" data-wc-toolsall="on">Bật lại tất cả tool</button></div>
+    <div id="wcTList">${wcToolsList()}</div></section>`;
+}
+/* Tab: Ẩn / hiện trang */
+function wcPagesTab(){
+  const off=wcCfg().pages.off;
+  return `<section class="card"><h3>${ic('list',16)} Ẩn / hiện trang</h3>
+    <p class="hint">Trang bị đóng sẽ biến mất khỏi menu và hiện “Trang tạm đóng” khi truy cập. Quản trị viên vẫn vào được. Khám Phá, Hồ sơ, Cài đặt và Quản trị không thể đóng.</p>
+    <div class="wc-grid" style="margin-top:12px">${WC_PAGES.map(p=>`<div class="wc-row"><div><b>${esc(PAGE_NAMES[p]||p)}</b></div>${wcSw(!off.includes(p),`data-wc-page="${p}"`)}</div>`).join('')}</div></section>`;
+}
+/* Tab: Popup */
+function wcPopupTab(){
+  const p=wcCfg().popup;
+  return `<section class="card wc-form"><h3>${ic('bell',16)} Popup chào mừng</h3>
+    <div class="wc-row"><div><b>Bật popup</b><br><small style="color:var(--muted)">Hiện một lần cho mỗi người dùng sau khi bạn lưu nội dung mới.</small></div>${wcSw(p.on,'id="wcPopOn"')}</div>
+    <div><label class="lbl" for="wcPopT">Tiêu đề</label><input class="inp" id="wcPopT" maxlength="80" value="${esc(p.title)}"></div>
+    <div><label class="lbl" for="wcPopM">Nội dung</label><textarea class="ta" id="wcPopM" maxlength="400" style="min-height:90px">${esc(p.text)}</textarea></div>
+    <div class="two"><div><label class="lbl" for="wcPopB">Chữ trên nút (tùy chọn)</label><input class="inp" id="wcPopB" maxlength="30" value="${esc(p.btn)}"></div><div><label class="lbl" for="wcPopL">Liên kết của nút (bắt đầu bằng https://)</label><input class="inp" id="wcPopL" maxlength="300" value="${esc(p.link)}"></div></div>
+    <div class="btn-row"><button class="btn" id="wcPopSave" type="button">Lưu popup</button><button class="btn-ghost" id="wcPopPrev" type="button">Xem thử</button></div></section>`;
+}
+/* Tab: Nhật ký */
+function wcLogTab(){
+  const l=store.get('darktool_wc_log',[]);
+  return `<section class="card"><h3>${ic('list',16)} Nhật ký thao tác</h3><p class="hint">Ghi lại các lần chỉnh sửa Website Control trên trình duyệt này (tối đa 60 mục gần nhất).</p>${l.length?l.map(x=>`<div class="wc-row" style="margin-top:6px"><div><b>${esc(x.a)}</b><br><small style="color:var(--muted)">${new Date(x.t).toLocaleString('vi-VN')}${x.u?' · '+esc(x.u):''}</small></div></div>`).join(''):'<p class="hint">Chưa có thao tác nào.</p>'}<div class="btn-row" style="margin-top:12px"><button class="btn-danger" type="button" id="wcLogClear">Xóa nhật ký</button></div></section>`;
+}
 function wcTab(){
   const p=$('wcPane');if(!p)return;
   document.querySelectorAll('[data-wc-tab]').forEach(b=>b.classList.toggle('on',b.dataset.wcTab===WC_TAB));
-  p.innerHTML=wcDeployHTML()+({ui:wcUiTab,cats:wcCatsTab,notice:wcNoticeTab,maint:wcMaintTab,ver:wcVerTab,gift:wcGiftTab,data:wcDataTab}[WC_TAB]||wcUiTab)();
+  p.innerHTML=wcDeployHTML()+({overview:wcOverviewTab,tools:wcToolsTab,pages:wcPagesTab,popup:wcPopupTab,log:wcLogTab,ui:wcUiTab,cats:wcCatsTab,notice:wcNoticeTab,maint:wcMaintTab,ver:wcVerTab,gift:wcGiftTab,data:wcDataTab}[WC_TAB]||wcOverviewTab)();
 }
 const wcSw=(on,attr)=>`<button class="wc-sw ${on?'on':''}" type="button" role="switch" aria-checked="${on?'true':'false'}" ${attr}></button>`;
 function wcUiTab(){
@@ -2962,6 +3066,9 @@ function wcUiTab(){
     <div class="two"><div><label class="lbl" for="wcRad">Bo góc: <b id="wcRadV">${rad}</b>px</label><input type="range" id="wcRad" min="0" max="32" value="${rad}"></div>
     <div><label class="lbl" for="wcZoom">Cỡ nội dung: <b id="wcZoomV">${u.zoom||100}</b>%</label><input type="range" id="wcZoom" min="80" max="130" step="5" value="${u.zoom||100}"></div></div>
     <div><label class="lbl" for="wcBrand">Tên thương hiệu trên thanh trên cùng (để trống = DARKTOOL)</label><input class="inp" id="wcBrand" maxlength="24" value="${esc(u.brand)}"></div>
+    <div class="two"><div><label class="lbl" for="wcTitle">Tiêu đề tab trình duyệt (tùy chọn)</label><input class="inp" id="wcTitle" maxlength="60" value="${esc(u.title||'')}"></div><div><label class="lbl" for="wcFav">Biểu tượng tab (1 emoji, tùy chọn)</label><input class="inp" id="wcFav" maxlength="4" value="${esc(u.fav||'')}" placeholder="⚡"></div></div>
+    <div><label class="lbl" for="wcFont">Phông chữ toàn trang</label><select class="inp" id="wcFont">${[['','Mặc định'],['sys','Hệ thống (system-ui)'],['serif','Có chân (Georgia)'],['mono','Đơn cách (Consolas)'],['round','Bo tròn (Trebuchet)']].map(([v,l])=>`<option value="${v}" ${(u.font||'')===v?'selected':''}>${l}</option>`).join('')}</select></div>
+    <label class="check"><input type="checkbox" id="wcCalm" ${u.calm?'checked':''}> Giảm hiệu ứng chuyển động (nhẹ máy hơn)</label>
     <label class="check"><input type="checkbox" id="wcHideSig" ${u.hideSig?'checked':''}> Ẩn chân trang (thông tin tác giả, nhật ký thay đổi)</label>
     <div><label class="lbl" for="wcCssIn">CSS tùy chỉnh (nâng cao)</label><textarea class="ta" id="wcCssIn" spellcheck="false" placeholder=".card{box-shadow:none}" style="min-height:110px;font-family:monospace">${esc(u.css)}</textarea></div>
     <p class="hint">Thay đổi được xem trước ngay. Bấm Lưu để giữ lại.</p>
@@ -2970,7 +3077,7 @@ function wcUiTab(){
 }
 function wcReadUI(){
   const nz=(v,d)=>String(v).toLowerCase()===d?'':v,r=+$('wcRad').value;
-  return {c1:nz($('wcC1').value,'#8b5cf6'),c2:nz($('wcC2').value,'#3b82f6'),c3:nz($('wcC3').value,'#22d3ee'),radius:r===18?'':r,zoom:+$('wcZoom').value||100,brand:$('wcBrand').value.trim(),hideSig:$('wcHideSig').checked,css:$('wcCssIn').value};
+  return {c1:nz($('wcC1').value,'#8b5cf6'),c2:nz($('wcC2').value,'#3b82f6'),c3:nz($('wcC3').value,'#22d3ee'),radius:r===18?'':r,zoom:+$('wcZoom').value||100,brand:$('wcBrand').value.trim(),title:$('wcTitle').value.trim(),fav:$('wcFav').value.trim(),font:$('wcFont').value,calm:$('wcCalm').checked,hideSig:$('wcHideSig').checked,css:$('wcCssIn').value};
 }
 function wcAllCats(){
   const mine=me?store.get('darktool_custom_'+me,[]):[],m=new Map();
@@ -3033,10 +3140,27 @@ function wcDataTab(){
 /* Sự kiện của Website Control */
 document.addEventListener('click',async e=>{
   const t=e.target,q=s=>t.closest(s);let b;
-  const cfgEdit=fn=>{const c=wcCfg();fn(c);wcSave(c)};
+  const cfgEdit=fn=>{const c=wcCfg();fn(c);wcSave(c);wcLog();wcDeploy(WC_TAB,WC_COMMIT[WC_TAB]||'Cap nhat cau hinh','Cấu hình mới chỉ có hiệu lực với mọi người sau khi bạn đẩy lên GitHub và Render. Dán khối lệnh dưới để làm việc đó.')};
   if((b=q('[data-wc-tab]'))){WC_TAB=b.dataset.wcTab;wcTab();return}
   if((b=q('[data-wc-copy]'))){wcCopy($('wcDeployCode').textContent,()=>{b.textContent='Đã sao chép';setTimeout(()=>{b.textContent='Sao chép'},1800)});return}
   if(q('[data-wc-deployclose]')){WC_DEPLOY=null;wcTab();return}
+  if((b=q('[data-wc-popx]'))){const pop=$('wcPop');if(pop){if(pop.dataset.pid)store.set('darktool_popup_seen',+pop.dataset.pid||pop.dataset.pid);pop.remove()}return}
+  if(q('#wcOvSync')){wcDeploy('overview','Dong bo cau hinh','Dán khối lệnh dưới để ghi toàn bộ cấu hình hiện tại vào site-config.json rồi đẩy lên GitHub và Render.');wcTab();return}
+  if(q('#wcOvPull')){await wcLoadRemote();wcTab();toast('Đã tải lại file cấu hình trên website.');return}
+  if((b=q('[data-wc-tool]'))){cfgEdit(c=>{const i=b.dataset.wcTool;c.tools.off=c.tools.off.includes(i)?c.tools.off.filter(x=>x!==i):[...c.tools.off,i]});wcTab();return}
+  if(q('[data-wc-toolsall]')){cfgEdit(c=>{c.tools.off=[]});wcTab();toast('Đã bật lại tất cả tool.');return}
+  if((b=q('[data-wc-page]'))){cfgEdit(c=>{const p=b.dataset.wcPage;c.pages.off=c.pages.off.includes(p)?c.pages.off.filter(x=>x!==p):[...c.pages.off,p]});wcTab();return}
+  if(q('#wcPopOn')){const sw=q('#wcPopOn'),on=!sw.classList.contains('on');sw.classList.toggle('on',on);sw.setAttribute('aria-checked',on);return}
+  if(q('#wcPopPrev')){wcPopupShow({title:$('wcPopT').value.trim()||'Tiêu đề popup',text:$('wcPopM').value.trim(),btn:$('wcPopB').value.trim(),link:$('wcPopL').value.trim()},'');return}
+  if(q('#wcPopSave')){
+    const link=$('wcPopL').value.trim();
+    if(link&&!/^https?:\/\//i.test(link))return toast('Liên kết phải bắt đầu bằng http:// hoặc https://',false);
+    const on=$('wcPopOn').classList.contains('on'),title=$('wcPopT').value.trim(),text=$('wcPopM').value.trim();
+    if(on&&(!title||!text))return toast('Nhập tiêu đề và nội dung popup trước khi bật.',false);
+    cfgEdit(c=>{c.popup={on,title,text,btn:$('wcPopB').value.trim(),link,id:Date.now()}});
+    wcTab();toast(on?'Đã lưu và bật popup.':'Đã lưu popup (đang tắt).');return;
+  }
+  if(q('#wcLogClear')){store.set('darktool_wc_log',[]);wcTab();return}
   if(q('#wcGGo')){
     const c=wcCfg(),p=$('wcGPin').value;
     if(c.pin){if(await wcHash(p)!==c.pin)return toast('Sai mã quản trị.',false)}
@@ -3058,7 +3182,7 @@ document.addEventListener('click',async e=>{
   if((b=q('[data-wc-preset]'))){
     const p=WC_PRESETS[+b.dataset.wcPreset];$('wcC1').value=p[1];$('wcC2').value=p[2];$('wcC3').value=p[3];wcApplyUI(wcReadUI());return;
   }
-  if(q('#wcUiSave')){cfgEdit(c=>{c.ui=wcReadUI()});toast('Đã lưu giao diện.');return}
+  if(q('#wcUiSave')){cfgEdit(c=>{c.ui=wcReadUI()});wcTab();toast('Đã lưu giao diện.');return}
   if(q('#wcUiReset')){cfgEdit(c=>{c.ui=WC_DEF().ui});wcTab();toast('Đã đặt lại giao diện mặc định.');return}
   if(q('#wcTheme')){toggleTheme();return}
   if((b=q('[data-wc-cat]'))){
@@ -3125,12 +3249,14 @@ document.addEventListener('click',async e=>{
 });
 document.addEventListener('input',e=>{
   const t=e.target;
+  if(t.id==='wcTQ'){WC_TQ=t.value;$('wcTList').innerHTML=wcToolsList()}
   if(t.id==='wcRad')$('wcRadV').textContent=t.value;
   if(t.id==='wcZoom')$('wcZoomV').textContent=t.value;
-  if(/^wc(C1|C2|C3|Rad|Zoom|Brand|CssIn)$/.test(t.id)||t.id==='wcHideSig')wcApplyUI(wcReadUI());
+  if(/^wc(C1|C2|C3|Rad|Zoom|Brand|Title|Fav|CssIn)$/.test(t.id)||t.id==='wcHideSig')wcApplyUI(wcReadUI());
 });
 document.addEventListener('change',e=>{
-  if(e.target.id==='wcHideSig')wcApplyUI(wcReadUI());
+  if(['wcHideSig','wcCalm','wcFont'].includes(e.target.id))wcApplyUI(wcReadUI());
+  if(e.target.id==='wcTCat'){WC_TC=e.target.value;$('wcTList').innerHTML=wcToolsList()}
   if(e.target.id==='wcImp'){
     const f=e.target.files[0];if(!f)return;
     f.text().then(tx=>{
@@ -3377,7 +3503,7 @@ const ZALO_GROUP_URL='';   // dán link nhóm Zalo vào đây; để trống th�
 const TN_TABS=[['#/dashboard','Khám Phá'],['#/community','Cộng Đồng'],['#/online','Tool Online'],['#/badges','Huy Hiệu'],['#/leaderboard','Bảng Xếp Hạng']];
 function buildNav(){
   const tabs=$('tnTabs');if(!tabs)return;
-  tabs.innerHTML=TN_TABS.map(([h,l])=>`<a href="${h}">${l}</a>`).join('');
+  tabs.innerHTML=TN_TABS.filter(([h])=>!wcPageOff(h.slice(2))).map(([h,l])=>`<a href="${h}">${l}</a>`).join('');
   const z=$('tnZalo');
   if(z){z.hidden=!ZALO_GROUP_URL;z.href=ZALO_GROUP_URL||'#';z.innerHTML=ic('send',14)+' Group Zalo'}
   const ad=$('acAdmin');if(ad)ad.classList.toggle('hidden',SRV.on&&!(MEP&&MEP.admin));
@@ -3907,7 +4033,7 @@ function initPdf(){
 const BLD_OPS={replace:['Thay thế chuỗi','Chuỗi cần tìm','Thay bằng'],wrap:['Thêm đầu và cuối','Thêm vào đầu','Thêm vào cuối'],case:['Đổi kiểu chữ','upper, lower hoặc title',''],repeat:['Lặp lại văn bản','Số lần lặp','Ngăn cách (\\n = xuống dòng)'],calc:['Tính biểu thức (nhập vào ô chính)','(không dùng)',''],linejoin:['Nối các dòng','Ký tự nối (\\n = xuống dòng)','']};
 function loadCustomTools(){
   const mine=me?store.get('darktool_custom_'+me,[]):[];
-  TOOLS=[...BASE_TOOLS,...mine.map(d=>({...d,ui:EXTRA_TOOL_UI,init:()=>initCustom(d)}))].filter(t=>!wcOff().includes(t.g));
+  TOOLS=[...BASE_TOOLS,...mine.map(d=>({...d,ui:EXTRA_TOOL_UI,init:()=>initCustom(d)}))].filter(t=>!wcOff().includes(t.g)&&!wcCfg().tools.off.includes(t.id));
   CATS=uniq(TOOLS.map(t=>t.g));
 }
 function runCustom(d,txt){
@@ -4588,10 +4714,10 @@ function parseHash(){
 }
 function route(){
   if(!me)return;
-  wcMaintCheck();wcVerNotify();renderNotice();const r=parseHash();if(!r)return;
+  wcMaintCheck();wcVerNotify();wcPopupCheck();renderNotice();const r=parseHash();if(!r)return;
   const tok=++routeTok;
   updateActive();crumbs(r);closeMenu();
-  render(r);window.scrollTo(0,0);
+  if(wcPageClosed(r.page))$('view').innerHTML=wcClosedHTML(r.page);else render(r);window.scrollTo(0,0);
 }
 const PAGE_NAMES={dashboard:'Khám Phá',os:'DarkTool OS',devstudio:'Dark Dev Studio',gaming:'Dark Gaming Center',engine:'App máy tính',packs:'Gói tool',user:'Hồ sơ',wallet:'Nạp xu',leaderboard:'Bảng xếp hạng',giftcode:'Nhập Giftcode',badges:'Huy hiệu',online:'Tool online',launch:'Đăng & Ra mắt tool',favorites:'Yêu thích',history:'Lịch sử',contact:'Liên hệ & Mạng xã hội',profile:'Hồ sơ',settings:'Cài đặt',novamail:'NovaMails · Dịch vụ Mail',languages:'Ngôn ngữ thế giới',community:'Cộng đồng & Góp ý',multi:'Chế độ Đa nhiệm',insights:'Dashboard thông minh',builder:'Tạo tool của bạn',video:'Video Studio',donate:'Ủng hộ DARKTOOL',apps:'Ứng dụng máy tính',chat:'Chat chung',privacy:'Quyền riêng tư',admin:'Quản trị',image:'Image Studio',pdf:'PDF Studio','404':'Không tìm thấy'};
 function crumbs(r){
