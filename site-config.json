@@ -1,5 +1,5 @@
 {
-  "ts": 1797150623573,
+  "ts": 1797150713644,
   "pin": "",
   "ui": {
     "c1": "",
@@ -27,7 +27,7 @@
     }
   ],
   "maint": {
-    "on": true,
+    "on": false,
     "title": "Website đang bảo trì",
     "msg": "Uptime web",
     "eta": "Vào ngày mai"
