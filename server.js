@@ -37,6 +37,57 @@ function googleUsername(email) {
   return key(name);
 }
 
+// ---------- Email xác nhận ----------
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const VERIFY_HOURS = 24;
+const MAIL_FROM = process.env.MAIL_FROM || '';
+const RESEND_API_KEY = process.env.RESEND_API_KEY || '';
+const DEV_MAIL_FILE = process.env.DEV_MAIL_FILE || '';
+const sha256 = s => crypto.createHash('sha256').update(String(s)).digest('hex');
+const newVerifyToken = () => crypto.randomBytes(32).toString('base64url');
+function findByEmail(email) {
+  return Object.keys(db.users).find(k => db.users[k].email === email);
+}
+async function sendMail(to, subject, html) {
+  if (RESEND_API_KEY && MAIL_FROM) {
+    const r = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + RESEND_API_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ from: MAIL_FROM, to: [to], subject, html }),
+    });
+    if (!r.ok) throw new Error('Không gửi được email xác nhận (mã ' + r.status + '). Thử lại sau.');
+    return;
+  }
+  if (DEV_MAIL_FILE) {
+    fs.appendFileSync(DEV_MAIL_FILE, JSON.stringify({ to, subject, html, at: Date.now() }) + '\n');
+    return;
+  }
+  throw new Error('Máy chủ chưa cấu hình gửi email (RESEND_API_KEY và MAIL_FROM).');
+}
+function verifyMailHTML(link) {
+  return '<p>Chào bạn,</p><p>Bấm nút bên dưới để xác nhận email và kích hoạt tài khoản DarkTool. Link có hiệu lực trong ' + VERIFY_HOURS + ' giờ.</p>'
+    + '<p><a href="' + link + '" style="display:inline-block;padding:10px 16px;background:#3d6bff;color:#fff;border-radius:8px;text-decoration:none">Xác nhận email</a></p>'
+    + '<p>Nếu bạn không đăng ký DarkTool, hãy bỏ qua thư này.</p>';
+}
+function verifyLink(req, token) {
+  return googleBase(req) + '/api/auth/verify?token=' + encodeURIComponent(token);
+}
+
+// Gán email cho tài khoản cũ (chỉ có tên đăng nhập) qua biến LEGACY_EMAILS="ten=email,ten2=email2".
+// Chỉ áp dụng cho tài khoản chưa có email, giữ nguyên mật khẩu cũ. Trả về true nếu có thay đổi.
+function applyLegacyEmails() {
+  let changed = false;
+  for (const pair of (process.env.LEGACY_EMAILS || '').split(',')) {
+    const [name, email] = pair.split('=').map(x => (x || '').trim().toLowerCase());
+    if (!name || !EMAIL_RE.test(email || '')) continue;
+    const u = db.users[name];
+    if (!u || u.email || findByEmail(email)) continue;
+    u.email = email; u.verified = true; changed = true;
+    console.log('Đã gán email cho tài khoản cũ: ' + name);
+  }
+  return changed;
+}
+
 // ---------- Lưu dữ liệu (MongoDB Atlas + Backup file cục bộ) ----------
 require('dotenv').config();
 const mongoose = require('mongoose');
@@ -59,6 +110,7 @@ function initDefaults() {
   db.launch.comments = db.launch.comments || [];
   db.chat = db.chat || [];
   db.xu = db.xu || { orders: [], wallets: {} };
+  if (applyLegacyEmails()) setTimeout(save, 0);
 }
 
 if (fs.existsSync(DATA_FILE)) {
@@ -215,6 +267,7 @@ function publicProfile(k) {
   const posts = db.posts.filter(p => p.author === k);
   return {
     username: k,
+    verified: isAdmin(k),
     name: pr.name || k,
     bio: pr.bio || '',
     web: pr.web || '',
@@ -233,22 +286,90 @@ async function handleApi(req, res, url) {
   if (m === 'POST' && p === '/api/register') {
     if (limited(req, res)) return;
     const b = await readBody(req);
-    const u = clean(b.username, 24), k = key(u), pw = String(b.password ?? '');
-    if (!USER_RE.test(u)) return fail(res, 400, 'Tên đăng nhập 3 đến 24 ký tự: chữ, số, dấu gạch dưới, chấm hoặc gạch ngang.');
+    const email = String(b.email ?? '').trim().toLowerCase(), pw = String(b.password ?? '');
+    if (!EMAIL_RE.test(email) || email.length > 120) return fail(res, 400, 'Email không hợp lệ.');
     if (pw.length < 6 || pw.length > 100) return fail(res, 400, 'Mật khẩu cần từ 6 đến 100 ký tự.');
-    if (db.users[k]) return fail(res, 409, 'Tên đăng nhập này đã có người dùng.');
-    db.users[k] = { ...hashPassword(pw), created: Date.now(), profile: {} };
+    if (findByEmail(email)) return fail(res, 409, 'Email này đã đăng ký. Hãy đăng nhập hoặc gửi lại email xác nhận.');
+    const k = googleUsername(email);
+    const token = newVerifyToken();
+    db.users[k] = { email, verified: false, ...hashPassword(pw), created: Date.now(), profile: { name: email.split('@')[0] },
+      verify: { hash: sha256(token), exp: Date.now() + VERIFY_HOURS * 36e5 } };
+    try {
+      await sendMail(email, 'Xác nhận email DarkTool', verifyMailHTML(verifyLink(req, token)));
+    } catch (e) {
+      delete db.users[k]; save();
+      return fail(res, 503, e.message);
+    }
     save();
-    return send(res, 201, { token: makeToken(k), username: k });
+    return send(res, 201, { pending: true, email });
+  }
+
+  if (m === 'GET' && p === '/api/auth/verify') {
+    const hash = sha256(url.searchParams.get('token') || '');
+    const k = Object.keys(db.users).find(x => db.users[x].verify && db.users[x].verify.hash === hash);
+    if (!k || db.users[k].verify.exp < Date.now()) {
+      res.writeHead(302, { Location: '/#verifyerr=1' }); res.end(); return true;
+    }
+    delete db.users[k].verify;
+    db.users[k].verified = true;
+    save();
+    res.writeHead(302, { Location: '/#verified=1' }); res.end(); return true;
+  }
+
+  if (m === 'POST' && p === '/api/auth/resend') {
+    if (limited(req, res)) return;
+    const b = await readBody(req);
+    const email = String(b.email ?? '').trim().toLowerCase();
+    const k = findByEmail(email);
+    if (k && db.users[k].verified === false) {
+      const token = newVerifyToken();
+      db.users[k].verify = { hash: sha256(token), exp: Date.now() + VERIFY_HOURS * 36e5 };
+      try { await sendMail(email, 'Xác nhận email DarkTool', verifyMailHTML(verifyLink(req, token))); save(); }
+      catch (e) { /* không báo lỗi để tránh dò email */ }
+    }
+    return send(res, 200, { ok: true, message: 'Nếu email này chưa xác nhận, một thư mới đã được gửi.' });
   }
 
   if (m === 'POST' && p === '/api/login') {
     if (limited(req, res)) return;
     const b = await readBody(req);
-    const k = key(b.username), user = db.users[k];
-    if (!user || !checkPassword(String(b.password ?? ''), user)) return fail(res, 401, 'Sai tên đăng nhập hoặc mật khẩu.');
+    const email = String(b.email ?? '').trim().toLowerCase();
+    const k = findByEmail(email), user = k ? db.users[k] : null;
+    if (!user || !checkPassword(String(b.password ?? ''), user)) return fail(res, 401, 'Sai email hoặc mật khẩu.');
     if (user.banned) return fail(res, 403, 'Tài khoản này đã bị khóa.');
+    if (user.verified === false) {
+      return send(res, 403, { error: 'Email chưa được xác nhận. Hãy mở thư xác nhận hoặc bấm gửi lại.', code: 'unverified', email });
+    }
     return send(res, 200, { token: makeToken(k), username: k });
+  }
+
+  // Admin gán email cho tài khoản cũ (chưa có email) và đánh dấu đã xác nhận
+  if (m === 'POST' && p === '/api/admin/users/email') {
+    const me = authUser(req);
+    if (!me || !isAdmin(me)) return fail(res, 403, 'Chỉ quản trị viên được làm việc này.');
+    const b = await readBody(req);
+    const k = key(clean(b.username, 24)), email = String(b.email ?? '').trim().toLowerCase();
+    if (!db.users[k]) return fail(res, 404, 'Không tìm thấy tài khoản này.');
+    if (!EMAIL_RE.test(email)) return fail(res, 400, 'Email không hợp lệ.');
+    const other = findByEmail(email);
+    if (other && other !== k) return fail(res, 409, 'Email này đã dùng ở tài khoản khác.');
+    db.users[k].email = email;
+    db.users[k].verified = true;
+    delete db.users[k].verify;
+    save();
+    return send(res, 200, { username: k, email });
+  }
+
+  // Tài khoản quản trị được tích xanh
+  if (m === 'GET' && p === '/api/verified') return send(res, 200, { users: Object.keys(db.users).filter(k => isAdmin(k)) }), true;
+  // Hồ sơ công khai của một người dùng: không có email, mật khẩu
+  if (m === 'GET' && p.startsWith('/api/users/')) {
+    const k = key(decodeURIComponent(p.slice('/api/users/'.length)));
+    if (!db.users[k]) return fail(res, 404, 'Không tìm thấy người dùng này.'), true;
+    const tools = db.launch.items.filter(i => i.status === 'approved' && i.owner === k).sort((a, b) => b.created - a.created).map(launchApproved);
+    const posts = db.posts.filter(x => x.author === k).sort((a, b) => b.created - a.created).slice(0, 30)
+      .map(x => ({ id: x.id, category: x.category, tool: x.tool, text: x.text, created: x.created, votes: x.votes.length }));
+    return send(res, 200, { ...publicProfile(k), tools, recent: posts }), true;
   }
 
   // ---------- Đăng nhập Google ----------
@@ -510,12 +631,6 @@ async function handleApi(req, res, url) {
     db.stats.visits = (db.stats.visits || 0) + 1;
     save();
     return send(res, 200, { visits: db.stats.visits });
-  }
-
-  // Danh sách tài khoản có tích xanh (tài khoản quản trị)
-  if (m === 'GET' && p === '/api/verified') {
-    const users = ADMINS.filter(k => db.users[k]);
-    return send(res, 200, { users });
   }
 
   if (m === 'GET' && p === '/api/stats') {
@@ -893,8 +1008,24 @@ async function handleLaunchApi(req, res, url) {
     send(res, 200, { costXu: LAUNCH_COST_XU });
     return true;
   }
+  const likeM = p.match(/^\/api\/launch\/([a-f0-9]{6,32})\/like$/);
+  if (m === 'POST' && likeM) {
+    const me = authUser(req);
+    if (!me) { fail(res, 401, 'Cần đăng nhập để thả tim.'); return true; }
+    const item = db.launch.items.find(i => i.id === likeM[1] && i.status === 'approved');
+    if (!item) { fail(res, 404, 'Không tìm thấy tool này.'); return true; }
+    item.likes = Array.isArray(item.likes) ? item.likes : [];
+    const at = item.likes.indexOf(me);
+    if (at >= 0) item.likes.splice(at, 1); else item.likes.push(me);
+    save();
+    send(res, 200, { liked: at < 0, count: item.likes.length });
+    return true;
+  }
+
   if (m === 'GET' && p === '/api/launch/approved') {
-    send(res, 200, { items: db.launch.items.filter(i => i.status === 'approved').sort((a, b) => b.created - a.created).slice(0, 100).map(launchApproved) });
+    const me = authUser(req);
+    send(res, 200, { items: db.launch.items.filter(i => i.status === 'approved').sort((a, b) => b.created - a.created).slice(0, 100)
+      .map(i => ({ ...launchApproved(i), likes: (i.likes || []).length, liked: !!me && (i.likes || []).includes(me) })) });
     return true;
   }
 

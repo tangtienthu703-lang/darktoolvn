@@ -709,6 +709,10 @@ body::before,body::after,.orb,#bgCanvas,#bgBtn{display:none!important}
 html{scroll-behavior:auto}
 body{transition:none}
 
+/* Banner mặc định + nút tim */
+.prof-cover.nocover{background:linear-gradient(120deg,#16244a,#0b1430 55%,#1b2f66);background-image:radial-gradient(rgba(140,165,230,.16) 1px,transparent 1px);background-size:22px 22px}
+.ol-like{display:inline-flex;align-items:center;gap:6px;background:var(--surface-hi);border:1px solid var(--border);border-radius:999px;padding:5px 10px;margin-right:8px;color:var(--muted);cursor:pointer;font:inherit;font-size:13px}
+.ol-like.on{color:#fb7185;border-color:rgba(251,113,133,.45)}
 /* Trang hồ sơ */
 .prof-card{padding:0;overflow:hidden}
 .prof-cover{position:relative;height:190px;background:var(--surface-hi);border-bottom:1px solid var(--border);overflow:hidden}
@@ -936,8 +940,8 @@ html[data-accent="navy"]{--grad:linear-gradient(135deg,var(--violet),var(--blue)
         <button type="button" id="tabReg">Đăng ký</button>
       </div>
       <form id="loginForm" novalidate>
-        <label class="lbl" for="lUser">Tên đăng nhập</label>
-        <input class="inp" id="lUser" autocomplete="username" placeholder="ví dụ: tienthu">
+        <label class="lbl" for="lUser">Email</label>
+         <input class="inp" id="lUser" type="email" autocomplete="email" placeholder="ví dụ: ban@gmail.com">
         <div class="ferr" id="eLUser" data-for="lUser"></div>
         <label class="lbl" for="lPass">Mật khẩu</label>
         <div class="pw-wrap">
@@ -947,14 +951,16 @@ html[data-accent="navy"]{--grad:linear-gradient(135deg,var(--violet),var(--blue)
         <div class="ferr" id="eLPass" data-for="lPass"></div>
         <button class="btn block" id="loginBtn" type="submit">Đăng nhập</button>
       </form>
+<div id="authNote" class="hint" style="display:none;margin:12px 0"></div>
+<button class="btn-ghost block" id="resendBtn" type="button" style="display:none">Gửi lại email xác nhận</button>
 <div class="gsep" id="googleWrap" style="display:none"><span>hoặc</span></div>
       <button class="gbtn" id="googleBtn" type="button" style="display:none">
         <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C41 35.3 44 30 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
         Đăng nhập bằng Google
       </button>
       <form id="regForm" class="hidden" novalidate>
-        <label class="lbl" for="rUser">Tên đăng nhập</label>
-        <input class="inp" id="rUser" autocomplete="username" placeholder="3–20 ký tự: chữ thường, số, _ hoặc .">
+        <label class="lbl" for="rUser">Email</label>
+         <input class="inp" id="rUser" type="email" autocomplete="email" placeholder="ban@email.com">
         <div class="ferr" id="eRUser" data-for="rUser"></div>
         <label class="lbl" for="rPass">Mật khẩu (tối thiểu 6 ký tự)</label>
         <div class="pw-wrap">
@@ -970,7 +976,7 @@ html[data-accent="navy"]{--grad:linear-gradient(135deg,var(--violet),var(--blue)
         <div class="ferr" id="eRPass2" data-for="rPass2"></div>
         <button class="btn block" id="regBtn" type="submit">Tạo tài khoản</button>
       </form>
-      <p class="auth-foot">Tài khoản lưu cục bộ trên trình duyệt này và được băm bảo mật PBKDF2.</p>
+      <p class="auth-foot">Đăng ký bằng email. Hệ thống gửi link xác nhận, cần xác nhận trước khi đăng nhập.</p>
     </div>
   </div>
 </section>
@@ -1020,7 +1026,6 @@ html[data-accent="navy"]{--grad:linear-gradient(135deg,var(--violet),var(--blue)
             <a class="am-item" href="#/gaming"><span class="fi" data-ic="sparkle" data-s="16"></span>Dark Gaming Center</a>
             <a class="am-item" href="#/apps"><span class="fi" data-ic="layers" data-s="16"></span>Ứng dụng máy tính</a>
             <a class="am-item" href="#/chat"><span class="fi" data-ic="pen" data-s="16"></span>Chat chung</a>
-            <a class="am-item" href="#/novamail"><span class="fi" data-ic="send" data-s="16"></span>NovaMails</a>
             <a class="am-item" href="#/donate"><span class="fi" data-ic="heart" data-s="16"></span>Ủng hộ</a>
             <a class="am-item" href="#/contact"><span class="fi" data-ic="send" data-s="16"></span>Liên hệ &amp; MXH</a>
             <a class="am-item" href="#/giftcode"><span class="fi" data-ic="tag" data-s="16"></span>Nhập Giftcode</a>
@@ -3257,41 +3262,65 @@ function authTab(login){
   $('loginForm').classList.toggle('hidden',!login);$('regForm').classList.toggle('hidden',login);
   $('authTitle').textContent=login?'Đăng nhập':'Tạo tài khoản';clearErrs();
 }
+let emPending='';
+const EMAIL_OK=e=>/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e);
+function emNote(msg,bad){const n=$('authNote');if(!n)return;n.style.display=msg?'block':'none';n.style.color=bad?'#fb7185':'';n.textContent=msg||''}
+function emShowResend(on,email){const b=$('resendBtn');if(!b)return;b.style.display=on?'block':'none';if(email)emPending=email}
+function emApplyFlag(){
+  const f=sessionStorage.getItem('em_flag');if(!f)return;sessionStorage.removeItem('em_flag');
+  if(f==='verified')emNote('Đã xác nhận email. Hãy đăng nhập bằng email và mật khẩu.');
+  else{emNote('Link xác nhận không đúng hoặc đã hết hạn. Nhập email rồi bấm gửi lại.',true);emShowResend(true,'')}
+}
+function emHandleHash(){
+  const h=location.hash;
+  if(h.includes('verified=1')){sessionStorage.setItem('em_flag','verified');history.replaceState(null,'',location.pathname+location.search)}
+  else if(h.includes('verifyerr=1')){sessionStorage.setItem('em_flag','verifyerr');history.replaceState(null,'',location.pathname+location.search)}
+}
 async function onLogin(e){
-  e.preventDefault();clearErrs();
-  const u=$('lUser').value.trim().toLowerCase(),p=$('lPass').value;
-  if(!u)return setErr('eLUser','Nhập tên đăng nhập.');
+  e.preventDefault();clearErrs();emNote('');emShowResend(false);
+  const email=$('lUser').value.trim().toLowerCase(),p=$('lPass').value;
+  if(!EMAIL_OK(email))return setErr('eLUser','Nhập đúng địa chỉ email.');
   if(!p)return setErr('eLPass','Nhập mật khẩu.');
+  if(!SRV.on)return emNote('Không kết nối được máy chủ DarkTool. Thử lại sau.',true);
   busy($('loginBtn'),true,'Đang kiểm tra...');
-  if(SRV.on){const r=await api('POST','/api/login',{username:u,password:p});busy($('loginBtn'),false,'Đăng nhập');if(!r.ok)return setErr('eLPass',r.data.error||'Sai tên đăng nhập hoặc mật khẩu.');store.set(TOKEN_KEY,r.data.token);$('lPass').value='';return login(r.data.username)}
-  const rec=getRec(u);
-  const ok=!!rec&&(await pbkdf2(p,rec.salt))===rec.hash;
+  const r=await api('POST','/api/login',{email,password:p});
   busy($('loginBtn'),false,'Đăng nhập');
-  if(!ok)return setErr('eLPass','Sai tên đăng nhập hoặc mật khẩu.');
-  $('lPass').value='';login(u);
+  if(!r.ok){
+    if(r.data.code==='unverified'){emNote(r.data.error,true);emShowResend(true,email);return}
+    return setErr('eLPass',r.data.error||'Sai email hoặc mật khẩu.');
+  }
+  store.set(TOKEN_KEY,r.data.token);$('lPass').value='';return login(r.data.username);
 }
 async function onRegister(e){
-  e.preventDefault();clearErrs();
-  const u=$('rUser').value.trim().toLowerCase(),p=$('rPass').value,p2=$('rPass2').value;
-  if(!/^[a-z0-9_.]{3,20}$/.test(u))return setErr('eRUser','3–20 ký tự: chữ thường, số, dấu _ hoặc dấu chấm.');
+  e.preventDefault();clearErrs();emNote('');emShowResend(false);
+  const email=$('rUser').value.trim().toLowerCase(),p=$('rPass').value,p2=$('rPass2').value;
+  if(!EMAIL_OK(email))return setErr('eRUser','Nhập đúng địa chỉ email.');
   if(p.length<6)return setErr('eRPass','Mật khẩu cần tối thiểu 6 ký tự.');
   if(p!==p2)return setErr('eRPass2','Mật khẩu nhập lại không khớp.');
-  if(SRV.on){busy($('regBtn'),true,'Đang tạo...');const r=await api('POST','/api/register',{username:u,password:p});busy($('regBtn'),false,'Tạo tài khoản');if(!r.ok)return setErr(/Mật khẩu/.test(r.data.error||'')?'eRPass':'eRUser',r.data.error||'Không tạo được tài khoản.');store.set(TOKEN_KEY,r.data.token);return login(r.data.username)}
-  if(getRec(u))return setErr('eRUser','Tên đăng nhập này đã tồn tại.');
-  busy($('regBtn'),true,'Đang tạo...');
-  const salt=toHex(crypto.getRandomValues(new Uint8Array(16)));
-  const users=store.get(USERS_KEY,{});
-  users[u]={salt,hash:await pbkdf2(p,salt),created:Date.now()};
-  store.set(USERS_KEY,users);
+  if(!SRV.on)return emNote('Không kết nối được máy chủ DarkTool. Thử lại sau.',true);
+  busy($('regBtn'),true,'Đang gửi...');
+  const r=await api('POST','/api/register',{email,password:p});
   busy($('regBtn'),false,'Tạo tài khoản');
-  login(u);
+  if(!r.ok)return setErr(/Mật khẩu/.test(r.data.error||'')?'eRPass':'eRUser',r.data.error||'Không tạo được tài khoản.');
+  $('rPass').value='';$('rPass2').value='';
+  $('regForm').classList.add('hidden');
+  emNote('Đã gửi link xác nhận tới '+email+'. Mở email và bấm link để kích hoạt tài khoản (có hiệu lực 24 giờ). Nếu không thấy thư, kiểm tra mục thư rác.');
+  emShowResend(true,email);
 }
+document.addEventListener('click',async e=>{
+  if(!e.target.closest('#resendBtn'))return;
+  const email=(emPending||$('lUser').value||$('rUser').value||'').trim().toLowerCase();
+  if(!EMAIL_OK(email))return emNote('Nhập email đã đăng ký rồi bấm gửi lại.',true);
+  if(!SRV.on)return;
+  const r=await api('POST','/api/auth/resend',{email});
+  emNote(r.ok?r.data.message:(r.data.error||'Không gửi được, thử lại sau.'),!r.ok);
+});
 async function login(u){localStorage.setItem(SESSION_KEY,u);me=u;if(SRV.on)await loadMe();showApp();toast('Chào mừng đến với DarkTool, '+u)}
 function logout(){localStorage.removeItem(SESSION_KEY);store.set(TOKEN_KEY,'');me=null;MEP=null;COMMC=[];closeMenu();showAuth()}
 function showAuth(){
   setTimeout(wcMaintCheck,0);
   $('app').classList.add('hidden');$('auth').classList.remove('hidden');
-  ['lPass','rPass','rPass2'].forEach(i=>$(i).value='');authTab(true);
+  ['lPass','rPass','rPass2'].forEach(i=>$(i).value='');authTab(true);emApplyFlag();
 }
 function showApp(){
   $('auth').classList.add('hidden');$('app').classList.remove('hidden');
@@ -4171,7 +4200,7 @@ async function gSetupBtn(){
 }
 async function bootSession(){
   await wcLoadRemote();
-  gHandleHash();gSetupBtn();await loadVerified();
+  emHandleHash();gHandleHash();gSetupBtn();await loadVerified();
   const ping=await api('GET','/api/community?sort=top');
   SRV.on=ping.ok&&Array.isArray(ping.data.posts);wcMaintCheck();
   if(SRV.on){api('POST','/api/visit');api('GET','/api/stats').then(r=>{if(r.ok&&$('sig'))$('sig').insertAdjacentHTML('beforeend',`<div>Lượt truy cập: ${r.data.visits}</div>`)})}
@@ -4520,7 +4549,7 @@ function parseHash(){
   if(h==='/music')return{page:'dashboard'};
   if(['/insights','/image','/pdf','/builder','/launch','/online','/wallet','/leaderboard','/badges','/engine','/packs','/gaming','/devstudio','/os','/video','/donate','/apps','/privacy','/admin','/giftcode'].includes(h))return{page:h.slice(1)};
   const p=h.replace(/^\//,'');
-  if(['favorites','history','contact','profile','settings','novamail','languages','community','chat'].includes(p))return{page:p};
+  if(['favorites','history','contact','profile','settings','languages','community','chat'].includes(p))return{page:p};
   return{page:'404'};
 }
 function route(){
@@ -4569,7 +4598,6 @@ function render(r){
   else if(r.page==='admin'){v.innerHTML=adminHTML();initAdmin()}
   else if(r.page==='giftcode'){v.innerHTML=giftHTML()}
   else if(r.page==='history')v.innerHTML=histHTML();
-  else if(r.page==='novamail')v.innerHTML=novaMailHTML();
   else if(r.page==='contact')v.innerHTML=contactHTML();
   else if(r.page==='profile'){v.innerHTML=profHTML()+badgesHTML();initProfile()}
   else if(r.page==='settings'){v.innerHTML=setHTML();v.insertAdjacentHTML('afterbegin',themeHTML());if(SRV.on){$('pwForm').closest('.card')?.remove();v.insertAdjacentHTML('beforeend',accountHTML());initAccount()}else{$('pwForm').addEventListener('submit',changePw)}}
@@ -4620,10 +4648,6 @@ function dashHTML(){
     <div class="big-search" style="margin-top:0;flex:1;min-width:260px">${ic('search',20)}<input id="dashQ" placeholder="Thử gõ “nén ảnh”, “qr wifi”, “đếm từ”..." autocomplete="off" value="${esc(dashQ)}"><kbd>Ctrl K</kbd></div>
     <button class="btn" onclick="downloadFullApp()">${ic('download',18)} Tải cả bộ về máy (.html)</button>
   </div>
-</section>
-<section class="card" style="margin-top:18px;display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap">
-  <div><b>✉️ NovaMails · Danh sách biến thể Mail 8K–10K</b><p class="hint" style="margin:5px 0 0">Truy cập dịch vụ mail được liên kết trong DarkTool.</p></div>
-  <a class="btn" href="#/novamail">Khám phá NovaMails ↗</a>
 </section>
 <div class="stats-row">
   <div class="card stat-card"><div class="n">${TOOLS.length}</div><div class="l">Công cụ tích hợp</div></div>
@@ -4810,7 +4834,7 @@ async function initUser(name){
   const root=$('upRoot');if(!root)return;
   if(!r.ok){root.innerHTML=`<p class="hint">${esc(r.data.error||'Không tải được hồ sơ.')}</p>`;return}
   const u=r.data;
-  const cover=u.cover?`background-image:url(${esc(u.cover)});background-size:cover;background-position:center`:'background:var(--surface-hi)';
+  const cover=u.cover?`background-image:url(${esc(u.cover)});background-size:cover;background-position:center`:'background:linear-gradient(120deg,#16244a,#0b1430 55%,#1b2f66)';
   const av=u.avatar?`<img src="${esc(u.avatar)}" alt="">`:`<span>${esc((u.name||u.username)[0].toUpperCase())}</span>`;
   const own=me===u.username;
   root.innerHTML=`<section class="card" style="padding:0;overflow:hidden">
@@ -5845,6 +5869,17 @@ function devStudioHTML(){
   <div class="en-forms">${cards}</div>`;
 }
 
+document.addEventListener('click',async e=>{
+  const lk=e.target.closest('[data-olike]');if(!lk)return;
+  if(!me)return toast('Đăng nhập để thả tim tool.',false);
+  if(!SRV.on)return;
+  const id=lk.dataset.olike;
+  const r=await api('POST','/api/launch/'+id+'/like');
+  if(!r.ok)return toast(r.data.error||'Không thả tim được.',false);
+  const it=OL.items.find(x=>x.id===id);
+  if(it){it.liked=r.data.liked;it.likes=r.data.count}
+  olRender();
+});
 /* ===== Menu tài khoản và thông báo ===== */
 async function fillAcct(){
   if(!me)return;
@@ -5993,7 +6028,7 @@ function olRender(){
     <td>${uLink(x.owner||'')}</td>
     <td class="ol-date">${new Date(x.created).toLocaleDateString('vi-VN')}</td>
     <td><button class="ol-cbtn ${open?'on':''}" data-olc="${esc(x.id)}" type="button">${ic('pen',14)} ${x.comments||0}</button></td>
-    <td><a class="mk-try" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">Truy cập ${ic('ext',14)}</a></td>
+    <td><button class="ol-like${x.liked?' on':''}" data-olike="${esc(x.id)}" type="button">${ic('heart',14)} ${x.likes||0}</button><a class="mk-try" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">Truy cập ${ic('ext',14)}</a></td>
   </tr>`+(open?`<tr class="ol-crow"><td colspan="8"><div class="ol-comments">${olCommentsHTML(x.id)}</div></td></tr>`:'');
   }).join(''):`<tr><td colspan="8" class="hint" style="padding:24px">${OL.items.length?'Không có tool phù hợp.':'Chưa có tool nào được duyệt.'}</td></tr>`;
 }
@@ -6584,7 +6619,7 @@ function profHTML(){
   const pct=next?Math.round((xp-LEVELS[lv][0])/(next[0]-LEVELS[lv][0])*100):100;
   return `<div class="crumb-row"><a href="#/dashboard">Trang chủ</a><span>/</span><span>Hồ sơ</span><span>/</span><b>@${esc(me)}</b></div>
 <section class="card prof-card">
-  <div class="prof-cover">${cover?`<img src="${cover}" alt="">`:''}<label class="btn-ghost prof-cover-btn">${ic('img',14)} Đổi ảnh bìa<input type="file" id="pfCover" accept="image/*" hidden></label></div>
+  <div class="prof-cover${cover?'':' nocover'}">${cover?`<img src="${cover}" alt="">`:''}<label class="btn-ghost prof-cover-btn">${ic('img',14)} Đổi banner (ảnh nền)<input type="file" id="pfCover" accept="image/*" hidden></label></div>
   <div class="prof-body">
     <div class="prof-av">${avatar?`<img src="${avatar}" alt="">`:esc(me[0].toUpperCase())}</div>
     <div class="prof-actions"><button class="btn-ghost" id="pfEditBtn" type="button">${ic('pen',15)} Chỉnh sửa hồ sơ</button><a class="btn-ghost" href="#/settings">${ic('settings',15)} Cài đặt</a></div>
