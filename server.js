@@ -48,7 +48,26 @@ const newVerifyToken = () => crypto.randomBytes(32).toString('base64url');
 function findByEmail(email) {
   return Object.keys(db.users).find(k => db.users[k].email === email);
 }
+const BREVO_API_KEY = process.env.BREVO_API_KEY || '';
+const BREVO_API_URL = process.env.BREVO_API_URL || 'https://api.brevo.com/v3/smtp/email';
+// "DarkTool <a@b.com>" -> { name: 'DarkTool', email: 'a@b.com' }
+function parseSender(from) {
+  const m = /^\s*(.*?)\s*<([^>]+)>\s*$/.exec(from || '');
+  return m ? { name: m[1] || 'DarkTool', email: m[2].trim() } : { name: 'DarkTool', email: String(from || '').trim() };
+}
 async function sendMail(to, subject, html) {
+  if (BREVO_API_KEY && MAIL_FROM) {
+    const r = await fetch(BREVO_API_URL, {
+      method: 'POST',
+      headers: { 'api-key': BREVO_API_KEY, 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ sender: parseSender(MAIL_FROM), to: [{ email: to }], subject, htmlContent: html }),
+    });
+    if (!r.ok) {
+      const j = await r.json().catch(() => ({}));
+      throw new Error('Không gửi được email xác nhận (Brevo mã ' + r.status + (j.message ? ': ' + j.message : '') + ').');
+    }
+    return;
+  }
   if (RESEND_API_KEY && MAIL_FROM) {
     const r = await fetch('https://api.resend.com/emails', {
       method: 'POST',
@@ -62,8 +81,9 @@ async function sendMail(to, subject, html) {
     fs.appendFileSync(DEV_MAIL_FILE, JSON.stringify({ to, subject, html, at: Date.now() }) + '\n');
     return;
   }
-  throw new Error('Máy chủ chưa cấu hình gửi email (RESEND_API_KEY và MAIL_FROM).');
+  throw new Error('Máy chủ chưa cấu hình gửi email (BREVO_API_KEY và MAIL_FROM).');
 }
+
 function verifyMailHTML(link) {
   return '<p>Chào bạn,</p><p>Bấm nút bên dưới để xác nhận email và kích hoạt tài khoản DarkTool. Link có hiệu lực trong ' + VERIFY_HOURS + ' giờ.</p>'
     + '<p><a href="' + link + '" style="display:inline-block;padding:10px 16px;background:#3d6bff;color:#fff;border-radius:8px;text-decoration:none">Xác nhận email</a></p>'
@@ -717,7 +737,9 @@ const ytCache = new Map();
 
 // ---------- Quản trị, sao lưu, chống spam ----------
 const ADMINS = (process.env.ADMIN_USERS || '').split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
-const isAdmin = k => ADMINS.includes(k);
+// Admin theo email (mặc định tangtienthu703@gmail.com, đổi bằng ADMIN_EMAILS) hoặc theo tên đăng nhập trong ADMIN_USERS
+const ADMIN_EMAILS = (process.env.ADMIN_EMAILS || 'tangtienthu703@gmail.com').split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
+const isAdmin = k => ADMINS.includes(k) || ADMIN_EMAILS.includes(String((db.users[k] || {}).email || ''));
 const BACKUP_DIR = path.join(path.dirname(DATA_FILE), 'backups');
 function backupNow() {
   try {
