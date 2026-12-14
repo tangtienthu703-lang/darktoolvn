@@ -4867,7 +4867,7 @@ function renderGrid(){
 }
 
 /* ===== Ví xu: nạp xu qua VietQR tự động ===== */
-const WL={cfg:null,balance:0,orders:[],ledger:[],bank:'',usd:1,order:null,timer:null};
+const WL={cfg:null,balance:0,orders:[],ledger:[],bank:'',xu:25,order:null,timer:null};
 function walletHTML(){
   return `<div class="page-head"><span class="pill">${ic('bank',14)} VÍ XU</span>
     <h1 style="margin-top:12px">Nạp <span class="grad">xu</span> qua VietQR</h1>
@@ -4880,14 +4880,14 @@ function walletHTML(){
 function wlLeftHTML(){
   const c=WL.cfg;if(!c)return WL.err?`<div class="wl-bad">${esc(WL.err)}</div>`:'<p class="hint">Đang tải...</p>';
   const banks=c.banks.map(b=>`<button class="wl-bank ${WL.bank===b.id?'on':''}" data-wl-bank="${esc(b.id)}" type="button" ${b.ready?'':'disabled'}><b>${esc(b.label)}</b><small>${b.ready?esc(b.account):'Chưa cấu hình'}</small></button>`).join('');
-  const vnd=WL.usd*c.usdVnd,xu=Math.floor(vnd/c.xuVnd);
+  const vnd=WL.xu*c.xuVnd;
   return `<div class="wl-bal">Số dư ví: <b>${WL.balance} xu</b></div>
     <label class="lbl">1. Chọn ngân hàng nhận</label><div class="wl-banks">${banks}</div>
-    <label class="lbl" for="wlUsd">2. Nhập số tiền muốn nạp (USD)</label>
-    <input class="inp" type="number" id="wlUsd" min="1" max="500" step="1" value="${WL.usd}">
-    <p class="hint" id="wlConv">≈ ${vnd.toLocaleString('vi-VN')} VNĐ = <b>${xu} xu</b></p>
-    <div class="wl-quick">${c.quick.map(v=>`<button class="ln-cat" data-wl-usd="${v}" type="button">$${v}</button>`).join('')}</div>
-    <p class="hint">Tỷ giá: $1 = ${c.usdVnd.toLocaleString('vi-VN')} VNĐ · 1 xu = ${c.xuVnd.toLocaleString('vi-VN')} VNĐ</p>
+    <label class="lbl" for="wlXu">2. Chọn mệnh giá hoặc nhập số xu muốn nạp</label>
+    <input class="inp" type="number" id="wlXu" min="${c.minXu}" max="${c.maxXu}" step="1" value="${WL.xu}">
+    <p class="hint" id="wlConv">≈ ${vnd.toLocaleString('vi-VN')} VNĐ = <b>${WL.xu} xu</b></p>
+    <div class="wl-quick">${c.quickVnd.map(v=>`<button class="ln-cat" data-wl-vnd="${v}" type="button">${v.toLocaleString('vi-VN')}đ</button>`).join('')}</div>
+    <p class="hint">Tỷ giá: 1 xu = ${c.xuVnd.toLocaleString('vi-VN')} VNĐ · 25 xu = ${(25*c.xuVnd).toLocaleString('vi-VN')} VNĐ</p>
     <div class="btn-row"><button class="btn" id="wlCreate" type="button" ${WL.bank?'':'disabled'}>Tạo mã VietQR thanh toán</button></div>
     <p class="hint">Đơn chưa thanh toán sau ${c.expireMin} phút sẽ tự động huỷ.</p>`;
 }
@@ -4901,7 +4901,7 @@ function wlRightHTML(){
   return `<div class="wl-qr"><img src="${esc(src)}" alt="Mã VietQR nạp xu"></div>
     <div class="wl-timer">Hết hạn sau <b id="wlTimerTxt">${wlLeft()}</b></div>
     <div class="wl-note">Quét QR hoặc chuyển khoản đúng <b>số tiền</b> và <b>nội dung chuyển khoản</b> để hệ thống cộng xu tự động.</div>
-    <div class="ln-kv"><span>Ngân hàng</span><b>${esc(o.bankLabel)}</b><span>Số tài khoản</span><b>${esc(o.account)}</b><span>Chủ tài khoản</span><b>${esc(o.holder)}</b><span>Số tiền cộng ví</span><b>$${o.usd} · ${o.xu} xu</b><span>Chuyển khoản</span><b>${o.amountVnd.toLocaleString('vi-VN')} VNĐ</b><span>Nội dung CK</span><b class="mono">${esc(o.code)}</b></div>
+    <div class="ln-kv"><span>Ngân hàng</span><b>${esc(o.bankLabel)}</b><span>Số tài khoản</span><b>${esc(o.account)}</b><span>Chủ tài khoản</span><b>${esc(o.holder)}</b><span>Số tiền cộng ví</span><b>${o.xu} xu</b><span>Chuyển khoản</span><b>${o.amountVnd.toLocaleString('vi-VN')} VNĐ</b><span>Nội dung CK</span><b class="mono">${esc(o.code)}</b></div>
     ${st}
     ${o.status==='pending'?'<div class="btn-row"><button class="btn-ok" id="wlCheck" type="button">Tôi đã chuyển khoản - Kiểm tra ngay</button></div>':''}`;
 }
@@ -4916,7 +4916,7 @@ function wlRender(){
   L.innerHTML=wlLeftHTML();R.innerHTML=wlRightHTML();
   const lg=(WL.ledger||[]).map(x=>`<div class="wl-row"><span>${new Date(x.t).toLocaleString('vi-VN')}</span><span>${esc(x.reason)}</span><b class="${x.delta>0?'pos':'neg'}">${x.delta>0?'+':''}${x.delta} xu</b></div>`).join('');
   $('wlLedger').innerHTML=`<div class="card" style="padding:0">${lg||'<p class="hint" style="padding:16px">Chưa có giao dịch nào.</p>'}</div>`;
-  const od=(WL.orders||[]).map(o=>`<div class="wl-row"><span>${new Date(o.created).toLocaleString('vi-VN')}</span><span>Nạp $${o.usd} · ${esc(o.bankLabel)}</span><b>${o.status==='paid'?'Đã nạp':o.status==='expired'?'Hết hạn':'Chờ thanh toán'}</b></div>`).join('');
+  const od=(WL.orders||[]).map(o=>`<div class="wl-row"><span>${new Date(o.created).toLocaleString('vi-VN')}</span><span>Nạp ${o.xu} xu · ${esc(o.bankLabel)}</span><b>${o.status==='paid'?'Đã nạp':o.status==='expired'?'Hết hạn':'Chờ thanh toán'}</b></div>`).join('');
   $('wlOrders').innerHTML=`<div class="card" style="padding:0">${od||'<p class="hint" style="padding:16px">Chưa có đơn nạp nào.</p>'}</div>`;
 }
 async function wlLoad(){
@@ -4960,13 +4960,13 @@ document.addEventListener('click',async e=>{
   const root=$('wlLeft');if(!root)return;
   const bank=e.target.closest('[data-wl-bank]');
   if(bank&&root.contains(bank)){WL.bank=bank.dataset.wlBank;wlRender();return}
-  const q=e.target.closest('[data-wl-usd]');
-  if(q&&root.contains(q)){WL.usd=+q.dataset.wlUsd;wlRender();return}
+  const q=e.target.closest('[data-wl-vnd]');
+  if(q&&root.contains(q)){WL.xu=Math.round(+q.dataset.wlVnd/WL.cfg.xuVnd);wlRender();return}
   if(e.target.closest('#wlCreate')){
-    const usd=Math.round(+$('wlUsd').value);
-    if(!usd||usd<1||usd>500)return toast('Nhập số tiền từ 1 đến 500 USD.',false);
-    WL.usd=usd;
-    const r=await api('POST','/api/xu/orders',{bank:WL.bank,usd});
+    const xu=Math.round(+$('wlXu').value);
+    if(!xu||xu<WL.cfg.minXu||xu>WL.cfg.maxXu)return toast('Nhập số xu từ '+WL.cfg.minXu+' đến '+WL.cfg.maxXu+'.',false);
+    WL.xu=xu;
+    const r=await api('POST','/api/xu/orders',{bank:WL.bank,xu});
     if(!r.ok)return toast(r.data.error||'Không tạo được đơn nạp.',false);
     WL.order=r.data;wlStartPoll();wlRender();
     toast('Đã tạo mã thanh toán. Chuyển khoản đúng số tiền và nội dung.');
@@ -4975,10 +4975,10 @@ document.addEventListener('click',async e=>{
   if(e.target.closest('#wlCheck'))return wlCheck();
 });
 document.addEventListener('input',e=>{
-  if(e.target.id!=='wlUsd'||!WL.cfg)return;
-  WL.usd=+e.target.value||0;
-  const vnd=WL.usd*WL.cfg.usdVnd,xu=Math.floor(vnd/WL.cfg.xuVnd);
-  const h=$('wlConv');if(h)h.innerHTML='≈ '+vnd.toLocaleString('vi-VN')+' VNĐ = <b>'+xu+' xu</b>';
+  if(e.target.id!=='wlXu'||!WL.cfg)return;
+  WL.xu=Math.floor(+e.target.value)||0;
+  const vnd=WL.xu*WL.cfg.xuVnd;
+  const h=$('wlConv');if(h)h.innerHTML='≈ '+vnd.toLocaleString('vi-VN')+' VNĐ = <b>'+WL.xu+' xu</b>';
 });
 
 /* ===== Admin cộng/trừ xu ===== */
