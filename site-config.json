@@ -1,5 +1,5 @@
 {
-  "ts": 1797173340305,
+  "ts": 1797229762976,
   "pin": "",
   "ui": {
     "c1": "",
@@ -34,18 +34,7 @@
     "link": "https://www.darktoolvn.qd.je/",
     "id": 1797173340305
   },
-  "notices": [
-    {
-      "id": "wcn-1797149328132",
-      "type": "maint",
-      "title": "Lỗi",
-      "text": "Do đăng lỗi đăng kí và đăng nhập bằng email nên mọi người đăng nhập bằng tài khoản google nhé",
-      "from": "2026-12-13",
-      "to": "2026-12-15",
-      "pin": true,
-      "on": true
-    }
-  ],
+  "notices": [],
   "maint": {
     "on": false,
     "title": "Website đang bảo trì",
