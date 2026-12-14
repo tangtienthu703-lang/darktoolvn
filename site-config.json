@@ -1,5 +1,5 @@
 {
-  "ts": 1797229762976,
+  "ts": 1797229790912,
   "pin": "",
   "ui": {
     "c1": "",
@@ -29,10 +29,10 @@
   "popup": {
     "on": true,
     "title": "Welcome",
-    "text": "Chào Mừng Con Uất Đến Với Web Tool Phờ Re\n(ĐANG LỖI NÊN CHO AE CODE NÈ:DARKTOOLVN)",
+    "text": "Chào Mừng Con Uất Đến Với Web Tool Phờ Re",
     "btn": "Đánh giá",
     "link": "https://www.darktoolvn.qd.je/",
-    "id": 1797173340305
+    "id": 1797229790912
   },
   "notices": [],
   "maint": {
