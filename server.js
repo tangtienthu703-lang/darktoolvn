@@ -44,6 +44,23 @@ const MAIL_FROM = process.env.MAIL_FROM || '';
 const RESEND_API_KEY = process.env.RESEND_API_KEY || '';
 const DEV_MAIL_FILE = process.env.DEV_MAIL_FILE || '';
 const sha256 = s => crypto.createHash('sha256').update(String(s)).digest('hex');
+
+// ---------- Cloudflare Turnstile: xác minh người thật khi đăng ký, thay cho email xác nhận ----------
+const TURNSTILE_SITE_KEY = process.env.TURNSTILE_SITE_KEY || '';
+const TURNSTILE_SECRET = process.env.TURNSTILE_SECRET || '';
+const TURNSTILE_VERIFY_URL = process.env.TURNSTILE_VERIFY_URL || 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
+async function verifyTurnstile(token, req) {
+  if (typeof token !== 'string' || !token || token.length > 2048) return false;
+  const ip = String(req.headers['cf-connecting-ip'] || req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+  try {
+    const r = await fetch(TURNSTILE_VERIFY_URL, { method: 'POST', body: new URLSearchParams({ secret: TURNSTILE_SECRET, response: token, remoteip: ip }) });
+    const d = await r.json();
+    return !!d.success;
+  } catch (e) {
+    console.error('Lỗi xác minh Turnstile:', e.message);
+    return false;
+  }
+}
 const newVerifyToken = () => crypto.randomBytes(32).toString('base64url');
 function findByEmail(email) {
   return Object.keys(db.users).find(k => db.users[k].email === email);
@@ -331,19 +348,13 @@ async function handleApi(req, res, url) {
     const email = String(b.email ?? '').trim().toLowerCase(), pw = String(b.password ?? '');
     if (!EMAIL_RE.test(email) || email.length > 120) return fail(res, 400, 'Email không hợp lệ.');
     if (pw.length < 6 || pw.length > 100) return fail(res, 400, 'Mật khẩu cần từ 6 đến 100 ký tự.');
-    if (findByEmail(email)) return fail(res, 409, 'Email này đã đăng ký. Hãy đăng nhập hoặc gửi lại email xác nhận.');
+    if (!TURNSTILE_SECRET) return fail(res, 503, 'Máy chủ chưa cấu hình Cloudflare Turnstile (TURNSTILE_SITE_KEY và TURNSTILE_SECRET).');
+    if (!(await verifyTurnstile(b.turnstile, req))) return fail(res, 400, 'Xác minh Cloudflare không thành công. Hãy thử lại.');
+    if (findByEmail(email)) return fail(res, 409, 'Email này đã đăng ký. Hãy đăng nhập.');
     const k = googleUsername(email);
-    const token = newVerifyToken();
-    db.users[k] = { email, verified: false, ...hashPassword(pw), created: Date.now(), profile: { name: email.split('@')[0] },
-      verify: { hash: sha256(token), exp: Date.now() + VERIFY_HOURS * 36e5 } };
-    try {
-      await sendMail(email, 'Xác nhận email DarkTool', verifyMailHTML(verifyLink(req, token)));
-    } catch (e) {
-      delete db.users[k]; save();
-      return fail(res, 503, e.message);
-    }
+    db.users[k] = { email, verified: true, ...hashPassword(pw), created: Date.now(), profile: { name: email.split('@')[0] } };
     save();
-    return send(res, 201, { pending: true, email });
+    return send(res, 201, { token: makeToken(k), username: k });
   }
 
   if (m === 'GET' && p === '/api/auth/verify') {
@@ -358,20 +369,6 @@ async function handleApi(req, res, url) {
     res.writeHead(302, { Location: '/#verified=1' }); res.end(); return true;
   }
 
-  if (m === 'POST' && p === '/api/auth/resend') {
-    if (limited(req, res)) return;
-    const b = await readBody(req);
-    const email = String(b.email ?? '').trim().toLowerCase();
-    const k = findByEmail(email);
-    if (k && db.users[k].verified === false) {
-      const token = newVerifyToken();
-      db.users[k].verify = { hash: sha256(token), exp: Date.now() + VERIFY_HOURS * 36e5 };
-      try { await sendMail(email, 'Xác nhận email DarkTool', verifyMailHTML(verifyLink(req, token))); save(); }
-      catch (e) { /* không báo lỗi để tránh dò email */ }
-    }
-    return send(res, 200, { ok: true, message: 'Nếu email này chưa xác nhận, một thư mới đã được gửi.' });
-  }
-
   if (m === 'POST' && p === '/api/login') {
     if (limited(req, res)) return;
     const b = await readBody(req);
@@ -379,9 +376,7 @@ async function handleApi(req, res, url) {
     const k = findByEmail(email), user = k ? db.users[k] : null;
     if (!user || !checkPassword(String(b.password ?? ''), user)) return fail(res, 401, 'Sai email hoặc mật khẩu.');
     if (user.banned) return fail(res, 403, 'Tài khoản này đã bị khóa.');
-    if (user.verified === false) {
-      return send(res, 403, { error: 'Email chưa được xác nhận. Hãy mở thư xác nhận hoặc bấm gửi lại.', code: 'unverified', email });
-    }
+    if (user.verified === false) { user.verified = true; delete user.verify; save(); } // không còn yêu cầu xác nhận email
     return send(res, 200, { token: makeToken(k), username: k });
   }
 
@@ -430,7 +425,7 @@ async function handleApi(req, res, url) {
   }
 
   // ---------- Đăng nhập Google ----------
-  if (m === 'GET' && p === '/api/auth/config') return send(res, 200, { google: !!GOOGLE_CLIENT_ID });
+  if (m === 'GET' && p === '/api/auth/config') return send(res, 200, { google: !!GOOGLE_CLIENT_ID, turnstile: TURNSTILE_SITE_KEY });
 
   if (m === 'GET' && p === '/api/auth/google') {
     if (!GOOGLE_CLIENT_ID) { res.writeHead(302, { Location: '/#gerr=' + encodeURIComponent('Chưa cấu hình đăng nhập Google.') }); res.end(); return; }
