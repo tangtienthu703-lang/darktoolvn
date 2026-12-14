@@ -129,7 +129,13 @@ function initDefaults() {
   db.launch = db.launch || { items: [], tx: [] };
   db.launch.comments = db.launch.comments || [];
   db.chat = db.chat || [];
-  db.xu = db.xu || { orders: [], wallets: {} };
+  // MongoDB tự xóa các đối tượng rỗng khi lưu, nên phải dựng lại cấu trúc ví mỗi lần nạp dữ liệu
+  db.xu = db.xu || {};
+  db.xu.orders = db.xu.orders || [];
+  db.xu.wallets = db.xu.wallets || {};
+  db.xu.gifts = db.xu.gifts || {};
+  db.xu.gifts.used = db.xu.gifts.used || {};
+  db.xu.gifts.count = db.xu.gifts.count || {};
   if (applyLegacyEmails()) setTimeout(save, 0);
 }
 
@@ -656,7 +662,9 @@ async function handleApi(req, res, url) {
     const g = loadGifts().find(x => x && x.h === h);
     if (!g || g.on === false) { giftFailed(me); return fail(res, 404, 'Mã không tồn tại hoặc đã bị tắt.'); }
     if (g.exp && new Date().toISOString().slice(0, 10) > g.exp) return fail(res, 400, 'Mã đã hết hạn.');
-    db.xu.gifts = db.xu.gifts || { used: {}, count: {} };
+    db.xu.gifts = db.xu.gifts || {};
+    db.xu.gifts.used = db.xu.gifts.used || {};
+    db.xu.gifts.count = db.xu.gifts.count || {};
     const used = db.xu.gifts.used[me] || (db.xu.gifts.used[me] = []);
     if (used.includes(h)) return fail(res, 400, 'Tài khoản này đã dùng mã này rồi.');
     if (g.max && (db.xu.gifts.count[h] || 0) >= g.max) return fail(res, 400, 'Mã đã hết lượt sử dụng.');
