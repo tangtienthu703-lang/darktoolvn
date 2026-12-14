@@ -678,7 +678,7 @@ async function handleApi(req, res, url) {
     if (!me || !isAdmin(me)) return fail(res, 403, 'Chỉ quản trị viên.');
     const b = await readBody(req);
     const amount = Math.round(Number(b.amount));
-    if (!Number.isFinite(amount) || amount === 0 || Math.abs(amount) > 1000000000000) return fail(res, 400, 'Số xu không hợp lệ (khác 0, tối đa 1.000.000.000.000.000).');
+    if (!Number.isFinite(amount) || amount === 0 || Math.abs(amount) > 1000000) return fail(res, 400, 'Số xu không hợp lệ (khác 0, tối đa 1.000.000).');
     const reason = clean(b.reason, 120) || (amount > 0 ? 'Quản trị viên cộng xu' : 'Quản trị viên trừ xu');
     if (b.all === true) {
       if (amount < 0) return fail(res, 400, 'Chỉ cộng xu được cho tất cả thành viên, không trừ hàng loạt.');
