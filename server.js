@@ -879,9 +879,9 @@ const LAUNCH_BANK = {
   holder: process.env.LAUNCH_BANK_HOLDER || '',
 };
 const LAUNCH_WEBHOOK_KEY = process.env.LAUNCH_WEBHOOK_KEY || '';
-// Xu: 1 USD = XU_USD_VND đồng, 1 xu = XU_VND đồng. Đăng một tool tốn LAUNCH_COST_XU xu (mặc định 5 xu = 5.000đ)
+// Xu: 1 USD = XU_USD_VND đồng, 1 xu = XU_VND đồng. Đăng một tool tốn LAUNCH_COST_XU xu (mặc định 5 xu = 2.000đ)
 const XU_USD_VND = Number(process.env.XU_USD_VND) || 25000;
-const XU_VND = Number(process.env.XU_VND) || 1000;
+const XU_VND = Number(process.env.XU_VND) || 400;
 const LAUNCH_COST_XU = Number(process.env.LAUNCH_COST_XU) || 5;
 const XU_EXPIRE_MS = 30 * 60 * 1000;   // đơn nạp hết hạn sau 30 phút
 const XU_BANKS = [
