@@ -2899,6 +2899,11 @@ async function wcRedeem(raw){
   const code=String(raw||'').trim().toUpperCase().replace(/\s+/g,'');
   if(!me)return {ok:false,msg:'Hãy đăng nhập để nhập giftcode.'};
   if(!/^[A-Z0-9\-]{4,32}$/.test(code))return {ok:false,msg:'Mã không hợp lệ. Chỉ gồm chữ, số và dấu gạch ngang.'};
+  if(SRV.on){
+    const r=await api('POST','/api/xu/redeem',{code});
+    if(!r.ok)return {ok:false,msg:(r.data&&r.data.error)||'Không nhập được giftcode. Hãy thử lại sau.'};
+    return {ok:true,msg:`Nhận thành công +${r.data.xu} xu vào ví${r.data.note?' · '+r.data.note:''}. Số dư hiện tại: ${r.data.balance} xu.`,xu:r.data.xu,balance:r.data.balance};
+  }
   const h=await wcHash(code),g=wcCfg().gifts.find(x=>x.h===h);
   if(!g||g.on===false)return {ok:false,msg:'Mã không tồn tại hoặc đã bị tắt.'};
   if(g.exp&&new Date().toISOString().slice(0,10)>g.exp)return {ok:false,msg:'Mã đã hết hạn.'};
@@ -2913,14 +2918,19 @@ async function wcRedeem(raw){
   store.set('darktool_gift_led_'+me,[{t:Date.now(),reason:'Giftcode '+code,delta:xu},...store.get('darktool_gift_led_'+me,[])].slice(0,50));
   return {ok:true,msg:`Nhận thành công +${xu} xu thưởng${g.note?' · '+g.note:''}.`,xu};
 }
+async function wcGiftBal(){
+  const r=await api('GET','/api/xu/me'),el=$('gcBal');
+  if(r.ok&&el)el.textContent=r.data.balance+' xu';
+}
 function wcGiftCardHTML(){
+  if(SRV.on)setTimeout(wcGiftBal,50);
   const led=store.get('darktool_gift_led_'+me,[]).slice(0,8);
   return `<section class="card" id="gcCard" style="display:grid;gap:10px"><h3>${ic('tag',16)} Nhập Giftcode</h3>
-    <p class="hint">Nhập mã quà tặng do DARKTOOL phát hành để nhận xu thưởng. Mỗi tài khoản chỉ dùng được một lần cho mỗi mã.</p>
+    <p class="hint">Nhập mã quà tặng do DARKTOOL phát hành để nhận xu thưởng, xu được cộng thẳng vào ví. Mỗi tài khoản chỉ dùng được một lần cho mỗi mã.</p>
     <div class="ln-row"><input class="inp" id="gcIn" maxlength="32" placeholder="Ví dụ: DT-ABCD1234" autocomplete="off" style="text-transform:uppercase"><button class="btn" id="gcGo" type="button" style="max-width:160px">Nhận quà</button></div>
     <p class="hint" id="gcMsg"></p>
-    <div class="pd-kv"><span>Xu thưởng từ giftcode</span><b id="gcBal">${wcBonus()} xu</b></div>
-    ${led.length?`<div class="card" style="padding:0">${led.map(x=>`<div class="wl-row"><span>${new Date(x.t).toLocaleString('vi-VN')}</span><span>${esc(x.reason)}</span><b class="pos">+${x.delta} xu</b></div>`).join('')}</div>`:''}
+    ${SRV.on?'<div class="pd-kv"><span>Số dư ví hiện tại</span><b id="gcBal">Đang tải…</b></div>':`<div class="pd-kv"><span>Xu thưởng từ giftcode</span><b id="gcBal">${wcBonus()} xu</b></div>`}
+    ${!SRV.on&&led.length?`<div class="card" style="padding:0">${led.map(x=>`<div class="wl-row"><span>${new Date(x.t).toLocaleString('vi-VN')}</span><span>${esc(x.reason)}</span><b class="pos">+${x.delta} xu</b></div>`).join('')}</div>`:''}
   </section>`;
 }
 function giftHTML(){
@@ -3243,7 +3253,7 @@ document.addEventListener('click',async e=>{
     const r=await wcRedeem($('gcIn').value);
     const m=$('gcMsg');if(m){m.textContent=r.msg;m.style.color=r.ok?'var(--ok)':'var(--err)'}
     toast(r.msg,r.ok);
-    if(r.ok){const card=$('gcCard');if(card)card.outerHTML=wcGiftCardHTML();const m2=$('gcMsg');if(m2){m2.textContent=r.msg;m2.style.color='var(--ok)'}}
+    if(r.ok){const card=$('gcCard');if(card)card.outerHTML=wcGiftCardHTML();const m2=$('gcMsg');if(m2){m2.textContent=r.msg;m2.style.color='var(--ok)'}if(SRV.on&&typeof wlLoad==='function'&&$('wlLeft'))wlLoad()}
     return;
   }
 });
@@ -4888,7 +4898,7 @@ function wlLeft(){
   return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
 }
 function wlRender(){
-  const ad=$('wlAdmin');if(ad&&!ad.innerHTML)ad.innerHTML=(MEP&&MEP.admin)?wlAdminHTML():'';
+  const ad=$('wlAdmin');if(ad&&!ad.innerHTML&&MEP&&MEP.admin){ad.innerHTML=wlAdminHTML();wlAdminMembers()}
   const L=$('wlLeft'),R=$('wlRight');if(!L||!R)return;
   L.innerHTML=wlLeftHTML();R.innerHTML=wlRightHTML();
   const lg=(WL.ledger||[]).map(x=>`<div class="wl-row"><span>${new Date(x.t).toLocaleString('vi-VN')}</span><span>${esc(x.reason)}</span><b class="${x.delta>0?'pos':'neg'}">${x.delta>0?'+':''}${x.delta} xu</b></div>`).join('');
@@ -4960,26 +4970,40 @@ document.addEventListener('input',e=>{
 
 /* ===== Admin cộng/trừ xu ===== */
 function wlAdminHTML(){
-  return `<div class="sec"><h2>Quản trị: cộng xu</h2></div>
+  return `<div class="sec"><h2>Quản trị: cộng xu cho thành viên</h2></div>
     <section class="card" style="display:grid;gap:10px">
-      <div class="ln-row"><input class="inp" id="wlAdUser" placeholder="Tên đăng nhập (ví dụ: tester)" autocomplete="off">
+      <div class="ln-row"><input class="inp" id="wlAdUser" list="wlAdMembers" placeholder="Chọn hoặc gõ tên thành viên" autocomplete="off"><datalist id="wlAdMembers"></datalist>
       <input class="inp" id="wlAdAmt" type="number" step="1" placeholder="Số xu (âm để trừ)" style="max-width:200px"></div>
+      <label class="check"><input type="checkbox" id="wlAdAll"> Cộng cho <b>tất cả thành viên</b> <span id="wlAdCount" style="color:var(--muted)"></span></label>
       <input class="inp" id="wlAdReason" maxlength="120" placeholder="Lý do (người nhận sẽ thấy trong lịch sử ví)" autocomplete="off">
       <div class="btn-row"><button class="btn" id="wlAdGo" type="button">Cộng xu</button></div>
       <p class="hint" id="wlAdMsg"></p>
     </section>`;
 }
+async function wlAdminMembers(){
+  const r=await api('GET','/api/admin/overview');if(!r.ok)return;
+  const us=r.data.users||[],dl=$('wlAdMembers');
+  if(dl)dl.innerHTML=us.map(u=>`<option value="${esc(u.username)}">`).join('');
+  const c=$('wlAdCount');if(c)c.textContent='('+((r.data.counts&&r.data.counts.users)||us.length)+' thành viên)';
+}
+document.addEventListener('change',e=>{
+  if(e.target.id==='wlAdAll'){const u=$('wlAdUser');if(u){u.disabled=e.target.checked;if(e.target.checked)u.value=''}}
+});
 document.addEventListener('click',async e=>{
   if(!e.target.closest('#wlAdGo'))return;
-  const user=$('wlAdUser').value.trim(),amount=Math.round(+$('wlAdAmt').value),reason=$('wlAdReason').value.trim();
-  if(!user)return toast('Nhập tên đăng nhập.',false);
+  const all=$('wlAdAll').checked,user=$('wlAdUser').value.trim(),amount=Math.round(+$('wlAdAmt').value),reason=$('wlAdReason').value.trim();
   if(!amount)return toast('Nhập số xu khác 0.',false);
-  const r=await api('POST','/api/admin/xu/grant',{username:user,amount,reason});
-  if(!r.ok)return toast(r.data.error||'Không cập nhật được xu.',false);
-  const msg=$('wlAdMsg');if(msg)msg.textContent=`Đã ${r.data.delta>0?'cộng':'trừ'} ${Math.abs(r.data.delta)} xu cho @${r.data.username}. Số dư hiện tại của tài khoản này: ${r.data.balance} xu.`;
+  if(all){
+    if(amount<0)return toast('Chỉ cộng được cho tất cả thành viên, không trừ hàng loạt.',false);
+    if(!confirm('Cộng '+amount+' xu cho TẤT CẢ thành viên?'))return;
+  }else if(!user)return toast('Chọn hoặc nhập tên thành viên.',false);
+  const r=await api('POST','/api/admin/xu/grant',all?{all:true,amount,reason}:{username:user,amount,reason});
+  if(!r.ok)return toast((r.data&&r.data.error)||'Không cập nhật được xu. Hãy kiểm tra máy chủ đã chạy server.js mới chưa.',false);
+  const msg=$('wlAdMsg');
+  if(msg)msg.textContent=r.data.all?`Đã cộng ${r.data.delta} xu cho ${r.data.count} thành viên.`:`Đã ${r.data.delta>0?'cộng':'trừ'} ${Math.abs(r.data.delta)} xu cho @${r.data.username}. Số dư hiện tại của tài khoản này: ${r.data.balance} xu.`;
   $('wlAdAmt').value='';$('wlAdReason').value='';
   toast('Đã cập nhật xu.');
-  if(r.data.username===me)wlLoad();
+  if(r.data.all||r.data.username===me)wlLoad();
 });
 
 /* ===== Tích xanh và hồ sơ người dùng ===== */

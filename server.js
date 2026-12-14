@@ -299,6 +299,22 @@ function publicProfile(k) {
   };
 }
 
+// ---------- Giftcode: đọc từ site-config.json (do Website Control xuất), cộng xu thẳng vào ví ----------
+const SITE_CONFIG_FILE = path.join(__dirname, 'site-config.json');
+function loadGifts() {
+  try {
+    const c = JSON.parse(fs.readFileSync(SITE_CONFIG_FILE, 'utf8').replace(/^\uFEFF/, ''));
+    return Array.isArray(c.gifts) ? c.gifts : [];
+  } catch (e) { return []; }
+}
+const giftFails = new Map(); // người dùng -> các lần nhập sai trong 60 giây
+function giftBlocked(u) {
+  const now = Date.now(), l = (giftFails.get(u) || []).filter(t => now - t < 60000);
+  giftFails.set(u, l);
+  return l.length >= 8;
+}
+function giftFailed(u) { const l = giftFails.get(u) || []; l.push(Date.now()); giftFails.set(u, l); }
+
 // ---------- API ----------
 async function handleApi(req, res, url) {
   const p = url.pathname, m = req.method;
@@ -626,6 +642,54 @@ async function handleApi(req, res, url) {
     purgeLaunch(me);
     save();
     return send(res, 200, { ok: true });
+  }
+
+  // Nhập giftcode: kiểm tra trên máy chủ và cộng xu thẳng vào ví
+  if (m === 'POST' && p === '/api/xu/redeem') {
+    const me = authUser(req);
+    if (!me) return fail(res, 401, 'Hãy đăng nhập để nhập giftcode.');
+    if (giftBlocked(me)) return fail(res, 429, 'Nhập sai quá nhiều lần. Chờ một phút rồi thử lại.');
+    const b = await readBody(req);
+    const code = String(b.code ?? '').trim().toUpperCase().replace(/\s+/g, '');
+    if (!/^[A-Z0-9-]{4,32}$/.test(code)) { giftFailed(me); return fail(res, 400, 'Mã không hợp lệ. Chỉ gồm chữ, số và dấu gạch ngang.'); }
+    const h = crypto.createHash('sha256').update('dtwc:' + code).digest('hex');
+    const g = loadGifts().find(x => x && x.h === h);
+    if (!g || g.on === false) { giftFailed(me); return fail(res, 404, 'Mã không tồn tại hoặc đã bị tắt.'); }
+    if (g.exp && new Date().toISOString().slice(0, 10) > g.exp) return fail(res, 400, 'Mã đã hết hạn.');
+    db.xu.gifts = db.xu.gifts || { used: {}, count: {} };
+    const used = db.xu.gifts.used[me] || (db.xu.gifts.used[me] = []);
+    if (used.includes(h)) return fail(res, 400, 'Tài khoản này đã dùng mã này rồi.');
+    if (g.max && (db.xu.gifts.count[h] || 0) >= g.max) return fail(res, 400, 'Mã đã hết lượt sử dụng.');
+    const xu = Math.max(0, Math.min(1000000, Math.round(Number(g.xu) || 0)));
+    if (!xu) return fail(res, 400, 'Mã này chưa được cấu hình số xu.');
+    used.push(h);
+    db.xu.gifts.count[h] = (db.xu.gifts.count[h] || 0) + 1;
+    xuAdd(me, xu, 'Giftcode ' + code);
+    save();
+    return send(res, 200, { ok: true, xu, balance: xuBalance(me), note: clean(g.note, 60) });
+  }
+
+  // Quản trị: cộng/trừ xu cho một thành viên, hoặc cộng cho tất cả thành viên
+  if (m === 'POST' && p === '/api/admin/xu/grant') {
+    const me = authUser(req);
+    if (!me || !isAdmin(me)) return fail(res, 403, 'Chỉ quản trị viên.');
+    const b = await readBody(req);
+    const amount = Math.round(Number(b.amount));
+    if (!Number.isFinite(amount) || amount === 0 || Math.abs(amount) > 1000000) return fail(res, 400, 'Số xu không hợp lệ (khác 0, tối đa 1.000.000).');
+    const reason = clean(b.reason, 120) || (amount > 0 ? 'Quản trị viên cộng xu' : 'Quản trị viên trừ xu');
+    if (b.all === true) {
+      if (amount < 0) return fail(res, 400, 'Chỉ cộng xu được cho tất cả thành viên, không trừ hàng loạt.');
+      const names = Object.keys(db.users).filter(k => !db.users[k].banned);
+      names.forEach(k => xuAdd(k, amount, reason));
+      save();
+      return send(res, 200, { ok: true, all: true, delta: amount, count: names.length });
+    }
+    const k = key(b.username);
+    if (!k || !db.users[k]) return fail(res, 404, 'Không tìm thấy thành viên này.');
+    if (amount < 0 && xuBalance(k) + amount < 0) return fail(res, 400, `Tài khoản này chỉ còn ${xuBalance(k)} xu, không trừ được ${-amount} xu.`);
+    xuAdd(k, amount, reason);
+    save();
+    return send(res, 200, { ok: true, delta: amount, username: k, balance: xuBalance(k) });
   }
 
   if (m === 'GET' && p === '/api/admin/overview') {
