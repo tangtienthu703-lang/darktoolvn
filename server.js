@@ -678,7 +678,7 @@ async function handleApi(req, res, url) {
     if (!me || !isAdmin(me)) return fail(res, 403, 'Chỉ quản trị viên.');
     const b = await readBody(req);
     const amount = Math.round(Number(b.amount));
-    if (!Number.isFinite(amount) || amount === 0 || Math.abs(amount) > 1000000000) return fail(res, 400, 'Số xu không hợp lệ (khác 0, tối đa 1.000.000.000.000).');
+    if (!Number.isFinite(amount) || amount === 0 || Math.abs(amount) > 1000000000000) return fail(res, 400, 'Số xu không hợp lệ (khác 0, tối đa 1.000.000.000.000.000).');
     const reason = clean(b.reason, 120) || (amount > 0 ? 'Quản trị viên cộng xu' : 'Quản trị viên trừ xu');
     if (b.all === true) {
       if (amount < 0) return fail(res, 400, 'Chỉ cộng xu được cho tất cả thành viên, không trừ hàng loạt.');
@@ -880,7 +880,7 @@ const LAUNCH_BANK = {
 };
 const LAUNCH_WEBHOOK_KEY = process.env.LAUNCH_WEBHOOK_KEY || '';
 // Xu: 1 USD = XU_USD_VND đồng, 1 xu = XU_VND đồng. Đăng một tool tốn LAUNCH_COST_XU xu (mặc định 5 xu = 2.000đ)
-const XU_USD_VND = Number(process.env.XU_USD_VND) || 10.000;
+const XU_USD_VND = Number(process.env.XU_USD_VND) || 25000;
 const XU_VND = Number(process.env.XU_VND) || 400;
 const XU_MIN = 25, XU_MAX = 31250; // nạp tối thiểu 25 xu (10.000đ), tối đa 31.250 xu (12.500.000đ)
 const LAUNCH_COST_XU = Number(process.env.LAUNCH_COST_XU) || 5;
