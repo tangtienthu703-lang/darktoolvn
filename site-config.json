@@ -1,15 +1,15 @@
 {
-  "ts": 1797244673535,
+  "ts": 1797344810419,
   "pin": "",
   "ui": {
-    "c1": "",
+    "c1": "#1bee93",
     "c2": "",
     "c3": "",
     "radius": 32,
     "zoom": 100,
     "brand": "",
     "title": "",
-    "fav": "",
+    "fav": "tim",
     "font": "",
     "calm": false,
     "hideSig": true,
