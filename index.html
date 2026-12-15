@@ -831,6 +831,26 @@ html[data-accent="pinkneon"][data-theme="light"]{--bg:#fff4f9;--bg2:#ffe6f1;--su
 .chat-form{display:flex;gap:10px;padding:14px;border-top:1px solid var(--border)}
 .chat-form .inp{flex:1;width:auto}
 .chat-card .msg{padding:0 14px 12px}
+/* Chat: ẩn thanh cuộn (vẫn cuộn được), bo tròn như menu, emoji và nhãn dán */
+.chat-list,.acct-menu{scrollbar-width:none;-ms-overflow-style:none}
+.chat-list::-webkit-scrollbar,.acct-menu::-webkit-scrollbar{display:none}
+.chat-card{border-radius:var(--r)}
+.chat-msg{border-radius:18px}
+.chat-tool{width:42px;height:42px;padding:0;flex-shrink:0;border-radius:14px;border:1px solid var(--border);background:var(--surface-hi);color:var(--text);font-size:19px;line-height:1;cursor:pointer;display:grid;place-items:center}
+.chat-tool:hover,.chat-tool.on{border-color:rgba(var(--vr),.6)}
+.chat-pick{margin:0 14px 10px;padding:10px;border-radius:18px;border:1px solid var(--border);background:var(--surface-solid);display:flex;flex-direction:column;gap:10px}
+.chat-pick.hidden{display:none}
+.cp-tabs{display:flex;gap:6px}
+.cp-tabs .chat-tool{width:38px;height:38px;font-size:17px}
+.cp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(38px,1fr));gap:4px;max-height:190px;overflow-y:auto;scrollbar-width:none}
+.cp-grid::-webkit-scrollbar{display:none}
+.cp-grid button{height:38px;border:0;border-radius:12px;background:transparent;font-size:22px;cursor:pointer}
+.cp-grid button:hover{background:var(--surface-hi)}
+.cp-stk{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}
+.cp-stk button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 6px;border-radius:18px;border:1px solid var(--border);background:var(--surface-hi);color:var(--text);font:inherit;font-size:12px;cursor:pointer}
+.cp-stk button span{font-size:34px;line-height:1}
+.chat-stk{font-size:56px;line-height:1.1;padding:4px 0;align-self:flex-start}
+.chat-msg.mine .chat-stk{align-self:flex-end}
 /* DarkTool OS (phạm vi .dos) */
 .dos{--bg:#09090b;--p:#111115;--p2:#18181b;--b:#27272a;--t:#e4e4e7;--m:#a1a1aa;--a:#8b5cf6;--c:#22d3ee;--ok:#34d399;--bad:#fb7185}
 .dos *{box-sizing:border-box}
@@ -4612,11 +4632,53 @@ function chatHTML(){
   return `<div class="page-head"><h1>Chat chung</h1><p>Trò chuyện với mọi thành viên DarkTool. Tối đa 300 ký tự mỗi tin, mỗi người gửi tối đa 5 tin trong 10 giây.</p></div>
   <section class="card chat-card">
     <div class="chat-list" id="chatList"><div class="chat-empty">Đang tải tin nhắn...</div></div>
-    <form class="chat-form" id="chatForm" autocomplete="off"><input class="inp" id="chatInput" maxlength="300" placeholder="Nhập tin nhắn..."><button class="btn" type="submit">Gửi</button></form>
+    <div class="chat-pick hidden" id="chatPick"></div><form class="chat-form" id="chatForm" autocomplete="off"><button class="chat-tool" id="chatEmo" type="button" title="Emoji" aria-label="Emoji">😊</button><button class="chat-tool" id="chatStk" type="button" title="Nhãn dán" aria-label="Nhãn dán">🏷️</button><input class="inp" id="chatInput" maxlength="300" placeholder="Nhập tin nhắn..."><button class="btn" type="submit">Gửi</button></form>
     <div class="msg" id="chatMsg"></div>
   </section>`;
 }
 function chatTime(t){return new Date(t).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'})}
+const CHAT_EMO=['😀','😁','😂','🤣','😊','😍','😘','😎','🤔','😅','😢','😭','😡','🥳','😴','🤗','🙄','😏','🤩','😇','🥰','😜','🤯','🥺','😱','🤝','👍','👎','👏','🙏','💪','❤️','🔥','✨','🎉','🎂','🌟','💯','✅','❌','⭐','🌈','☕','🍀','🌙','🚀','🎮','💻','📌','💡','🎵','🐱','🐶','🦊','🍉','🍕','🍜'];
+const CHAT_STK={wave:['👋','Chào'],thanks:['🙏','Cảm ơn'],haha:['😂','Haha'],ok:['👍','OK'],party:['🎉','Chúc mừng'],fire:['🔥','Hot'],love:['❤️','Thương'],cry:['😭','Buồn'],sleep:['😴','Buồn ngủ'],think:['🤔','Hmm'],gg:['🏆','GG'],power:['💪','Cố lên']};
+function chatBody(text){
+  const m=/^:stk:([a-z]+):$/.exec(text);
+  const s=m&&CHAT_STK[m[1]];
+  return s?`<div class="chat-stk" title="${esc(s[1])}" aria-label="${esc(s[1])}">${s[0]}</div>`:`<div class="chat-text">${esc(text)}</div>`;
+}
+function chatPick(kind){
+  const box=$('chatPick');if(!box)return;
+  if(kind===null){box.classList.add('hidden');return}
+  const open=!box.classList.contains('hidden');
+  if(open&&box.dataset.kind===kind){box.classList.add('hidden');return}
+  box.dataset.kind=kind;box.classList.remove('hidden');
+  const tabs=`<div class="cp-tabs"><button class="chat-tool${kind==='emo'?' on':''}" data-cpick="emo" type="button" title="Emoji" aria-label="Emoji">😊</button><button class="chat-tool${kind==='stk'?' on':''}" data-cpick="stk" type="button" title="Nhãn dán" aria-label="Nhãn dán">🏷️</button></div>`;
+  const body=kind==='emo'
+    ?`<div class="cp-grid">${CHAT_EMO.map(e=>`<button type="button" data-cemo="${e}">${e}</button>`).join('')}</div>`
+    :`<div class="cp-stk">${Object.entries(CHAT_STK).map(([k,v])=>`<button type="button" data-cstk="${k}"><span>${v[0]}</span>${esc(v[1])}</button>`).join('')}</div>`;
+  box.innerHTML=tabs+body;
+}
+async function chatSendRaw(text){
+  const r=await api('POST','/api/chat',{text});
+  if(!r.ok)return msg('chatMsg',r.data.error||'Không gửi được tin nhắn.',false);
+  msg('chatMsg','',true);
+  chatForceBottom=true;pollChat();
+}
+document.addEventListener('click',e=>{
+  const t=e.target;
+  if(t.closest('#chatEmo')){chatPick('emo');return}
+  if(t.closest('#chatStk')){chatPick('stk');return}
+  const tab=t.closest('[data-cpick]');
+  if(tab&&$('chatPick')?.contains(tab)){chatPick(tab.dataset.cpick);return}
+  const em=t.closest('[data-cemo]');
+  if(em&&$('chatPick')?.contains(em)){
+    const inp=$('chatInput');if(!inp)return;
+    const p=inp.selectionStart??inp.value.length,v=inp.value,ins=em.dataset.cemo;
+    inp.value=(v.slice(0,p)+ins+v.slice(p)).slice(0,300);
+    inp.focus();const q=Math.min(p+ins.length,inp.value.length);inp.setSelectionRange(q,q);
+    return;
+  }
+  const st=t.closest('[data-cstk]');
+  if(st&&$('chatPick')?.contains(st)){chatPick(null);chatSendRaw(':stk:'+st.dataset.cstk+':');return}
+});
 function renderChat(list){
   const box=$('chatList');if(!box)return;
   const canDel=!!(MEP&&MEP.admin);
@@ -4624,7 +4686,7 @@ function renderChat(list){
   if(key===chatKey&&!chatForceBottom)return;
   const atBottom=box.scrollHeight-box.scrollTop-box.clientHeight<80;
   chatKey=key;
-  box.innerHTML=list.length?list.map(x=>`<div class="chat-msg${x.author===me?' mine':''}"><div class="chat-meta"><b>${uLink(x.author,x.author)}</b><small>${chatTime(x.t)}</small>${canDel?`<button class="chat-del" data-cdel="${esc(x.id)}" type="button" title="Xóa tin nhắn" aria-label="Xóa tin nhắn">✕</button>`:''}</div><div class="chat-text">${esc(x.text)}</div></div>`).join(''):'<div class="chat-empty">Chưa có tin nhắn nào. Hãy là người đầu tiên lên tiếng!</div>';
+  box.innerHTML=list.length?list.map(x=>`<div class="chat-msg${x.author===me?' mine':''}"><div class="chat-meta"><b>${uLink(x.author,x.author)}</b><small>${chatTime(x.t)}</small>${canDel?`<button class="chat-del" data-cdel="${esc(x.id)}" type="button" title="Xóa tin nhắn" aria-label="Xóa tin nhắn">✕</button>`:''}</div>${chatBody(x.text)}</div>`).join(''):'<div class="chat-empty">Chưa có tin nhắn nào. Hãy là người đầu tiên lên tiếng!</div>';
   if(atBottom||chatForceBottom)box.scrollTop=box.scrollHeight;
   chatForceBottom=false;
 }
@@ -4867,7 +4929,7 @@ function renderGrid(){
 }
 
 /* ===== Ví xu: nạp xu qua VietQR tự động ===== */
-const WL={cfg:null,balance:0,orders:[],ledger:[],bank:'',usd:1,order:null,timer:null};
+const WL={cfg:null,balance:0,orders:[],ledger:[],bank:'',xu:25,order:null,timer:null};
 function walletHTML(){
   return `<div class="page-head"><span class="pill">${ic('bank',14)} VÍ XU</span>
     <h1 style="margin-top:12px">Nạp <span class="grad">xu</span> qua VietQR</h1>
@@ -4880,14 +4942,14 @@ function walletHTML(){
 function wlLeftHTML(){
   const c=WL.cfg;if(!c)return WL.err?`<div class="wl-bad">${esc(WL.err)}</div>`:'<p class="hint">Đang tải...</p>';
   const banks=c.banks.map(b=>`<button class="wl-bank ${WL.bank===b.id?'on':''}" data-wl-bank="${esc(b.id)}" type="button" ${b.ready?'':'disabled'}><b>${esc(b.label)}</b><small>${b.ready?esc(b.account):'Chưa cấu hình'}</small></button>`).join('');
-  const vnd=WL.usd*c.usdVnd,xu=Math.floor(vnd/c.xuVnd);
+  const vnd=WL.xu*c.xuVnd;
   return `<div class="wl-bal">Số dư ví: <b>${WL.balance} xu</b></div>
     <label class="lbl">1. Chọn ngân hàng nhận</label><div class="wl-banks">${banks}</div>
-    <label class="lbl" for="wlUsd">2. Nhập số tiền muốn nạp (USD)</label>
-    <input class="inp" type="number" id="wlUsd" min="1" max="500" step="1" value="${WL.usd}">
-    <p class="hint" id="wlConv">≈ ${vnd.toLocaleString('vi-VN')} VNĐ = <b>${xu} xu</b></p>
-    <div class="wl-quick">${c.quick.map(v=>`<button class="ln-cat" data-wl-usd="${v}" type="button">$${v}</button>`).join('')}</div>
-    <p class="hint">Tỷ giá: $1 = ${c.usdVnd.toLocaleString('vi-VN')} VNĐ · 1 xu = ${c.xuVnd.toLocaleString('vi-VN')} VNĐ</p>
+    <label class="lbl" for="wlXu">2. Chọn mệnh giá hoặc nhập số xu muốn nạp</label>
+    <input class="inp" type="number" id="wlXu" min="${c.minXu}" max="${c.maxXu}" step="1" value="${WL.xu}">
+    <p class="hint" id="wlConv">≈ ${vnd.toLocaleString('vi-VN')} VNĐ = <b>${WL.xu} xu</b></p>
+    <div class="wl-quick">${c.quickVnd.map(v=>`<button class="ln-cat" data-wl-vnd="${v}" type="button">${v.toLocaleString('vi-VN')}đ</button>`).join('')}</div>
+    <p class="hint">Tỷ giá: 1 xu = ${c.xuVnd.toLocaleString('vi-VN')} VNĐ · 25 xu = ${(25*c.xuVnd).toLocaleString('vi-VN')} VNĐ</p>
     <div class="btn-row"><button class="btn" id="wlCreate" type="button" ${WL.bank?'':'disabled'}>Tạo mã VietQR thanh toán</button></div>
     <p class="hint">Đơn chưa thanh toán sau ${c.expireMin} phút sẽ tự động huỷ.</p>`;
 }
@@ -4901,7 +4963,7 @@ function wlRightHTML(){
   return `<div class="wl-qr"><img src="${esc(src)}" alt="Mã VietQR nạp xu"></div>
     <div class="wl-timer">Hết hạn sau <b id="wlTimerTxt">${wlLeft()}</b></div>
     <div class="wl-note">Quét QR hoặc chuyển khoản đúng <b>số tiền</b> và <b>nội dung chuyển khoản</b> để hệ thống cộng xu tự động.</div>
-    <div class="ln-kv"><span>Ngân hàng</span><b>${esc(o.bankLabel)}</b><span>Số tài khoản</span><b>${esc(o.account)}</b><span>Chủ tài khoản</span><b>${esc(o.holder)}</b><span>Số tiền cộng ví</span><b>$${o.usd} · ${o.xu} xu</b><span>Chuyển khoản</span><b>${o.amountVnd.toLocaleString('vi-VN')} VNĐ</b><span>Nội dung CK</span><b class="mono">${esc(o.code)}</b></div>
+    <div class="ln-kv"><span>Ngân hàng</span><b>${esc(o.bankLabel)}</b><span>Số tài khoản</span><b>${esc(o.account)}</b><span>Chủ tài khoản</span><b>${esc(o.holder)}</b><span>Số tiền cộng ví</span><b>${o.xu} xu</b><span>Chuyển khoản</span><b>${o.amountVnd.toLocaleString('vi-VN')} VNĐ</b><span>Nội dung CK</span><b class="mono">${esc(o.code)}</b></div>
     ${st}
     ${o.status==='pending'?'<div class="btn-row"><button class="btn-ok" id="wlCheck" type="button">Tôi đã chuyển khoản - Kiểm tra ngay</button></div>':''}`;
 }
@@ -4916,7 +4978,7 @@ function wlRender(){
   L.innerHTML=wlLeftHTML();R.innerHTML=wlRightHTML();
   const lg=(WL.ledger||[]).map(x=>`<div class="wl-row"><span>${new Date(x.t).toLocaleString('vi-VN')}</span><span>${esc(x.reason)}</span><b class="${x.delta>0?'pos':'neg'}">${x.delta>0?'+':''}${x.delta} xu</b></div>`).join('');
   $('wlLedger').innerHTML=`<div class="card" style="padding:0">${lg||'<p class="hint" style="padding:16px">Chưa có giao dịch nào.</p>'}</div>`;
-  const od=(WL.orders||[]).map(o=>`<div class="wl-row"><span>${new Date(o.created).toLocaleString('vi-VN')}</span><span>Nạp $${o.usd} · ${esc(o.bankLabel)}</span><b>${o.status==='paid'?'Đã nạp':o.status==='expired'?'Hết hạn':'Chờ thanh toán'}</b></div>`).join('');
+  const od=(WL.orders||[]).map(o=>`<div class="wl-row"><span>${new Date(o.created).toLocaleString('vi-VN')}</span><span>Nạp ${o.xu} xu · ${esc(o.bankLabel)}</span><b>${o.status==='paid'?'Đã nạp':o.status==='expired'?'Hết hạn':'Chờ thanh toán'}</b></div>`).join('');
   $('wlOrders').innerHTML=`<div class="card" style="padding:0">${od||'<p class="hint" style="padding:16px">Chưa có đơn nạp nào.</p>'}</div>`;
 }
 async function wlLoad(){
@@ -4960,13 +5022,13 @@ document.addEventListener('click',async e=>{
   const root=$('wlLeft');if(!root)return;
   const bank=e.target.closest('[data-wl-bank]');
   if(bank&&root.contains(bank)){WL.bank=bank.dataset.wlBank;wlRender();return}
-  const q=e.target.closest('[data-wl-usd]');
-  if(q&&root.contains(q)){WL.usd=+q.dataset.wlUsd;wlRender();return}
+  const q=e.target.closest('[data-wl-vnd]');
+  if(q&&root.contains(q)){WL.xu=Math.round(+q.dataset.wlVnd/WL.cfg.xuVnd);wlRender();return}
   if(e.target.closest('#wlCreate')){
-    const usd=Math.round(+$('wlUsd').value);
-    if(!usd||usd<1||usd>500)return toast('Nhập số tiền từ 1 đến 500 USD.',false);
-    WL.usd=usd;
-    const r=await api('POST','/api/xu/orders',{bank:WL.bank,usd});
+    const xu=Math.round(+$('wlXu').value);
+    if(!xu||xu<WL.cfg.minXu||xu>WL.cfg.maxXu)return toast('Nhập số xu từ '+WL.cfg.minXu+' đến '+WL.cfg.maxXu+'.',false);
+    WL.xu=xu;
+    const r=await api('POST','/api/xu/orders',{bank:WL.bank,xu});
     if(!r.ok)return toast(r.data.error||'Không tạo được đơn nạp.',false);
     WL.order=r.data;wlStartPoll();wlRender();
     toast('Đã tạo mã thanh toán. Chuyển khoản đúng số tiền và nội dung.');
@@ -4975,10 +5037,10 @@ document.addEventListener('click',async e=>{
   if(e.target.closest('#wlCheck'))return wlCheck();
 });
 document.addEventListener('input',e=>{
-  if(e.target.id!=='wlUsd'||!WL.cfg)return;
-  WL.usd=+e.target.value||0;
-  const vnd=WL.usd*WL.cfg.usdVnd,xu=Math.floor(vnd/WL.cfg.xuVnd);
-  const h=$('wlConv');if(h)h.innerHTML='≈ '+vnd.toLocaleString('vi-VN')+' VNĐ = <b>'+xu+' xu</b>';
+  if(e.target.id!=='wlXu'||!WL.cfg)return;
+  WL.xu=Math.floor(+e.target.value)||0;
+  const vnd=WL.xu*WL.cfg.xuVnd;
+  const h=$('wlConv');if(h)h.innerHTML='≈ '+vnd.toLocaleString('vi-VN')+' VNĐ = <b>'+WL.xu+' xu</b>';
 });
 
 /* ===== Admin cộng/trừ xu ===== */

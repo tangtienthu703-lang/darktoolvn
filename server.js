@@ -881,7 +881,8 @@ const LAUNCH_BANK = {
 const LAUNCH_WEBHOOK_KEY = process.env.LAUNCH_WEBHOOK_KEY || '';
 // Xu: 1 USD = XU_USD_VND đồng, 1 xu = XU_VND đồng. Đăng một tool tốn LAUNCH_COST_XU xu (mặc định 5 xu = 5.000đ)
 const XU_USD_VND = Number(process.env.XU_USD_VND) || 25000;
-const XU_VND = Number(process.env.XU_VND) || 1000;
+const XU_VND = Number(process.env.XU_VND) || 400;
+const XU_MIN = 25, XU_MAX = 31250; // nạp tối thiểu 25 xu (10.000đ), tối đa 31.250 xu (12.500.000đ)
 const LAUNCH_COST_XU = Number(process.env.LAUNCH_COST_XU) || 5;
 const XU_EXPIRE_MS = 30 * 60 * 1000;   // đơn nạp hết hạn sau 30 phút
 const XU_BANKS = [
@@ -934,7 +935,7 @@ function xuCode() {
 }
 const xuOrderView = o => ({
   id: o.id, bank: o.bank, bankLabel: o.bankLabel, bin: o.bin, account: o.account, holder: o.holder,
-  usd: o.usd, amountVnd: o.amountVnd, xu: o.xu, code: o.code, created: o.created, expires: o.expires, paidAt: o.paidAt,
+  amountVnd: o.amountVnd, xu: o.xu, code: o.code, created: o.created, expires: o.expires, paidAt: o.paidAt,
   status: o.status === 'paid' ? 'paid' : (Date.now() > o.expires ? 'expired' : 'pending'),
 });
 const chatHits = new Map(), commentHits = new Map();
@@ -1103,7 +1104,7 @@ async function handleLaunchApi(req, res, url) {
   }
   if (m === 'GET' && p === '/api/xu/config') {
     send(res, 200, {
-      usdVnd: XU_USD_VND, xuVnd: XU_VND, costXu: LAUNCH_COST_XU, expireMin: XU_EXPIRE_MS / 60000, quick: [1, 2, 5, 10, 20, 50],
+      xuVnd: XU_VND, minXu: XU_MIN, maxXu: XU_MAX, costXu: LAUNCH_COST_XU, expireMin: XU_EXPIRE_MS / 60000, quickVnd: [10000, 20000, 50000, 100000, 250000, 500000],
       banks: XU_BANKS.map(b => ({ id: b.id, label: b.label, bin: b.bin, account: b.account, holder: b.holder, ready: !!b.account })),
     });
     return true;
@@ -1227,14 +1228,14 @@ async function handleLaunchApi(req, res, url) {
     const bank = XU_BANKS.find(x => x.id === b.bank);
     if (!bank) { fail(res, 400, 'Chọn ngân hàng nhận tiền.'); return true; }
     if (!bank.account) { fail(res, 503, 'Ngân hàng này chưa được cấu hình trên máy chủ.'); return true; }
-    const usd = Number(b.usd);
-    if (!Number.isInteger(usd) || usd < 1 || usd > 500) { fail(res, 400, 'Số tiền nạp từ 1 đến 500 USD.'); return true; }
+    const xu = Number(b.xu);
+    if (!Number.isInteger(xu) || xu < XU_MIN || xu > XU_MAX) { fail(res, 400, `Số xu nạp từ ${XU_MIN} đến ${XU_MAX} xu.`); return true; }
     if (db.xu.orders.filter(o => o.owner === me && o.status === 'pending' && o.expires > Date.now()).length >= 5) {
       fail(res, 400, 'Bạn đang có 5 đơn chưa thanh toán. Hoàn tất hoặc chờ đơn cũ hết hạn.'); return true;
     }
-    const amountVnd = usd * XU_USD_VND;
+    const amountVnd = xu * XU_VND;
     const order = { id: crypto.randomBytes(6).toString('hex'), owner: me, bank: bank.id, bankLabel: bank.label, bin: bank.bin,
-      account: bank.account, holder: bank.holder, usd, amountVnd, xu: Math.floor(amountVnd / XU_VND), code: xuCode(),
+      account: bank.account, holder: bank.holder, amountVnd, xu, code: xuCode(),
       status: 'pending', created: Date.now(), expires: Date.now() + XU_EXPIRE_MS, paidAt: 0, txId: '' };
     db.xu.orders.push(order);
     save();
