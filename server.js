@@ -460,6 +460,14 @@ async function handleApi(req, res, url) {
     save();
     return send(res, 200, { items: adminToolsOut() }), true;
   }
+  // Trợ lý hỏi đáp miễn phí: trả lời theo câu hỏi thường gặp, không gọi API trả phí
+  if (m === 'POST' && p === '/api/ai/ask') {
+    const b = await readBody(req);
+    const last = (Array.isArray(b.messages) ? b.messages : []).filter(x => x && x.role === 'user').pop();
+    const q = clean(last && last.content, 500);
+    if (!q) return fail(res, 400, 'Nhập câu hỏi.'), true;
+    return send(res, 200, { reply: aiAnswer(q) }), true;
+  }
   if (m === 'POST' && p === '/api/admin/maint') {
     const me = authUser(req);
     if (!me || !isAdmin(me)) return fail(res, 403, 'Chỉ quản trị viên được bật hoặc tắt bảo trì.'), true;
@@ -855,6 +863,30 @@ const ADMIN_EMAILS = (process.env.ADMIN_EMAILS || 'tangtienthu703@gmail.com').sp
 const isAdmin = k => ADMINS.includes(k) || ADMIN_EMAILS.includes(String((db.users[k] || {}).email || ''));
 const AT_MAX = 50;
 const AT_URL_RE = /^https?:\/\/[^\s]{3,300}$/i;
+const AI_FAQ = [
+  { k: ['quen mat khau', 'reset mat khau', 'dat lai mat khau', 'doi mat khau'], a: 'Hiện website chưa có chức năng đặt lại mật khẩu. Bạn liên hệ hỗ trợ qua Telegram, Discord hoặc Facebook (xem cuối trang) để được giúp.' },
+  { k: ['dang ky', 'tao tai khoan', 'mat khau', 'google', 'email', 'dang nhap'], a: 'Bạn đăng ký bằng email và mật khẩu (ít nhất 8 ký tự, gồm chữ cái và chữ số), hoặc đăng nhập bằng Google. Khi đăng ký có bước xác minh Cloudflare, bạn làm theo hướng dẫn trên màn hình.' },
+  { k: ['ty gia', 'menh gia', 'bao nhieu xu', '1 xu', 'gia xu', '400'], a: 'Tỷ giá: 1 xu = 400 VNĐ. Vì vậy 10.000đ = 25 xu, 20.000đ = 50 xu, 50.000đ = 125 xu, 100.000đ = 250 xu, 250.000đ = 625 xu, 500.000đ = 1.250 xu.' },
+  { k: ['nap xu', 'nap tien', 'chuyen khoan', 'vietqr', 'ngan hang', 'cach nap'], a: 'Cách nạp xu: vào mục Nạp xu, chọn ngân hàng nhận, chọn mệnh giá hoặc nhập số xu, rồi bấm tạo mã VietQR và chuyển khoản. Nạp tối thiểu 25 xu, tối đa 31.250 xu. Đơn chưa thanh toán sau 30 phút sẽ tự hủy.' },
+  { k: ['het han', '30 phut', 'huy don', 'chua thay xu', 'chua nhan xu', 'da chuyen khoan', 'chuyen roi'], a: 'Đơn chưa thanh toán sau 30 phút sẽ tự hủy, bạn tạo mã mới để nạp lại. Nếu đã chuyển khoản mà chưa thấy xu, bạn liên hệ hỗ trợ kèm ảnh giao dịch để được kiểm tra.' },
+  { k: ['dang tool', 'ra mat tool', 'dang & ra mat', 'tool online', '5 xu', 'dang cong cu'], a: 'Thành viên đăng tool ở mục Đăng & Ra mắt tool, mỗi lần đăng tốn 5 xu. Đơn được quản trị viên duyệt. Nếu bị từ chối, xu sẽ được hoàn lại.' },
+  { k: ['quan tri', 'admin dang', 'tool noi bat', 'dau trang tool online'], a: 'Tool do quản trị viên đăng hiện ở đầu trang Tool Online, phía trên danh sách tool của thành viên.' },
+  { k: ['chat chung', 'emoji', 'nhan dan', 'sticker', 'tin nhan'], a: 'Ở mục Chat chung, bạn bấm 😊 để chọn emoji hoặc 🏷️ để gửi nhãn dán.' },
+  { k: ['ho so', 'anh dai dien', 'avatar', 'banner', 'anh nen', 'anh bia', 'chinh sua ho so'], a: 'Vào Hồ sơ rồi bấm Chỉnh sửa hồ sơ để đổi ảnh đại diện. Nút Đổi banner ở góc trên bên phải ảnh bìa dùng để thêm ảnh nền.' },
+  { k: ['cong cu', 'tool nao', 'bao nhieu tool', 'bao nhieu cong cu', 'tim cong cu', 'tim kiem', 'co gi'], a: 'DARKTOOL có hơn 340 công cụ. Bạn dùng ô tìm kiếm trên đầu trang để tìm nhanh công cụ mình cần.' },
+  { k: ['ho tro', 'lien he', 'telegram', 'discord', 'facebook', 'bao loi', 'gop y'], a: 'Bạn liên hệ hỗ trợ qua Telegram: https://t.me/+4rKKGmf00iliYzA1 , Discord: https://discord.com/invite/4mqSXs3Gjt , hoặc Facebook: https://www.facebook.com/tien.thu.1008' },
+];
+const AI_FALLBACK = 'Mình chưa có câu trả lời cho câu này. Bạn thử hỏi về: đăng ký, nạp xu, tỷ giá, đăng tool online, hồ sơ, chat chung, hoặc liên hệ hỗ trợ qua Telegram, Discord, Facebook.';
+function aiNorm(s) { return String(s || '').toLowerCase().replace(/đ/g, 'd').normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+function aiAnswer(q) {
+  const t = aiNorm(q);
+  let best = null, score = 0;
+  for (const f of AI_FAQ) {
+    const s = f.k.reduce((n, w) => n + (t.includes(w) ? 1 : 0), 0);
+    if (s > score) { score = s; best = f; }
+  }
+  return best ? best.a : AI_FALLBACK;
+}
 function adminToolsOut() { return (db.adminTools || []).slice().sort((a, b) => b.created - a.created).map(x => ({ id: x.id, title: x.title, tagline: x.tagline, desc: x.desc, url: x.url, btn: x.btn, icon: x.icon, image: x.image || '', created: x.created })); }
 const BACKUP_DIR = path.join(path.dirname(DATA_FILE), 'backups');
 function backupNow() {

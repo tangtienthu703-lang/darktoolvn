@@ -571,6 +571,19 @@ html[data-theme="light"] .topnav{background:rgba(255,255,255,.92)}
 /* Tool online */
 .ol-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:16px 0 8px}
 .ol-bar .inp{flex:1;min-width:200px}
+/* Trợ lý AI */
+.ai-fab{position:fixed;left:18px;bottom:18px;z-index:60;width:52px;height:52px;border-radius:50%;border:0;background:linear-gradient(135deg,#8b5cf6,#3b82f6);color:#fff;font-size:22px;cursor:pointer;box-shadow:0 12px 26px -10px rgba(0,0,0,.6)}
+.ai-panel{position:fixed;left:18px;bottom:82px;z-index:62;width:min(360px,calc(100vw - 36px));height:min(480px,70vh);display:flex;flex-direction:column;background:var(--surface-solid);border:1px solid var(--border);border-radius:18px;box-shadow:0 30px 60px -20px rgba(0,0,0,.7);overflow:hidden}
+.ai-panel.hidden{display:none}
+.ai-head{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid var(--border)}
+.ai-msgs{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px}
+.ai-msg{max-width:85%;padding:9px 12px;border-radius:14px;font-size:14px;line-height:1.5;word-break:break-word}
+.ai-msg.user{align-self:flex-end;background:var(--surface-hi)}
+.ai-msg.assistant{align-self:flex-start;border:1px solid var(--border)}
+.ai-form{display:flex;gap:8px;padding:10px;border-top:1px solid var(--border)}
+.ai-form .inp{flex:1}
+.ai-foot{padding:0 12px 10px;font-size:12px;color:var(--muted);min-height:16px}
+
 /* Tool do quản trị viên đăng và danh sách trong Website Control */
 .at-head{font-size:18px;margin:14px 0 0}
 .at-card{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:center;padding:28px;margin:14px 0;border-radius:var(--r);background:var(--surface);border:1px solid var(--border)}
@@ -6428,6 +6441,34 @@ function olRender(){
   </tr>`+(open?`<tr class="ol-crow"><td colspan="8"><div class="ol-comments">${olCommentsHTML(x.id)}</div></td></tr>`:'');
   }).join(''):`<tr><td colspan="8" class="hint" style="padding:24px">${OL.items.length?'Không có tool phù hợp.':'Chưa có tool nào được duyệt.'}</td></tr>`;
 }
+const AI_HIST=[];
+function aiRender(){
+  const box=$('aiMsgs');if(!box)return;
+  box.innerHTML=AI_HIST.length?AI_HIST.map(x=>`<div class="ai-msg ${x.role}">${esc(x.content).replace(/\n/g,'<br>')}</div>`).join(''):'<div class="ai-msg assistant">Xin chào! Mình trả lời các câu hỏi thường gặp về DarkTool: cách dùng công cụ, nạp xu, đăng tool và liên hệ hỗ trợ.</div>';
+  box.scrollTop=box.scrollHeight;
+}
+function aiToggle(open){
+  const p=$('aiPanel');if(!p)return;
+  const show=open===undefined?p.classList.contains('hidden'):open;
+  p.classList.toggle('hidden',!show);
+  if(show){$('aiFoot').textContent='Trả lời theo các câu hỏi thường gặp.';aiRender();$('aiInput').focus()}
+}
+document.addEventListener('click',e=>{
+  if(e.target.closest('#aiFab')){aiToggle();return}
+  if(e.target.closest('#aiClose')){aiToggle(false);return}
+});
+document.addEventListener('submit',async e=>{
+  if(e.target.id!=='aiForm')return;
+  e.preventDefault();
+  const inp=$('aiInput'),q=inp.value.trim(),foot=$('aiFoot');
+  if(!q)return;
+  AI_HIST.push({role:'user',content:q});inp.value='';aiRender();
+  const r=await api('POST','/api/ai/ask',{messages:[{role:'user',content:q}]});
+  if(!r.ok){AI_HIST.pop();inp.value=q;foot.textContent=r.data.error||'Không gửi được câu hỏi.';aiRender();return}
+  AI_HIST.push({role:'assistant',content:r.data.reply});
+  foot.textContent='Trả lời theo các câu hỏi thường gặp.';
+  aiRender();
+});
 function atCardHTML(x){
   const left=`<div class="at-left"><div class="at-ic">${x.icon?esc(x.icon):ic('tag',22)}</div><h3>${esc(x.title)}</h3>${x.tagline?`<p class="at-tag">${esc(x.tagline)}</p>`:''}${x.desc?`<p class="at-desc">${esc(x.desc)}</p>`:''}<a class="btn at-btn" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.btn||'Xem chi tiết')} →</a></div>`;
   const right=`<div class="at-right">${x.image?`<img src="${x.image}" alt="${esc(x.title)}">`:''}</div>`;
@@ -7777,5 +7818,12 @@ bootSession();
 })();
 </script>
 <div class="sup-fab" id="supFab"><a class="sup-btn sup-tg" id="supTg" target="_blank" rel="noopener noreferrer" aria-label="Hỗ trợ qua Telegram" title="Telegram" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11.944 0A12 12 0 1 0 24 12 12 12 0 0 0 11.944 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg></a><a class="sup-btn sup-dc" id="supDc" target="_blank" rel="noopener noreferrer" aria-label="Hỗ trợ qua Discord" title="Discord" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/></svg></a><a class="sup-btn sup-fb" id="supFb" target="_blank" rel="noopener noreferrer" aria-label="Hỗ trợ qua Facebook" title="Facebook" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg></a></div>
+<button class="ai-fab" id="aiFab" type="button" aria-label="Hỏi trợ lý DarkTool" title="Hỏi trợ lý DarkTool">💬</button>
+<div class="ai-panel hidden" id="aiPanel" role="dialog" aria-label="Trợ lý DarkTool">
+  <div class="ai-head"><b>Trợ lý DarkTool</b><button class="icon-btn" id="aiClose" type="button" aria-label="Đóng">✕</button></div>
+  <div class="ai-msgs" id="aiMsgs"></div>
+  <form class="ai-form" id="aiForm" autocomplete="off"><input class="inp" id="aiInput" maxlength="500" placeholder="Hỏi về DarkTool..."><button class="btn" type="submit">Gửi</button></form>
+  <div class="ai-foot" id="aiFoot"></div>
+</div>
 </body>
 </html>
