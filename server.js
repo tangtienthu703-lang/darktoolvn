@@ -414,6 +414,32 @@ async function handleApi(req, res, url) {
     const maint = (db.site && db.site.maint) || { on: false, title: '', msg: '', eta: '' };
     return send(res, 200, { maint }), true;
   }
+  // Tool online do quản trị viên đăng: chỉ admin thêm hoặc xóa, mọi người đều xem được
+  if (m === 'GET' && p === '/api/admin-tools') { send(res, 200, { items: adminToolsOut() }); return true; }
+  if (m === 'POST' && p === '/api/admin-tools') {
+    const me = authUser(req);
+    if (!me || !isAdmin(me)) return fail(res, 403, 'Chỉ quản trị viên được đăng tool.'), true;
+    const b = await readBody(req, 4 * 1024 * 1024);
+    const title = clean(b.title, 80), tagline = clean(b.tagline, 120), desc = clean(b.desc, 600), url = clean(b.url, 300);
+    const btn = clean(b.btn, 24) || 'Xem chi tiết', icon = clean(b.icon, 8), image = String(b.image ?? '');
+    if (!title) return fail(res, 400, 'Nhập tên tool.'), true;
+    if (!AT_URL_RE.test(url)) return fail(res, 400, 'Link tool phải bắt đầu bằng http:// hoặc https://'), true;
+    if (image && !/^data:image\/(jpeg|png|webp);base64,/.test(image)) return fail(res, 400, 'Ảnh phải là JPG, PNG hoặc WebP.'), true;
+    if (image.length > 2.8 * 1024 * 1024) return fail(res, 413, 'Ảnh quá lớn, hãy chọn ảnh nhỏ hơn.'), true;
+    db.adminTools = db.adminTools || [];
+    if (db.adminTools.length >= AT_MAX) return fail(res, 400, `Tối đa ${AT_MAX} tool. Xóa bớt trước khi đăng thêm.`), true;
+    db.adminTools.push({ id: crypto.randomBytes(6).toString('hex'), title, tagline, desc, url, btn, icon, image, created: Date.now(), by: me });
+    save();
+    return send(res, 201, { items: adminToolsOut() }), true;
+  }
+  const adtDel = p.match(/^\/api\/admin-tools\/([a-f0-9]{12})$/);
+  if (m === 'DELETE' && adtDel) {
+    const me = authUser(req);
+    if (!me || !isAdmin(me)) return fail(res, 403, 'Chỉ quản trị viên được xóa tool.'), true;
+    db.adminTools = (db.adminTools || []).filter(x => x.id !== adtDel[1]);
+    save();
+    return send(res, 200, { items: adminToolsOut() }), true;
+  }
   if (m === 'POST' && p === '/api/admin/maint') {
     const me = authUser(req);
     if (!me || !isAdmin(me)) return fail(res, 403, 'Chỉ quản trị viên được bật hoặc tắt bảo trì.'), true;
@@ -807,6 +833,9 @@ const ADMINS = (process.env.ADMIN_USERS || '').split(',').map(x => x.trim().toLo
 // Admin theo email (mặc định tangtienthu703@gmail.com, đổi bằng ADMIN_EMAILS) hoặc theo tên đăng nhập trong ADMIN_USERS
 const ADMIN_EMAILS = (process.env.ADMIN_EMAILS || 'tangtienthu703@gmail.com').split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
 const isAdmin = k => ADMINS.includes(k) || ADMIN_EMAILS.includes(String((db.users[k] || {}).email || ''));
+const AT_MAX = 50;
+const AT_URL_RE = /^https?:\/\/[^\s]{3,300}$/i;
+function adminToolsOut() { return (db.adminTools || []).slice().sort((a, b) => b.created - a.created).map(x => ({ id: x.id, title: x.title, tagline: x.tagline, desc: x.desc, url: x.url, btn: x.btn, icon: x.icon, image: x.image || '', created: x.created })); }
 const BACKUP_DIR = path.join(path.dirname(DATA_FILE), 'backups');
 function backupNow() {
   try {

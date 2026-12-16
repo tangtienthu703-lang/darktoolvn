@@ -571,6 +571,22 @@ html[data-theme="light"] .topnav{background:rgba(255,255,255,.92)}
 /* Tool online */
 .ol-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:16px 0 8px}
 .ol-bar .inp{flex:1;min-width:200px}
+/* Tool do quản trị viên đăng và danh sách trong Website Control */
+.at-head{font-size:18px;margin:14px 0 0}
+.at-card{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:center;padding:28px;margin:14px 0;border-radius:var(--r);background:var(--surface);border:1px solid var(--border)}
+.at-left{min-width:0}
+.at-ic{width:48px;height:48px;border-radius:14px;background:var(--surface-hi);display:grid;place-items:center;font-size:24px;margin-bottom:16px}
+.at-left h3{font-size:clamp(22px,2.6vw,28px);letter-spacing:-.02em;margin:0 0 8px}
+.at-tag{margin:0;color:var(--muted);font-size:15px;line-height:1.6}
+.at-desc{margin:10px 0 0;color:var(--muted);font-size:14px;line-height:1.7}
+.at-btn{margin-top:20px;display:inline-flex;align-items:center;gap:8px;text-decoration:none}
+.at-right{border-radius:18px;overflow:hidden;aspect-ratio:16/10;background:var(--bg2);border:1px solid var(--border);display:grid;place-items:center}
+.at-right img{width:100%;height:100%;object-fit:cover;display:block}
+.wc-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--border)}
+.wc-row-main{min-width:0;display:grid;gap:2px}
+.wc-row-main small{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:760px){.at-card{grid-template-columns:1fr;padding:20px}}
+
 .ol-wrap{padding:0;overflow:auto;border-radius:18px}
 .ol-table{width:100%;border-collapse:collapse;font-size:14px;min-width:860px}
 .ol-table th{text-align:left;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);padding:12px 14px;background:var(--bg2);border-bottom:1px solid var(--border);white-space:nowrap}
@@ -2871,7 +2887,7 @@ let CATS=uniq(TOOLS.map(t=>t.g));
 const WC_KEY='darktool_wc_v1',WC_UNLOCK='darktool_wc_unlock';
 const WC_DEF=()=>({ts:0,pin:'',ui:{c1:'',c2:'',c3:'',radius:'',zoom:100,brand:'',title:'',fav:'',font:'',calm:false,hideSig:false,css:''},cats:{off:[]},tools:{off:[]},pages:{off:[]},popup:{on:false,title:'',text:'',btn:'',link:'',id:1},notices:[],maint:{on:false,title:'Website đang bảo trì',msg:'Chúng tôi đang nâng cấp hệ thống. Vui lòng quay lại sau ít phút.',eta:''},ver:{current:'',history:[]},gifts:[]});
 const WC_PRESETS=[['Mặc định','#8b5cf6','#3b82f6','#22d3ee'],['Đỏ cam','#ef4444','#f97316','#facc15'],['Xanh lá','#10b981','#22c55e','#84cc16'],['Hồng tím','#ec4899','#a855f7','#f472b6'],['Xanh dương','#2563eb','#0ea5e9','#22d3ee']];
-const WC_TABS=[['overview','Tổng quan','settings'],['ui','Giao diện','palette'],['cats','Danh mục tool','layers'],['tools','Từng tool','layers'],['pages','Ẩn/hiện trang','list'],['notice','Thông báo','bell'],['popup','Popup','bell'],['maint','Bảo trì','alert'],['ver','Phiên bản','list'],['gift','Giftcode','tag'],['data','Cấu hình','download'],['log','Nhật ký','list']];
+const WC_TABS=[['overview','Tổng quan','settings'],['ui','Giao diện','palette'],['cats','Danh mục tool','layers'],['tools','Từng tool','layers'],['adtools','Tool online','tag'],['pages','Ẩn/hiện trang','list'],['notice','Thông báo','bell'],['popup','Popup','bell'],['maint','Bảo trì','alert'],['ver','Phiên bản','list'],['gift','Giftcode','tag'],['data','Cấu hình','download'],['log','Nhật ký','list']];
 let WC_REMOTE=null,WC_SRV_MAINT=null,WC_TAB='overview',WC_DEPLOY=null,WC_TQ='',WC_TC='';
 function wcMerge(s){
   const b=WC_DEF();s=s||{};
@@ -3111,10 +3127,68 @@ function wcLogTab(){
   const l=store.get('darktool_wc_log',[]);
   return `<section class="card"><h3>${ic('list',16)} Nhật ký thao tác</h3><p class="hint">Ghi lại các lần chỉnh sửa Website Control trên trình duyệt này (tối đa 60 mục gần nhất).</p>${l.length?l.map(x=>`<div class="wc-row" style="margin-top:6px"><div><b>${esc(x.a)}</b><br><small style="color:var(--muted)">${new Date(x.t).toLocaleString('vi-VN')}${x.u?' · '+esc(x.u):''}</small></div></div>`).join(''):'<p class="hint">Chưa có thao tác nào.</p>'}<div class="btn-row" style="margin-top:12px"><button class="btn-danger" type="button" id="wcLogClear">Xóa nhật ký</button></div></section>`;
 }
+let WC_AT=null,WC_AT_LOADED=false;
+async function wcAtLoad(){
+  if(!SRV.on){WC_AT=[];return}
+  const r=await api('GET','/api/admin-tools');
+  WC_AT=r.ok?(r.data.items||[]):[];
+  WC_AT_LOADED=true;
+  if(!r.ok)toast(r.data.error||'Không tải được danh sách tool.',false);
+  if(WC_TAB==='adtools')wcTab();
+}
+function wcAdToolsTab(){
+  if(!WC_AT_LOADED)wcAtLoad();
+  const list=WC_AT||[];
+  const rows=list.length?list.map(x=>`<div class="wc-row"><div class="wc-row-main"><b>${esc(x.icon||'')} ${esc(x.title)}</b><small>${esc(x.url)}</small></div><button class="btn-ghost" data-wc-atdel="${esc(x.id)}" type="button">Xóa</button></div>`).join(''):'<p class="hint">Chưa có tool nào do quản trị viên đăng.</p>';
+  return `<div class="card" style="margin-bottom:14px">
+    <h3 style="margin:0 0 4px">Đăng tool online</h3>
+    <p class="hint">Tool đăng ở đây hiện ngay trên trang Tool Online, phía trên danh sách của thành viên. Chỉ quản trị viên đăng được, không cần đẩy lên GitHub.</p>
+    <label class="lbl" for="wcAtTitle">Tên tool</label>
+    <input class="inp" id="wcAtTitle" maxlength="80" placeholder="Ví dụ: Video Editor AI">
+    <label class="lbl" for="wcAtTag">Mô tả ngắn</label>
+    <input class="inp" id="wcAtTag" maxlength="120" placeholder="Tool tạo storyBoard như người que...">
+    <label class="lbl" for="wcAtDesc">Mô tả chi tiết (tùy chọn)</label>
+    <textarea class="inp ta" id="wcAtDesc" maxlength="600" rows="3" placeholder="Giới thiệu tính năng..."></textarea>
+    <label class="lbl" for="wcAtUrl">Link truy cập</label>
+    <input class="inp" id="wcAtUrl" placeholder="https://...">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div><label class="lbl" for="wcAtBtn">Chữ trên nút</label><input class="inp" id="wcAtBtn" maxlength="24" value="Xem chi tiết"></div>
+      <div><label class="lbl" for="wcAtIcon">Biểu tượng (emoji, tùy chọn)</label><input class="inp" id="wcAtIcon" maxlength="8" placeholder="🎬"></div>
+    </div>
+    <label class="lbl" for="wcAtImg">Ảnh chụp màn hình (tùy chọn)</label>
+    <input type="file" id="wcAtImg" accept="image/*">
+    <button class="btn" id="wcAtAdd" type="button" style="margin-top:14px">Đăng tool</button>
+  </div>
+  <div class="card"><h3 style="margin:0 0 4px">Tool đã đăng (${list.length})</h3>${rows}</div>`;
+}
+document.addEventListener('click',async e=>{
+  const t=e.target;
+  if(t.closest('#wcAtAdd')){
+    const title=$('wcAtTitle').value.trim(),url=$('wcAtUrl').value.trim();
+    if(!title)return toast('Nhập tên tool.',false);
+    if(!/^https?:\/\//i.test(url))return toast('Link tool phải bắt đầu bằng http:// hoặc https://',false);
+    let image='';
+    const f=$('wcAtImg').files[0];
+    if(f){try{image=await imgToDataURL(f,1200,.85)}catch(x){return toast(x.message||'Không đọc được ảnh.',false)}}
+    const btn=$('wcAtAdd');btn.disabled=true;
+    const r=await api('POST','/api/admin-tools',{title,tagline:$('wcAtTag').value.trim(),desc:$('wcAtDesc').value.trim(),url,btn:$('wcAtBtn').value.trim(),icon:$('wcAtIcon').value.trim(),image});
+    btn.disabled=false;
+    if(!r.ok)return toast(r.data.error||'Không đăng được tool.',false);
+    WC_AT=r.data.items||[];WC_AT_LOADED=true;wcTab();toast('Đã đăng tool online.');
+    return;
+  }
+  const del=t.closest('[data-wc-atdel]');
+  if(del){
+    if(!confirm('Xóa tool này khỏi trang Tool Online?'))return;
+    const r=await api('DELETE','/api/admin-tools/'+del.dataset.wcAtdel);
+    if(!r.ok)return toast(r.data.error||'Không xóa được tool.',false);
+    WC_AT=r.data.items||[];wcTab();toast('Đã xóa tool.');
+  }
+});
 function wcTab(){
   const p=$('wcPane');if(!p)return;
   document.querySelectorAll('[data-wc-tab]').forEach(b=>b.classList.toggle('on',b.dataset.wcTab===WC_TAB));
-  p.innerHTML=wcDeployHTML()+({overview:wcOverviewTab,tools:wcToolsTab,pages:wcPagesTab,popup:wcPopupTab,log:wcLogTab,ui:wcUiTab,cats:wcCatsTab,notice:wcNoticeTab,maint:wcMaintTab,ver:wcVerTab,gift:wcGiftTab,data:wcDataTab}[WC_TAB]||wcOverviewTab)();
+  p.innerHTML=wcDeployHTML()+({overview:wcOverviewTab,tools:wcToolsTab,adtools:wcAdToolsTab,pages:wcPagesTab,popup:wcPopupTab,log:wcLogTab,ui:wcUiTab,cats:wcCatsTab,notice:wcNoticeTab,maint:wcMaintTab,ver:wcVerTab,gift:wcGiftTab,data:wcDataTab}[WC_TAB]||wcOverviewTab)();
 }
 const wcSw=(on,attr)=>`<button class="wc-sw ${on?'on':''}" type="button" role="switch" aria-checked="${on?'true':'false'}" ${attr}></button>`;
 function wcUiTab(){
@@ -6297,6 +6371,7 @@ function onlineHTML(){
   return `<div class="page-head"><span class="pill">${ic('tag',14)} TOOL ONLINE</span>
     <h1 style="margin-top:12px">Tool <span class="grad">cộng đồng</span></h1>
     <p>Các tool và developer do mọi người đăng, đã qua duyệt. Bấm Truy cập để dùng thử, bấm số bình luận để xem và viết bình luận.</p></div>
+  <div id="olFeatured"></div>
   <div class="ol-bar">
     <input class="inp" id="olQ" placeholder="Tìm tool, mô tả, danh mục hoặc developer..." autocomplete="off" value="${esc(OL.q)}">
     <select class="inp" id="olModel" style="max-width:200px">
@@ -6338,6 +6413,18 @@ function olRender(){
   </tr>`+(open?`<tr class="ol-crow"><td colspan="8"><div class="ol-comments">${olCommentsHTML(x.id)}</div></td></tr>`:'');
   }).join(''):`<tr><td colspan="8" class="hint" style="padding:24px">${OL.items.length?'Không có tool phù hợp.':'Chưa có tool nào được duyệt.'}</td></tr>`;
 }
+function atCardHTML(x){
+  const left=`<div class="at-left"><div class="at-ic">${x.icon?esc(x.icon):ic('tag',22)}</div><h3>${esc(x.title)}</h3>${x.tagline?`<p class="at-tag">${esc(x.tagline)}</p>`:''}${x.desc?`<p class="at-desc">${esc(x.desc)}</p>`:''}<a class="btn at-btn" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.btn||'Xem chi tiết')} →</a></div>`;
+  const right=`<div class="at-right">${x.image?`<img src="${x.image}" alt="${esc(x.title)}">`:''}</div>`;
+  return `<section class="at-card">${left}${right}</section>`;
+}
+async function atLoadFeatured(){
+  const box=$('olFeatured');if(!box)return;
+  const r=await api('GET','/api/admin-tools');
+  if(!r.ok||!$('olFeatured'))return;
+  const items=r.data.items||[];
+  $('olFeatured').innerHTML=items.length?`<h2 class="at-head">Tool do quản trị viên đăng</h2>`+items.map(atCardHTML).join(''):'';
+}
 async function initOnline(){
   const bind=()=>{
     $('olQ').addEventListener('input',e=>{OL.q=e.target.value;olRender()});
@@ -6347,6 +6434,7 @@ async function initOnline(){
     $('olBody').innerHTML='<tr><td colspan="8" class="hint" style="padding:24px">Trang này cần chạy qua máy chủ DARKTOOL (node server.js).</td></tr>';
     bind();return;
   }
+  atLoadFeatured();
   const r=await api('GET','/api/launch/approved');
   if(!$('olBody'))return;
   if(r.ok)OL.items=r.data.items||[];
