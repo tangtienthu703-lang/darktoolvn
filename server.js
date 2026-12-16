@@ -514,16 +514,38 @@ async function handleApi(req, res, url) {
     return send(res, 200, { items: adminToolsOut() }), true;
   }
   // Trợ lý hỏi đáp miễn phí: trả lời theo câu hỏi thường gặp, không gọi API trả phí
-  // Báo lỗi từng tool: thành viên gửi, quản trị viên xem và xóa
+  // Báo lỗi từng tool: thành viên gửi (kèm tối đa 3 ảnh chụp màn hình), quản trị viên xem và xóa
   if (m === 'POST' && p === '/api/bug-report') {
     const me = authUser(req);
     if (!me) return fail(res, 401, 'Đăng nhập để báo lỗi.'), true;
+    if (limited(req, res)) return true;
     const b = await readBody(req);
     const text = clean(b.text, 500), tool = clean(b.tool, 40), toolName = clean(b.toolName, 80);
     if (text.length < 5) return fail(res, 400, 'Mô tả lỗi cần ít nhất 5 ký tự.'), true;
     if (!tool) return fail(res, 400, 'Thiếu công cụ.'), true;
+    const rawImgs = Array.isArray(b.images) ? b.images.slice(0, BUG_IMG_MAX) : [];
+    const decoded = [];
+    for (const r of rawImgs) {
+      const img = decodeLaunchImg(r, BUG_IMG_BYTES);
+      if (!img) return fail(res, 400, 'Ảnh phải là JPG, PNG hoặc WebP và nhỏ hơn ' + Math.round(BUG_IMG_BYTES / 1024) + ' KB.'), true;
+      decoded.push(img);
+    }
+    const id = crypto.randomBytes(6).toString('hex');
+    const images = [];
+    try {
+      fs.mkdirSync(BUG_IMG_DIR, { recursive: true });
+      decoded.forEach((img, n) => {
+        const file = id + '-' + n + '.' + img.ext;
+        fs.writeFileSync(path.join(BUG_IMG_DIR, file), img.buf);
+        images.push('/api/admin/bug-img/' + file);
+      });
+    } catch (e) {
+      console.error('Lỗi lưu ảnh báo lỗi:', e.message);
+      return fail(res, 500, 'Không lưu được ảnh. Hãy thử lại hoặc gửi không kèm ảnh.'), true;
+    }
     db.bugReports = db.bugReports || [];
-    db.bugReports.unshift({ id: crypto.randomBytes(6).toString('hex'), tool, toolName, text, by: me, created: Date.now() });
+    db.bugReports.unshift({ id, tool, toolName, text, by: me, created: Date.now(), images });
+    db.bugReports.slice(300).forEach(removeBugImgs);
     db.bugReports = db.bugReports.slice(0, 300);
     save();
     return send(res, 201, { ok: true }), true;
@@ -533,10 +555,29 @@ async function handleApi(req, res, url) {
     if (!me || !isAdmin(me)) return fail(res, 403, 'Chỉ quản trị viên.'), true;
     return send(res, 200, { items: db.bugReports || [] }), true;
   }
+  // Ảnh báo lỗi chỉ quản trị viên xem được (ảnh chụp màn hình có thể chứa thông tin riêng)
+  const bugImg = p.match(BUG_IMG_RE);
+  if (m === 'GET' && bugImg) {
+    const me = authUser(req);
+    if (!me || !isAdmin(me)) return fail(res, 403, 'Chỉ quản trị viên.'), true;
+    const full = path.join(BUG_IMG_DIR, bugImg[1]);
+    fs.stat(full, (err, st) => {
+      if (err || !st.isFile()) return fail(res, 404, 'Không tìm thấy ảnh.');
+      res.writeHead(200, {
+        'Content-Type': LAUNCH_MIME[path.extname(full).slice(1)],
+        'Content-Length': st.size,
+        'Cache-Control': 'private, max-age=3600',
+        'X-Content-Type-Options': 'nosniff',
+      });
+      fs.createReadStream(full).pipe(res);
+    });
+    return true;
+  }
   const bugDel = p.match(/^\/api\/admin\/bugs\/([a-f0-9]{12})$/);
   if (m === 'DELETE' && bugDel) {
     const me = authUser(req);
     if (!me || !isAdmin(me)) return fail(res, 403, 'Chỉ quản trị viên.'), true;
+    (db.bugReports || []).filter(x => x.id === bugDel[1]).forEach(removeBugImgs);
     db.bugReports = (db.bugReports || []).filter(x => x.id !== bugDel[1]);
     save();
     return send(res, 200, { items: db.bugReports }), true;
@@ -986,7 +1027,7 @@ const isAdmin = k => ADMINS.includes(k) || ADMIN_EMAILS.includes(String((db.user
 const AT_MAX = 50;
 const AT_URL_RE = /^https?:\/\/[^\s]{3,300}$/i;
 const AI_FAQ = [
-  { k: ['quen mat khau', 'reset mat khau', 'dat lai mat khau', 'doi mat khau'], a: 'Hiện website chưa có chức năng đặt lại mật khẩu. Bạn liên hệ hỗ trợ qua Telegram, Discord hoặc Facebook (xem cuối trang) để được giúp.' },
+  { k: ['quen mat khau', 'reset mat khau', 'dat lai mat khau', 'doi mat khau'], a: 'Ở màn hình đăng nhập, bấm "Quên mật khẩu?", nhập email đã đăng ký và làm theo link trong thư để đặt mật khẩu mới. Nếu không nhận được thư, hãy kiểm tra mục Spam hoặc liên hệ hỗ trợ qua Telegram, Discord hoặc Facebook (xem cuối trang).' },
   { k: ['dang ky', 'tao tai khoan', 'mat khau', 'google', 'email', 'dang nhap'], a: 'Bạn đăng ký bằng email và mật khẩu (ít nhất 8 ký tự, gồm chữ cái và chữ số), hoặc đăng nhập bằng Google. Khi đăng ký có bước xác minh Cloudflare, bạn làm theo hướng dẫn trên màn hình.' },
   { k: ['ty gia', 'menh gia', 'bao nhieu xu', '1 xu', 'gia xu', '400'], a: 'Tỷ giá: 1 xu = 400 VNĐ. Vì vậy 10.000đ = 25 xu, 20.000đ = 50 xu, 50.000đ = 125 xu, 100.000đ = 250 xu, 250.000đ = 625 xu, 500.000đ = 1.250 xu.' },
   { k: ['nap xu', 'nap tien', 'chuyen khoan', 'vietqr', 'ngan hang', 'cach nap'], a: 'Cách nạp xu: vào mục Nạp xu, chọn ngân hàng nhận, chọn mệnh giá hoặc nhập số xu, rồi bấm tạo mã VietQR và chuyển khoản. Nạp tối thiểu 25 xu, tối đa 31.250 xu. Đơn chưa thanh toán sau 30 phút sẽ tự hủy.' },
@@ -1109,6 +1150,16 @@ const LAUNCH_ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const LAUNCH_IMG_RE = /^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/;
 const LAUNCH_FILE_RE = /^\/api\/launch\/img\/([a-f0-9]{12}-(?:logo|s[0-4])\.(?:png|jpg|webp))$/;
 const LAUNCH_MIME = { png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp' };
+// Ảnh đính kèm báo lỗi: tối đa 3 ảnh, mỗi ảnh tối đa 500 KB, lưu thành file riêng
+const BUG_IMG_MAX = 3;
+const BUG_IMG_BYTES = 500 * 1024;
+const BUG_IMG_DIR = path.join(path.dirname(DATA_FILE), 'bug-img');
+const BUG_IMG_RE = /^\/api\/admin\/bug-img\/([a-f0-9]{12}-[0-2]\.(?:png|jpg|webp))$/;
+function removeBugImgs(r) {
+  (r.images || []).forEach(u => {
+    try { fs.unlinkSync(path.join(BUG_IMG_DIR, path.basename(u))); } catch (e) { /* file đã mất thì bỏ qua */ }
+  });
+}
 
 const xesc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 function launchBadgeSvg(item) {
