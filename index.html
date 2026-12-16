@@ -118,6 +118,8 @@ label.lbl{display:block;font-size:12px;font-weight:600;letter-spacing:.05em;text
 .auth-foot{text-align:center;margin:16px 0 0}
 .auth-foot .linkbtn{background:none;border:0;padding:0;font:inherit;font-weight:700;color:var(--violet);cursor:pointer}
 .auth-foot .linkbtn:hover{text-decoration:underline}
+.linkbtn-s{background:none;border:0;padding:0;font:inherit;font-size:13px;font-weight:600;color:var(--violet);cursor:pointer}
+.linkbtn-s:hover{text-decoration:underline}
 
 /* Khung chính */
 .app{display:block;min-height:100vh}
@@ -995,6 +997,9 @@ html[data-accent="navy"]{--grad:linear-gradient(135deg,var(--violet),var(--blue)
 .dos{--bg:#070b16;--p:#0e1628;--p2:#131d33;--b:rgba(140,165,230,.14);--t:#e8edf9;--m:#8a94ad;--a:var(--violet);--c:var(--blue)}
 .dos .pal{background:rgba(0,0,0,.55)}
 </style>
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#8b5cf6">
+<link rel="apple-touch-icon" href="/icon-192.png">
 </head>
 <body>
 <div class="orb o1"></div>
@@ -1029,6 +1034,7 @@ html[data-accent="navy"]{--grad:linear-gradient(135deg,var(--violet),var(--blue)
       <div class="pw-wrap"><span class="fi" data-ic="lock" data-s="16"></span><input class="inp" type="password" id="lPass" autocomplete="current-password" placeholder="Nhập mật khẩu"><button class="eye" type="button" data-eye="lPass" aria-label="Hiện mật khẩu"></button></div>
       <div class="ferr" id="eLPass" data-for="lPass"></div>
       <label class="auth-check"><input type="checkbox" id="lRemember" checked><span>Ghi nhớ đăng nhập trên thiết bị này</span></label>
+      <div style="text-align:right;margin:-2px 0 10px"><button type="button" class="linkbtn-s" id="forgotLink">Quên mật khẩu?</button></div>
       <button class="btn block" id="loginBtn" type="submit">Đăng nhập →</button>
     </form>
     <form id="regForm" class="hidden" novalidate>
@@ -1048,6 +1054,22 @@ html[data-accent="navy"]{--grad:linear-gradient(135deg,var(--violet),var(--blue)
       <div class="ferr" id="eRTerms" data-for="rTerms"></div>
       <div id="tsBox" style="margin:10px 0 4px;min-height:65px;display:flex;justify-content:center"></div>
       <button class="btn block" id="regBtn" type="submit">Tạo tài khoản →</button>
+    </form>
+    <form id="forgotForm" class="hidden" novalidate>
+      <label class="lbl" for="fEmail">Email đã đăng ký</label>
+      <div class="ai"><span class="fi" data-ic="mail" data-s="16"></span><input class="inp" id="fEmail" type="email" autocomplete="email" placeholder="ten@vidu.com"></div>
+      <div class="ferr" id="eFEmail" data-for="fEmail"></div>
+      <button class="btn block" id="forgotBtn" type="submit" style="margin-top:10px">Gửi link đặt lại mật khẩu →</button>
+      <p class="auth-foot"><button type="button" class="linkbtn-s" data-auth-go="login">← Quay lại đăng nhập</button></p>
+    </form>
+    <form id="resetForm" class="hidden" novalidate>
+      <label class="lbl" for="nPass">Mật khẩu mới</label>
+      <div class="pw-wrap"><span class="fi" data-ic="lock" data-s="16"></span><input class="inp" type="password" id="nPass" autocomplete="new-password" placeholder="Tạo mật khẩu mới"><button class="eye" type="button" data-eye="nPass" aria-label="Hiện mật khẩu"></button></div>
+      <div class="ferr" id="eNPass" data-for="nPass"></div>
+      <label class="lbl" for="nPass2">Xác nhận mật khẩu mới</label>
+      <div class="pw-wrap"><span class="fi" data-ic="lock" data-s="16"></span><input class="inp" type="password" id="nPass2" autocomplete="new-password" placeholder="Nhập lại mật khẩu mới"><button class="eye" type="button" data-eye="nPass2" aria-label="Hiện mật khẩu"></button></div>
+      <div class="ferr" id="eNPass2" data-for="nPass2"></div>
+      <button class="btn block" id="resetBtn" type="submit" style="margin-top:10px">Đặt lại mật khẩu →</button>
     </form>
     <div id="authNote" class="hint" style="display:none;margin:12px 0"></div>
     <div class="gsep" id="googleWrap" style="display:none"><span>hoặc</span></div>
@@ -2900,7 +2922,7 @@ let CATS=uniq(TOOLS.map(t=>t.g));
 const WC_KEY='darktool_wc_v1',WC_UNLOCK='darktool_wc_unlock';
 const WC_DEF=()=>({ts:0,pin:'',ui:{c1:'',c2:'',c3:'',radius:'',zoom:100,brand:'',title:'',fav:'',font:'',calm:false,hideSig:false,css:''},cats:{off:[]},tools:{off:[]},pages:{off:[]},popup:{on:false,title:'',text:'',btn:'',link:'',id:1},notices:[],maint:{on:false,title:'Website đang bảo trì',msg:'Chúng tôi đang nâng cấp hệ thống. Vui lòng quay lại sau ít phút.',eta:''},ver:{current:'',history:[]},gifts:[]});
 const WC_PRESETS=[['Mặc định','#8b5cf6','#3b82f6','#22d3ee'],['Đỏ cam','#ef4444','#f97316','#facc15'],['Xanh lá','#10b981','#22c55e','#84cc16'],['Hồng tím','#ec4899','#a855f7','#f472b6'],['Xanh dương','#2563eb','#0ea5e9','#22d3ee']];
-const WC_TABS=[['overview','Tổng quan','settings'],['ui','Giao diện','palette'],['cats','Danh mục tool','layers'],['tools','Từng tool','layers'],['adtools','Tool online','tag'],['pages','Ẩn/hiện trang','list'],['notice','Thông báo','bell'],['popup','Popup','bell'],['maint','Bảo trì','alert'],['ver','Phiên bản','list'],['gift','Giftcode','tag'],['data','Cấu hình','download'],['log','Nhật ký','list']];
+const WC_TABS=[['overview','Tổng quan','settings'],['ui','Giao diện','palette'],['cats','Danh mục tool','layers'],['tools','Từng tool','layers'],['adtools','Tool online','tag'],['bugs','Báo lỗi tool','tag'],['faq','Câu hỏi AI','tag'],['pages','Ẩn/hiện trang','list'],['notice','Thông báo','bell'],['popup','Popup','bell'],['maint','Bảo trì','alert'],['ver','Phiên bản','list'],['gift','Giftcode','tag'],['data','Cấu hình','download'],['log','Nhật ký','list']];
 let WC_REMOTE=null,WC_SRV_MAINT=null,WC_TAB='overview',WC_DEPLOY=null,WC_TQ='',WC_TC='';
 function wcMerge(s){
   const b=WC_DEF();s=s||{};
@@ -3216,7 +3238,7 @@ document.addEventListener('click',async e=>{
 function wcTab(){
   const p=$('wcPane');if(!p)return;
   document.querySelectorAll('[data-wc-tab]').forEach(b=>b.classList.toggle('on',b.dataset.wcTab===WC_TAB));
-  p.innerHTML=wcDeployHTML()+({overview:wcOverviewTab,tools:wcToolsTab,adtools:wcAdToolsTab,pages:wcPagesTab,popup:wcPopupTab,log:wcLogTab,ui:wcUiTab,cats:wcCatsTab,notice:wcNoticeTab,maint:wcMaintTab,ver:wcVerTab,gift:wcGiftTab,data:wcDataTab}[WC_TAB]||wcOverviewTab)();
+  p.innerHTML=wcDeployHTML()+({overview:wcOverviewTab,tools:wcToolsTab,adtools:wcAdToolsTab,bugs:wcBugsTab,faq:wcFaqTab,pages:wcPagesTab,popup:wcPopupTab,log:wcLogTab,ui:wcUiTab,cats:wcCatsTab,notice:wcNoticeTab,maint:wcMaintTab,ver:wcVerTab,gift:wcGiftTab,data:wcDataTab}[WC_TAB]||wcOverviewTab)();
 }
 const wcSw=(on,attr)=>`<button class="wc-sw ${on?'on':''}" type="button" role="switch" aria-checked="${on?'true':'false'}" ${attr}></button>`;
 function wcUiTab(){
@@ -3271,7 +3293,10 @@ function wcMaintTab(){
     <div><label class="lbl" for="wcMTitle">Tiêu đề</label><input class="inp" id="wcMTitle" maxlength="80" value="${esc(m.title)}"></div>
     <div><label class="lbl" for="wcMMsg">Nội dung hiển thị</label><textarea class="ta" id="wcMMsg" maxlength="400" style="min-height:90px">${esc(m.msg)}</textarea></div>
     <div><label class="lbl" for="wcMEta">Dự kiến hoạt động lại (tùy chọn)</label><input class="inp" id="wcMEta" maxlength="60" value="${esc(m.eta)}" placeholder="Ví dụ: 22:00 hôm nay"></div>
-    <div class="btn-row"><button class="btn" type="button" id="wcMSave">Lưu chế độ bảo trì</button></div></section>`;
+    <div class="btn-row"><button class="btn" type="button" id="wcMSave">Lưu chế độ bảo trì</button></div></section>
+    <section class="card wc-form" style="margin-top:16px"><h3>${ic('alert',16)} Kiểm tra gửi email</h3>
+    <p style="color:var(--muted);margin:0 0 10px">Gửi một thư thử đến email của tài khoản admin để biết cấu hình Resend (RESEND_API_KEY, MAIL_FROM) đã đúng chưa.</p>
+    <div class="btn-row"><button class="btn" type="button" id="wcMailTest">Gửi email thử</button></div><div id="wcMailRes" style="margin-top:8px"></div></section>`;
 }
 function wcVerTab(){
   const c=wcCfg(),h=c.ver.history,today=new Date().toISOString().slice(0,10);
@@ -3370,6 +3395,16 @@ document.addEventListener('click',async e=>{
      cfgEdit(c=>{c.maint=maintNew});
     wcDeploy('maint',on?'Bat bao tri':'Tat bao tri',SRV.on?'Bảo trì đã lưu trên máy chủ và có hiệu lực ngay, không cần đẩy GitHub. Khối lệnh dưới chỉ để ghi bản sao cấu hình vào repo (không bắt buộc).':'Dán khối lệnh dưới để đưa cấu hình bảo trì lên GitHub và Render. Sau khi deploy xong, người dùng mới thấy thay đổi.');
     wcTab();toast(on?'Đã bật chế độ bảo trì.':'Đã tắt chế độ bảo trì.');return;
+  }
+  if(q('#wcMailTest')){
+    const btn=q('#wcMailTest'),out=$('wcMailRes');
+    if(!SRV.on)return toast('Cần kết nối máy chủ để gửi email thử.',false);
+    btn.disabled=true;btn.textContent='Đang gửi...';
+    const r=await api('POST','/api/admin/test-mail',{});
+    btn.disabled=false;btn.textContent='Gửi email thử';
+    if(r.ok){out.textContent='Đã gửi thư thử đến '+r.data.to+'. Hãy kiểm tra hộp thư (cả mục Spam).';toast('Gửi email thử thành công.')}
+    else{out.textContent=r.data.error||'Không gửi được email thử.';toast(r.data.error||'Không gửi được email thử.',false)}
+    return;
   }
   if(q('#wcVAdd')){
     const v=$('wcVv').value.trim(),d=$('wcVd').value,tx=$('wcVt').value.trim();
@@ -3584,6 +3619,7 @@ document.addEventListener('input',e=>{if(e.target.id!=='rPass')return;const p=e.
 function authTab(login){
   $('tabLogin').classList.toggle('on',login);$('tabReg').classList.toggle('on',!login);
   $('loginForm').classList.toggle('hidden',!login);$('regForm').classList.toggle('hidden',login);
+  ['forgotForm','resetForm'].forEach(i=>$(i).classList.add('hidden'));document.querySelector('#auth .seg').classList.remove('hidden');$('authFoot').classList.remove('hidden');['googleWrap','googleBtn'].forEach(id=>{const el=$(id);if(el)el.style.display=GOOGLE_ON?'':'none'});
   $('authTitle').textContent=login?'Chào mừng trở lại':'Tạo tài khoản';
   $('authSub').textContent=login?'Đăng nhập để tiếp tục với tài khoản DARKTOOL.':'Miễn phí, chỉ mất chưa đến một phút.';
   $('googleTxt').textContent=login?'Đăng nhập bằng Google':'Đăng ký bằng Google';
@@ -3591,7 +3627,43 @@ function authTab(login){
   if(login)document.querySelectorAll('#pwRules span').forEach(s=>s.classList.remove('ok'));
   clearErrs();if(!login)tsRender();
 }
-let emPending='';
+let emPending='',RESET_TOK='',GOOGLE_ON=false;
+function authSpecial(mode){
+  // mode: 'forgot' (nhập email) hoặc 'reset' (nhập mật khẩu mới)
+  clearErrs();emNote('');
+  ['loginForm','regForm'].forEach(i=>$(i).classList.add('hidden'));
+  $('forgotForm').classList.toggle('hidden',mode!=='forgot');$('resetForm').classList.toggle('hidden',mode!=='reset');
+  document.querySelector('#auth .seg').classList.add('hidden');$('authFoot').classList.add('hidden');
+  ['googleWrap','googleBtn'].forEach(id=>{const el=$(id);if(el)el.style.display='none'});
+  $('authTitle').textContent=mode==='forgot'?'Quên mật khẩu':'Đặt mật khẩu mới';
+  $('authSub').textContent=mode==='forgot'?'Nhập email đã đăng ký, chúng tôi sẽ gửi link để bạn đặt lại mật khẩu.':'Tạo mật khẩu mới cho tài khoản của bạn.';
+  if(mode==='forgot'){$('fEmail').value=$('lUser').value.trim();$('fEmail').focus()}
+}
+async function onForgot(e){
+  e.preventDefault();clearErrs();emNote('');
+  const email=$('fEmail').value.trim().toLowerCase();
+  if(!EMAIL_OK(email))return setErr('eFEmail','Nhập đúng địa chỉ email.');
+  if(!SRV.on)return emNote('Không kết nối được máy chủ DarkTool. Thử lại sau.',true);
+  busy($('forgotBtn'),true,'Đang gửi...');
+  const r=await api('POST','/api/auth/forgot',{email});
+  busy($('forgotBtn'),false,'Gửi link đặt lại mật khẩu →');
+  if(!r.ok)return emNote(r.data.error||'Không gửi được yêu cầu. Thử lại sau.',true);
+  emNote('Nếu email này đã đăng ký, bạn sẽ nhận được thư chứa link đặt lại mật khẩu trong ít phút (kiểm tra cả mục Spam). Link có hiệu lực 60 phút.');
+}
+async function onReset(e){
+  e.preventDefault();clearErrs();emNote('');
+  const p=$('nPass').value,p2=$('nPass2').value;
+  if(!PW_OK(p))return setErr('eNPass','Mật khẩu cần ít nhất 8 ký tự, gồm chữ cái và chữ số.');
+  if(p!==p2)return setErr('eNPass2','Mật khẩu nhập lại không khớp.');
+  if(!SRV.on)return emNote('Không kết nối được máy chủ DarkTool. Thử lại sau.',true);
+  busy($('resetBtn'),true,'Đang lưu...');
+  const r=await api('POST','/api/auth/reset',{token:RESET_TOK,password:p});
+  busy($('resetBtn'),false,'Đặt lại mật khẩu →');
+  if(!r.ok)return emNote(r.data.error||'Không đặt lại được mật khẩu.',true);
+  RESET_TOK='';$('nPass').value='';$('nPass2').value='';
+  authTab(true);gSetupBtn();
+  emNote('Đã đặt lại mật khẩu. Hãy đăng nhập bằng mật khẩu mới.');
+}
 const EMAIL_OK=e=>/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e);
 const PW_OK=p=>p.length>=8&&/[A-Za-z]/.test(p)&&/\d/.test(p);
 function emNote(msg,bad){const n=$('authNote');if(!n)return;n.style.display=msg?'block':'none';n.style.color=bad?'#fb7185':'';n.textContent=msg||''}
@@ -3603,6 +3675,7 @@ function emApplyFlag(){
 }
 function emHandleHash(){
   const h=location.hash;
+  if(h.startsWith('#reset=')){RESET_TOK=decodeURIComponent(h.slice(7));history.replaceState(null,'',location.pathname+location.search);return}
   if(h.includes('verified=1')){sessionStorage.setItem('em_flag','verified');history.replaceState(null,'',location.pathname+location.search)}
   else if(h.includes('verifyerr=1')){sessionStorage.setItem('em_flag','verifyerr');history.replaceState(null,'',location.pathname+location.search)}
 }
@@ -3664,7 +3737,7 @@ function logout(){localStorage.removeItem(SESSION_KEY);store.set(TOKEN_KEY,'');s
 function showAuth(){
   setTimeout(wcMaintCheck,0);
   $('app').classList.add('hidden');$('auth').classList.remove('hidden');
-  ['lPass','rPass','rPass2'].forEach(i=>$(i).value='');authTab(true);emApplyFlag();
+  ['lPass','rPass','rPass2'].forEach(i=>$(i).value='');authTab(true);emApplyFlag();if(RESET_TOK)authSpecial('reset');
 }
 function showApp(){
   $('auth').classList.add('hidden');$('app').classList.remove('hidden');
@@ -4545,8 +4618,9 @@ function gHandleHash(){
 async function gSetupBtn(){
   const r=await api('GET','/api/auth/config');
   TS_KEY=(r.ok&&r.data.turnstile)||'';
-  const on=!!(r.ok&&r.data.google);
-  ['googleWrap','googleBtn'].forEach(id=>{const el=$(id);if(el)el.style.display=on?'':'none'});
+  const on=!!(r.ok&&r.data.google);GOOGLE_ON=on;
+  const special=!$('forgotForm').classList.contains('hidden')||!$('resetForm').classList.contains('hidden');
+  ['googleWrap','googleBtn'].forEach(id=>{const el=$(id);if(el)el.style.display=on&&!special?'':'none'});
   const b=$('googleBtn');if(b)b.onclick=()=>{location.href='/api/auth/google'};
 }
 async function bootSession(){
@@ -4556,7 +4630,7 @@ async function bootSession(){
   SRV.on=ping.ok&&Array.isArray(ping.data.posts);wcMaintCheck();
   if(SRV.on){api('POST','/api/visit');api('GET','/api/stats').then(r=>{if(r.ok&&$('sig'))$('sig').insertAdjacentHTML('beforeend',`<div>Lượt truy cập: ${r.data.visits}</div>`)})}
   if(SRV.on){
-    if(getTok()&&await loadMe()){me=MEP.username;showApp();return}
+    if(!RESET_TOK&&getTok()&&await loadMe()){me=MEP.username;showApp();return}
     return showAuth();
   }
   const saved=localStorage.getItem(SESSION_KEY);
@@ -6469,6 +6543,58 @@ document.addEventListener('submit',async e=>{
   foot.textContent='Trả lời theo các câu hỏi thường gặp.';
   aiRender();
 });
+let WC_BUGS=null,WC_FAQ=null;
+async function wcBugsLoad(){const r=await api('GET','/api/admin/bugs');WC_BUGS=r.ok?(r.data.items||[]):[];if(!r.ok)toast(r.data.error||'Không tải được báo lỗi.',false);if(WC_TAB==='bugs')wcTab()}
+function wcBugsTab(){
+  if(WC_BUGS===null)wcBugsLoad();
+  const list=WC_BUGS||[];
+  const rows=list.length?list.map(x=>`<div class="wc-row"><div class="wc-row-main"><b>${esc(x.toolName||x.tool)}</b><span>${esc(x.text)}</span><small>${esc(x.by)} · ${new Date(x.created).toLocaleString('vi-VN')}</small></div><button class="btn-ghost" data-wc-bugdel="${esc(x.id)}" type="button">Xóa</button></div>`).join(''):'<p class="hint">Chưa có báo lỗi nào.</p>';
+  return `<div class="card"><h3 style="margin:0 0 4px">Báo lỗi từ thành viên (${list.length})</h3><p class="hint">Thành viên bấm nút Báo lỗi trên trang từng tool.</p>${rows}</div>`;
+}
+async function wcFaqLoad(){const r=await api('GET','/api/admin/faq');WC_FAQ=r.ok?(r.data.items||[]):[];if(!r.ok)toast(r.data.error||'Không tải được danh sách.',false);if(WC_TAB==='faq')wcTab()}
+function wcFaqTab(){
+  if(WC_FAQ===null)wcFaqLoad();
+  const list=WC_FAQ||[];
+  const rows=list.length?list.map(x=>`<div class="wc-row"><div class="wc-row-main"><b>${esc(x.keys.join(', '))}</b><span>${esc(x.a)}</span></div><button class="btn-ghost" data-wc-faqdel="${esc(x.id)}" type="button">Xóa</button></div>`).join(''):'<p class="hint">Chưa có câu trả lời tự thêm.</p>';
+  return `<div class="card" style="margin-bottom:14px"><h3 style="margin:0 0 4px">Thêm câu trả lời cho trợ lý</h3><p class="hint">Nhập các từ khóa cách nhau bằng dấu phẩy. Khi người dùng hỏi có chứa từ khóa, trợ lý sẽ trả lời theo nội dung bạn nhập. Không cần đẩy lên GitHub.</p><label class="lbl" for="wcFaqKeys">Từ khóa</label><input class="inp" id="wcFaqKeys" placeholder="ví dụ: khuyen mai, giam gia"><label class="lbl" for="wcFaqAns">Câu trả lời</label><textarea class="inp ta" id="wcFaqAns" rows="3" maxlength="400" placeholder="Nội dung trả lời..."></textarea><button class="btn" id="wcFaqAdd" type="button" style="margin-top:14px">Thêm</button></div><div class="card"><h3 style="margin:0 0 4px">Câu trả lời đã thêm (${list.length})</h3>${rows}</div>`;
+}
+document.addEventListener('click',async e=>{
+  const t=e.target;
+  if(t.closest('#wcFaqAdd')){
+    const keys=$('wcFaqKeys').value.trim(),a=$('wcFaqAns').value.trim();
+    if(!keys)return toast('Nhập ít nhất một từ khóa.',false);
+    if(!a)return toast('Nhập câu trả lời.',false);
+    const r=await api('POST','/api/admin/faq',{keys,a});
+    if(!r.ok)return toast(r.data.error||'Không thêm được.',false);
+    WC_FAQ=r.data.items||[];wcTab();toast('Đã thêm câu trả lời.');return;
+  }
+  const fd=t.closest('[data-wc-faqdel]');
+  if(fd){
+    if(!confirm('Xóa câu trả lời này?'))return;
+    const r=await api('DELETE','/api/admin/faq/'+fd.dataset.wcFaqdel);
+    if(!r.ok)return toast(r.data.error||'Không xóa được.',false);
+    WC_FAQ=r.data.items||[];wcTab();toast('Đã xóa.');return;
+  }
+  const bd=t.closest('[data-wc-bugdel]');
+  if(bd){
+    if(!confirm('Xóa báo lỗi này?'))return;
+    const r=await api('DELETE','/api/admin/bugs/'+bd.dataset.wcBugdel);
+    if(!r.ok)return toast(r.data.error||'Không xóa được.',false);
+    WC_BUGS=r.data.items||[];wcTab();toast('Đã xóa báo lỗi.');return;
+  }
+  const bt=t.closest('[data-bugtool]');
+  if(bt){
+    if(!me)return toast('Đăng nhập để báo lỗi.',false);
+    const tool=TOOLS.find(x=>x.id===bt.dataset.bugtool);
+    const txt=prompt('Mô tả lỗi bạn gặp với "'+(tool?tool.name:'công cụ này')+'" (ít nhất 5 ký tự):');
+    if(txt===null)return;
+    if(txt.trim().length<5)return toast('Mô tả quá ngắn.',false);
+    const r=await api('POST','/api/bug-report',{tool:bt.dataset.bugtool,toolName:tool?tool.name:'',text:txt.trim()});
+    if(!r.ok)return toast(r.data.error||'Không gửi được báo lỗi.',false);
+    toast('Cảm ơn bạn, quản trị viên sẽ xem báo lỗi này.');return;
+  }
+});
+if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('/sw.js').catch(()=>{})})}
 function atCardHTML(x){
   const left=`<div class="at-left"><div class="at-ic">${x.icon?esc(x.icon):ic('tag',22)}</div><h3>${esc(x.title)}</h3>${x.tagline?`<p class="at-tag">${esc(x.tagline)}</p>`:''}${x.desc?`<p class="at-desc">${esc(x.desc)}</p>`:''}<a class="btn at-btn" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.btn||'Xem chi tiết')} →</a></div>`;
   const right=`<div class="at-right">${x.image?`<img src="${x.image}" alt="${esc(x.title)}">`:''}</div>`;
@@ -6978,7 +7104,7 @@ function openTool(id){
     <div class="pd-cta">
       <button class="btn" id="pdTry" type="button">${ic('send',16)} Dùng thử</button>
       <button class="btn-ghost" data-dltool="${t.id}" type="button">${ic('download',16)} Tải về (.html)</button>
-      <div class="pd-row2"><button class="star ${on?'on':''}" data-fav="${t.id}" aria-label="Yêu thích">${ic('star',18)}</button><button class="btn-ghost" data-share="${t.id}" type="button">${ic('send',14)} Chia sẻ</button></div>
+      <div class="pd-row2"><button class="star ${on?'on':''}" data-fav="${t.id}" aria-label="Yêu thích">${ic('star',18)}</button><button class="btn-ghost" data-share="${t.id}" type="button">${ic('send',14)} Chia sẻ</button><button class="btn-ghost" data-bugtool="${t.id}" type="button">⚠ Báo lỗi</button></div>
     </div>
   </div>
   <div class="pd-stats"><span>Bạn đã mở ${opened} lần</span><span>${on?'Đã lưu vào yêu thích':'Chưa lưu vào yêu thích'}</span><span>${posts.length} góp ý từ thành viên</span></div>
@@ -7558,6 +7684,9 @@ $('tabLogin').onclick=()=>authTab(true);
 $('tabReg').onclick=()=>authTab(false);
 $('loginForm').onsubmit=onLogin;
 $('regForm').onsubmit=onRegister;
+$('forgotForm').onsubmit=onForgot;
+$('resetForm').onsubmit=onReset;
+$('forgotLink').onclick=()=>authSpecial('forgot');
 $('acctBtn').onclick=e=>{e.stopPropagation();closeBell();const o=$('acct').classList.toggle('open');if(o)fillAcct()};
 $('bellBtn').onclick=e=>{e.stopPropagation();$('acct').classList.remove('open');toggleBell()};
 document.addEventListener('click',e=>{

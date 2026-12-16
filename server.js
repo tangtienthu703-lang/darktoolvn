@@ -91,20 +91,34 @@ async function sendMail(to, subject, html) {
       headers: { Authorization: 'Bearer ' + RESEND_API_KEY, 'Content-Type': 'application/json' },
       body: JSON.stringify({ from: MAIL_FROM, to: [to], subject, html }),
     });
-    if (!r.ok) throw new Error('Không gửi được email xác nhận (mã ' + r.status + '). Thử lại sau.');
+    if (!r.ok) {
+      const j = await r.json().catch(() => ({}));
+      throw new Error('Không gửi được email (Resend mã ' + r.status + (j.message ? ': ' + j.message : '') + ').');
+    }
     return;
   }
   if (DEV_MAIL_FILE) {
     fs.appendFileSync(DEV_MAIL_FILE, JSON.stringify({ to, subject, html, at: Date.now() }) + '\n');
     return;
   }
-  throw new Error('Máy chủ chưa cấu hình gửi email (BREVO_API_KEY và MAIL_FROM).');
+  throw new Error('Máy chủ chưa cấu hình gửi email (RESEND_API_KEY và MAIL_FROM).');
 }
 
 function verifyMailHTML(link) {
   return '<p>Chào bạn,</p><p>Bấm nút bên dưới để xác nhận email và kích hoạt tài khoản DarkTool. Link có hiệu lực trong ' + VERIFY_HOURS + ' giờ.</p>'
     + '<p><a href="' + link + '" style="display:inline-block;padding:10px 16px;background:#3d6bff;color:#fff;border-radius:8px;text-decoration:none">Xác nhận email</a></p>'
     + '<p>Nếu bạn không đăng ký DarkTool, hãy bỏ qua thư này.</p>';
+}
+// ---------- Quên mật khẩu ----------
+const RESET_MINUTES = 60;
+function resetMailHTML(link) {
+  return '<p>Chào bạn,</p><p>Chúng tôi nhận được yêu cầu đặt lại mật khẩu cho tài khoản DarkTool của bạn. Bấm nút bên dưới để tạo mật khẩu mới. Link có hiệu lực trong ' + RESET_MINUTES + ' phút và chỉ dùng được một lần.</p>'
+    + '<p><a href="' + link + '" style="display:inline-block;padding:10px 16px;background:#3d6bff;color:#fff;border-radius:8px;text-decoration:none">Đặt lại mật khẩu</a></p>'
+    + '<p>Nếu bạn không yêu cầu, hãy bỏ qua thư này, mật khẩu của bạn vẫn được giữ nguyên.</p>';
+}
+function findByReset(token) {
+  const h = sha256(token);
+  return Object.keys(db.users).find(k => db.users[k].reset && db.users[k].reset.hash === h);
 }
 function verifyLink(req, token) {
   return googleBase(req) + '/api/auth/verify?token=' + encodeURIComponent(token);
@@ -241,7 +255,7 @@ function checkPassword(pw, user) {
   return ref.length === h.length && crypto.timingSafeEqual(h, ref);
 }
 function makeToken(username) {
-  const body = Buffer.from(JSON.stringify({ u: username, exp: Date.now() + TOKEN_DAYS * 864e5 })).toString('base64url');
+  const body = Buffer.from(JSON.stringify({ u: username, iat: Date.now(), exp: Date.now() + TOKEN_DAYS * 864e5 })).toString('base64url');
   const sig = crypto.createHmac('sha256', db.secret).update(body).digest('base64url');
   return body + '.' + sig;
 }
@@ -253,6 +267,7 @@ function readToken(token) {
   try {
     const p = JSON.parse(Buffer.from(body, 'base64url').toString());
     if (!p.exp || p.exp < Date.now() || !db.users[p.u] || db.users[p.u].banned) return null;
+    if (db.users[p.u].pwAt && (p.iat || 0) < db.users[p.u].pwAt) return null; // phiên cũ bị hủy sau khi đặt lại mật khẩu
     return p.u;
   } catch (e) {
     return null;
@@ -380,6 +395,44 @@ async function handleApi(req, res, url) {
     return send(res, 200, { token: makeToken(k), username: k });
   }
 
+  // Quên mật khẩu: gửi link đặt lại đến email. Luôn trả lời giống nhau để không lộ email nào đã đăng ký.
+  if (m === 'POST' && p === '/api/auth/forgot') {
+    if (limited(req, res)) return;
+    const b = await readBody(req);
+    const email = String(b.email ?? '').trim().toLowerCase();
+    if (!EMAIL_RE.test(email) || email.length > 120) return fail(res, 400, 'Email không hợp lệ.');
+    if (!RESEND_API_KEY && !BREVO_API_KEY && !DEV_MAIL_FILE) return fail(res, 503, 'Máy chủ chưa cấu hình gửi email. Hãy liên hệ quản trị viên.');
+    const k = findByEmail(email), u = k ? db.users[k] : null;
+    if (u && !u.banned && !(u.reset && u.reset.sent && Date.now() - u.reset.sent < 60000)) {
+      const token = newVerifyToken();
+      u.reset = { hash: sha256(token), exp: Date.now() + RESET_MINUTES * 60000, sent: Date.now() };
+      save();
+      try {
+        await sendMail(email, 'DARKTOOL: đặt lại mật khẩu', resetMailHTML(googleBase(req) + '/#reset=' + encodeURIComponent(token)));
+      } catch (e) {
+        console.error('Lỗi gửi email đặt lại mật khẩu:', e.message);
+      }
+    }
+    return send(res, 200, { ok: true });
+  }
+
+  // Đặt mật khẩu mới bằng link trong email
+  if (m === 'POST' && p === '/api/auth/reset') {
+    if (limited(req, res)) return;
+    const b = await readBody(req);
+    const token = String(b.token ?? ''), pw = String(b.password ?? '');
+    if (!token || token.length > 200) return fail(res, 400, 'Link đặt lại mật khẩu không hợp lệ.');
+    if (pw.length < 8 || pw.length > 100 || !/[A-Za-z]/.test(pw) || !/\d/.test(pw)) return fail(res, 400, 'Mật khẩu cần từ 8 đến 100 ký tự, gồm cả chữ cái và chữ số.');
+    const k = findByReset(token);
+    if (!k || db.users[k].reset.exp < Date.now()) return fail(res, 400, 'Link đặt lại mật khẩu đã hết hạn hoặc đã được dùng. Hãy yêu cầu link mới.');
+    if (db.users[k].banned) return fail(res, 403, 'Tài khoản này đã bị khóa.');
+    Object.assign(db.users[k], hashPassword(pw));
+    delete db.users[k].reset;
+    db.users[k].pwAt = Date.now();
+    save();
+    return send(res, 200, { ok: true });
+  }
+
   // Admin gán email cho tài khoản cũ (chưa có email) và đánh dấu đã xác nhận
   if (m === 'POST' && p === '/api/admin/users/email') {
     const me = authUser(req);
@@ -461,6 +514,75 @@ async function handleApi(req, res, url) {
     return send(res, 200, { items: adminToolsOut() }), true;
   }
   // Trợ lý hỏi đáp miễn phí: trả lời theo câu hỏi thường gặp, không gọi API trả phí
+  // Báo lỗi từng tool: thành viên gửi, quản trị viên xem và xóa
+  if (m === 'POST' && p === '/api/bug-report') {
+    const me = authUser(req);
+    if (!me) return fail(res, 401, 'Đăng nhập để báo lỗi.'), true;
+    const b = await readBody(req);
+    const text = clean(b.text, 500), tool = clean(b.tool, 40), toolName = clean(b.toolName, 80);
+    if (text.length < 5) return fail(res, 400, 'Mô tả lỗi cần ít nhất 5 ký tự.'), true;
+    if (!tool) return fail(res, 400, 'Thiếu công cụ.'), true;
+    db.bugReports = db.bugReports || [];
+    db.bugReports.unshift({ id: crypto.randomBytes(6).toString('hex'), tool, toolName, text, by: me, created: Date.now() });
+    db.bugReports = db.bugReports.slice(0, 300);
+    save();
+    return send(res, 201, { ok: true }), true;
+  }
+  if (m === 'GET' && p === '/api/admin/bugs') {
+    const me = authUser(req);
+    if (!me || !isAdmin(me)) return fail(res, 403, 'Chỉ quản trị viên.'), true;
+    return send(res, 200, { items: db.bugReports || [] }), true;
+  }
+  const bugDel = p.match(/^\/api\/admin\/bugs\/([a-f0-9]{12})$/);
+  if (m === 'DELETE' && bugDel) {
+    const me = authUser(req);
+    if (!me || !isAdmin(me)) return fail(res, 403, 'Chỉ quản trị viên.'), true;
+    db.bugReports = (db.bugReports || []).filter(x => x.id !== bugDel[1]);
+    save();
+    return send(res, 200, { items: db.bugReports }), true;
+  }
+
+  // Câu trả lời tự thêm cho trợ lý: admin quản lý
+  if (m === 'GET' && p === '/api/admin/faq') {
+    const me = authUser(req);
+    if (!me || !isAdmin(me)) return fail(res, 403, 'Chỉ quản trị viên.'), true;
+    return send(res, 200, { items: faqOut() }), true;
+  }
+  if (m === 'POST' && p === '/api/admin/faq') {
+    const me = authUser(req);
+    if (!me || !isAdmin(me)) return fail(res, 403, 'Chỉ quản trị viên.'), true;
+    const b = await readBody(req);
+    const keys = clean(b.keys, 300).split(',').map(s => aiNorm(s).trim()).filter(Boolean).slice(0, 10);
+    const a = clean(b.a, 400);
+    if (!keys.length) return fail(res, 400, 'Nhập ít nhất một từ khóa.'), true;
+    if (!a) return fail(res, 400, 'Nhập câu trả lời.'), true;
+    db.faqCustom = db.faqCustom || [];
+    if (db.faqCustom.length >= 50) return fail(res, 400, 'Tối đa 50 câu trả lời tự thêm.'), true;
+    db.faqCustom.push({ id: crypto.randomBytes(6).toString('hex'), k: keys, a });
+    save();
+    return send(res, 201, { items: faqOut() }), true;
+  }
+  const faqDel = p.match(/^\/api\/admin\/faq\/([a-f0-9]{12})$/);
+  if (m === 'DELETE' && faqDel) {
+    const me = authUser(req);
+    if (!me || !isAdmin(me)) return fail(res, 403, 'Chỉ quản trị viên.'), true;
+    db.faqCustom = (db.faqCustom || []).filter(x => x.id !== faqDel[1]);
+    save();
+    return send(res, 200, { items: faqOut() }), true;
+  }
+  // Admin kiểm tra cấu hình gửi email: gửi một thư thử đến email của chính admin
+  if (m === 'POST' && p === '/api/admin/test-mail') {
+    const me = authUser(req);
+    if (!me || !isAdmin(me)) return fail(res, 403, 'Chỉ quản trị viên.'), true;
+    const em = (db.users[me] || {}).email;
+    if (!em) return fail(res, 400, 'Tài khoản admin chưa có email.'), true;
+    try {
+      await sendMail(em, 'DARKTOOL: email thử', '<p>Đây là email thử từ DARKTOOL. Nếu bạn nhận được thư này, cấu hình gửi email đã hoạt động.</p>');
+      return send(res, 200, { ok: true, to: em }), true;
+    } catch (e) {
+      return fail(res, 502, e.message), true;
+    }
+  }
   if (m === 'POST' && p === '/api/ai/ask') {
     const b = await readBody(req);
     const last = (Array.isArray(b.messages) ? b.messages : []).filter(x => x && x.role === 'user').pop();
@@ -881,12 +1003,19 @@ function aiNorm(s) { return String(s || '').toLowerCase().replace(/đ/g, 'd').no
 function aiAnswer(q) {
   const t = aiNorm(q);
   let best = null, score = 0;
-  for (const f of AI_FAQ) {
+  for (const f of [...(db.faqCustom || []), ...AI_FAQ]) {
     const s = f.k.reduce((n, w) => n + (t.includes(w) ? 1 : 0), 0);
     if (s > score) { score = s; best = f; }
   }
   return best ? best.a : AI_FALLBACK;
 }
+function eh(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function notifyUser(username, subject, html) {
+  const em = (db.users[username] || {}).email;
+  if (!em || (!RESEND_API_KEY && !BREVO_API_KEY)) return;
+  sendMail(em, subject, html).catch(() => {});
+}
+function faqOut() { return (db.faqCustom || []).map(x => ({ id: x.id, keys: x.k, a: x.a })); }
 function adminToolsOut() { return (db.adminTools || []).slice().sort((a, b) => b.created - a.created).map(x => ({ id: x.id, title: x.title, tagline: x.tagline, desc: x.desc, url: x.url, btn: x.btn, icon: x.icon, image: x.image || '', created: x.created })); }
 const BACKUP_DIR = path.join(path.dirname(DATA_FILE), 'backups');
 function backupNow() {
@@ -1231,6 +1360,7 @@ async function handleLaunchApi(req, res, url) {
       if (!(amount >= xo.amountVnd)) { send(res, 200, { ok: true, matched: false, reason: 'underpaid' }); return true; }
       xo.status = 'paid'; xo.paidAt = Date.now(); xo.txId = txId; xo.paidAmount = amount;
       xuAdd(xo.owner, xo.xu, `Nạp xu qua VietQR: +${xo.xu} xu`);
+      notifyUser(xo.owner, 'DARKTOOL: đã nạp ' + xo.xu + ' xu', '<p>Bạn đã nạp thành công <b>+' + xo.xu + ' xu</b>. Cảm ơn bạn đã dùng DARKTOOL.</p>');
       if (txId) db.launch.tx.push(txId);
       save();
       send(res, 200, { ok: true, matched: true, kind: 'xu' });
@@ -1387,6 +1517,8 @@ async function handleLaunchApi(req, res, url) {
       else if (b.decision === 'reject') { item.status = 'rejected'; item.reason = clean(b.reason, 300); refundLaunch(item); }
       else { fail(res, 400, 'Quyết định không hợp lệ.'); return true; }
       item.decidedAt = Date.now();
+      notifyUser(item.owner, item.status === 'approved' ? 'DARKTOOL: tool của bạn đã được duyệt' : 'DARKTOOL: tool của bạn chưa được duyệt',
+        item.status === 'approved' ? `<p>Tool <b>${eh(item.name)}</b> đã được duyệt và hiển thị trong Tool Online.</p>` : `<p>Tool <b>${eh(item.name)}</b> chưa được duyệt${item.reason ? ': ' + eh(item.reason) : '.'}</p><p>Xu đã được hoàn lại.</p>`);
       save();
       send(res, 200, launchPublic(item));
       return true;
@@ -1396,11 +1528,19 @@ async function handleLaunchApi(req, res, url) {
 }
 
 // ---------- Máy chủ ----------
+const PWA_FILES = {
+  '/manifest.json': { type: 'application/manifest+json; charset=utf-8', body: JSON.stringify({ name: 'DARKTOOL', short_name: 'DARKTOOL', start_url: '/', display: 'standalone', background_color: '#0b0f1a', theme_color: '#8b5cf6', icons: [{ src: '/icon-192.png', sizes: '192x192', type: 'image/png' }, { src: '/icon-512.png', sizes: '512x512', type: 'image/png' }] }) },
+  '/sw.js': { type: 'application/javascript; charset=utf-8', body: "self.addEventListener('install', e => self.skipWaiting());\nself.addEventListener('activate', e => e.waitUntil(self.clients.claim()));\nself.addEventListener('fetch', () => {});\n" },
+  '/icon-192.png': { type: 'image/png', body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAMAAAADACAIAAADdvvtQAAABY0lEQVR42u3SMQ0AAAgEsReKI/wyY4EwN6mCy6Vr4C0SYCAMhIEwEBgIA2EgDAQGwkAYCAOBgTAQBsJAYCAMhIEwEAYCA2EgDISBwEAYCANhIDAQBsJAGAgMhIEwEAbCQGAgDISBMBAYCANhIAwEBsJAGAgDgYEwEAbCQGAgDISBMBAGAgNhIAyEgcBAGAgDYSAwEAbCQBgIDISBMBAGwkBgIAyEgTAQGAgDYSAMBAbCQBgIA4GBMBAGwkAYCAyEgTAQBgIDYSAMhIHAQBgIA2EgMBAGwkAYCAyEgTAQBsJAYCAMhIEwEBgIA2EgDAQGwkAYCAOBgTAQBsJAGAgMhIEwEAYCA2EgDISBwEAYCANhIDAQBsJAGAgDqYCBMBAGwkBgIAyEgTAQGAgDYSAMBAbCQBgIA4GBMBAGwkAYCAyEgTAQBgIDYSAMhIHAQBgIA2EgMBAGwkAYCAOBgTAQBsJAcLX+Y1+1OfFwsQAAAABJRU5ErkJggg==', 'base64') },
+  '/icon-512.png': { type: 'image/png', body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAgAAAAIACAIAAAB7GkOtAAAFnklEQVR42u3VMQ0AAAgEsReKI/wy44GVJlVwy6VrAHgoEgAYAAAGAIABAGAAABgAAAYAgAEAYAAAGAAABgCAAQBgAAAYAAAGAIABAGAAABgAAAYAgAEAYAAAGAAABgCAAQAYAAAGAIABAGAAABgAAAYAgAEAYAAAGAAABgCAAQBgAAAYAAAGAIABAGAAABgAAAYAgAEAYAAAGAAABgCAAQAYgAoABgCAAQBgAAAYAAAGAIABAGAAABgAAAYAgAEAYAAAGAAABgCAAQBgAAAYAAAGAIABAGAAABgAAAYAgAEAYAAABgCAAQBgAAAYAAAGAIABAGAAABgAAAYAgAEAYAAAGAAABgCAAQBgAAAYAAAGAIABAGAAABgAAAYAgAEAYAAABqACgAEAYAAAGAAABgCAAQBgAAAYAAAGAIABAGAAABgAAAYAgAEAYAAAGAAABgCAAQBgAAAYAAAGAIABAGAAABgAgAEAYAAAGAAABgCAAQBgAAAYAAAGAIABAGAAABgAAAYAgAEAYAAAGAAABgCAAQBgAAAYAAAGAIABAGAAABgAgAEAYAAAGAAABgCAAQBgAAAYAAAGAIABAGAAABgAAAYAgAEAYAAAGAAABgCAAQBgAAAYAAAGAIABAGAAABgAAAYAYAAAGAAABgCAAQBgAAAYAAAGAIABAGAAABgAAAYAgAEAYAAAGAAABgCAAQBgAAAYAAAGAIABAGAAABgAAAYAYAAAGAAABgCAAQBgAAAYAAAGAIABAGAAABgAAAYAgAEAYAAAGAAABgCAAQBgAAAYAAAGAIABAGAAABgAAAYAgAEAGAAABgCAAQBgAAAYAAAGAIABAGAAABgAAAYAgAEAYAAAGAAABgCAAQBgAAAYAAAGAIABAGAAABgAAAYAgAEAGAAABgCAAQBgAAAYAAAGAIABAGAAABgAAAYAgAEAYAAAGAAABgCAAQBgAAAYAAAGAIABAGAAABgAAAYAgAEAGIAEAAYAgAEAYAAAGAAABgCAAQBgAAAYAAAGAIABAGAAABgAAAYAgAEAYAAAGAAABgCAAQBgAAAYAAAGAIABAGAAAAYAgAEAYAAAGAAABgCAAQBgAAAYAAAGAIABAGAAABgAAAYAgAEAYAAAGAAABgCAAQBgAAAYAAAGAIABAGAAAAagAoABAGAAABgAAAYAgAEAYAAAGAAABgCAAQBgAAAYAAAGAIABAGAAABgAAAYAgAEAYAAAGAAABgCAAQBgAAAYAIABAGAAABgAAAYAgAEAYAAAGAAABgCAAQBgAAAYAAAGAIABAGAAABgAAAYAgAEAYAAAGAAABgCAAQBgAAAYAIABqABgAAAYAAAGAIABAGAAABgAAAYAgAEAYAAAGAAABgCAAQBgAAAYAAAGAIABAGAAABgAAAYAgAEAYAAAGAAABgBgAAAYAAAGAIABAGAAABgAAAYAgAEAYAAAGAAABgCAAQBgAAAYAAAGAIABAGAAABgAAAYAgAEAYAAAGAAABgBgAAAYAAAGAIABAGAAABgAAAYAgAEAYAAAGAAABgCAAQBgAAAYAAAGAIABAGAAABgAAAYAgAEAYAAAGAAABgCAAQAYAAAGAIABAGAAABgAAAYAgAEAYAAAGAAABgCAAQBgAAAYAAAGAIABAGAAABgAAAYAgAEAYAAAGAAABgCAAQAYAAAGAIABAGAAABgAAAYAgAEAYAAAGAAABgCAAQBgAAAYAAAGAIABAGAAABgAAAYAgAEAYAAAGAAABgCAAQBgAAAGAIABAGAAABgAAAYAgAEAYAAAGAAABgCAAQBgAAAYAAAGAIABAGAAABgAAAYAgAEAYAAAGAAABgCAAQBgAAAGAIABAGAAABgAAAYAgAEAYAAAGAAABgCAAQBgAAAYAAAGAIABAGAAABgAAAYAgAEAcLMMMW/NdPjzIAAAAABJRU5ErkJggg==', 'base64') },
+};
+function servePwa(res, p) { const f = PWA_FILES[p]; res.writeHead(200, { 'Content-Type': f.type, 'Cache-Control': 'public, max-age=3600' }); return res.end(f.body); }
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
   try {
     if (url.pathname.startsWith('/api/')) return await handleApi(req, res, url);
     if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); return res.end(); }
+    if (PWA_FILES[url.pathname]) return servePwa(res, url.pathname);
     const name = PUBLIC_FILES[url.pathname];
     if (!name) {
       res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
