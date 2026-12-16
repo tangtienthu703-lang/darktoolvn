@@ -1,10 +1,10 @@
 {
-  "ts": 1797411804971,
+  "ts": 1797422783983,
   "pin": "",
   "ui": {
-    "c1": "#1bee93",
-    "c2": "",
-    "c3": "",
+    "c1": "#ff0000",
+    "c2": "#ff4000",
+    "c3": "#f60909",
     "radius": 32,
     "zoom": 100,
     "brand": "",
@@ -39,7 +39,7 @@
   },
   "notices": [],
   "maint": {
-    "on": true,
+    "on": false,
     "title": "Website đang bảo trì",
     "msg": "Uptime web",
     "eta": "Sau ít phút sau"
