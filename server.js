@@ -184,6 +184,12 @@ const PARTNER_SNAPSHOT = [
  }
 ];
 let partnerCache = { at: 0, items: null };
+// Bỏ các câu "Xem video hướng dẫn ..." (kèm link t.me của đối tác) khỏi mô tả, và bỏ dòng trống
+function cleanPartnerDesc(d) {
+  return String(d ?? '').replace(/\r\n?/g, '\n').split('\n')
+    .map(l => l.replace(/\s*(?:\|\s*)?Xem video hướng dẫn\b.*$/i, '').trim())
+    .filter(Boolean).join('\n').slice(0, 1500);
+}
 function normPartner(list) {
   return (Array.isArray(list) ? list : []).slice(0, 100).map(x => {
     x = x || {};
@@ -192,7 +198,7 @@ function normPartner(list) {
       id: clean(x.id, 40), name: clean(x.name, 200), category: clean(x.category, 120),
       price: num(x.price, 1e12), originalPrice: num(x.originalPrice, 1e12), discountPercent: num(x.discountPercent, 100),
       stock: Math.floor(num(x.stock, 1e9)), min: Math.floor(num(x.min, 1e9)), max: Math.floor(num(x.max, 1e9)),
-      description: String(x.description ?? '').replace(/\r\n?/g, '\n').slice(0, 1500),
+      description: cleanPartnerDesc(x.description),
     };
   }).filter(x => x.id && x.name);
 }
