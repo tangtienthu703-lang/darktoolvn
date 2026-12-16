@@ -144,6 +144,9 @@ label.lbl{display:block;font-size:12px;font-weight:600;letter-spacing:.05em;text
 .pp-price{margin-top:auto;display:flex;align-items:baseline;gap:6px;padding-top:8px}
 .pp-price b{font-size:24px;color:var(--violet)}
 .pp-price small{color:var(--muted);font-size:14px}
+.pp-policy ol{margin:0;padding-left:20px;display:grid;gap:10px;color:var(--muted);font-size:14px;line-height:1.65}
+.pp-policy b{color:var(--text,inherit)}
+.pp-policy a{color:var(--violet)}
 .pp-buy{display:block;text-align:center;width:100%}
 .pp-buy[aria-disabled="true"]{pointer-events:none;opacity:.5}
 .bug-adm-imgs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
@@ -4008,7 +4011,19 @@ function ppRender(){
 }
 function partnerHTML(){
   return `<div class="page-head"><h1>Sản phẩm đối tác</h1><p>Các sản phẩm từ đối tác của DarkTool. Giá và tồn kho hiển thị bên dưới.</p></div>
-  <section class="card"><div class="chips" id="ppChips" style="margin-bottom:12px"></div><div id="ppBody"><p class="hint">Đang tải sản phẩm...</p></div><p class="hint" id="ppNote" style="margin:12px 0 0"></p></section>`;
+  <section class="card"><div class="chips" id="ppChips" style="margin-bottom:12px"></div><div id="ppBody"><p class="hint">Đang tải sản phẩm...</p></div><p class="hint" id="ppNote" style="margin:12px 0 0"></p></section>
+  <section class="card pp-policy" id="ppPolicy" style="margin-top:16px">
+    <h3 style="margin:0 0 4px">${ic('alert',16)} Chính sách mua hàng &amp; bảo hành</h3>
+    <p class="hint" style="margin:0 0 10px">Vui lòng đọc kỹ trước khi mua sản phẩm của đối tác.</p>
+    <ol>
+      <li><b>Đơn vị bán hàng.</b> Sản phẩm do đối tác cung cấp. DarkTool chỉ giới thiệu. Khi bấm <b>Mua ngay</b>, bạn được chuyển sang trang của đối tác để chọn số lượng, thanh toán và nhận hàng.</li>
+      <li><b>Giá và tồn kho.</b> Giá và số lượng còn lại lấy từ đối tác và có thể thay đổi bất kỳ lúc nào. Giá cuối cùng là giá hiển thị trên trang thanh toán của đối tác.</li>
+      <li><b>Bảo hành.</b> Mỗi sản phẩm có thời hạn và điều kiện bảo hành riêng, ghi ngay trong mô tả sản phẩm (ví dụ: bảo hành 1 đổi 1 nếu tài khoản đăng nhập bị Banned hoặc bị chặn tạo video trong thời hạn đã nêu). Hết thời hạn đó thì không còn được bảo hành.</li>
+      <li><b>Lưu ý khi sử dụng.</b> Hãy làm đúng hướng dẫn trong mô tả, ví dụ lấy mã đăng nhập ở đường dẫn được nêu và dùng Redeem code trong thời gian quy định (nếu sản phẩm có ghi). Dùng sai cách hoặc để quá hạn có thể không được bảo hành.</li>
+      <li><b>Sản phẩm đã giao.</b> Tài khoản, proxy là hàng số, nên hãy kiểm tra ngay sau khi nhận. Khi có sự cố, hãy báo cho đối tác trong thời hạn bảo hành kèm thông tin đơn hàng.</li>
+      <li><b>Hỗ trợ.</b> Cần hỏi thêm về sản phẩm, bạn xem các kênh ở trang <a href="#/contact">Liên hệ</a> hoặc làm việc trực tiếp với đối tác tại <a href="https://botocit.com/shop#muse-ai" target="_blank" rel="noopener noreferrer nofollow">botocit.com</a>.</li>
+    </ol>
+  </section>`;
 }
 async function initPartner(){
   $('ppChips').onclick=e=>{const b=e.target.closest('[data-ppc]');if(b){PP_CAT=b.dataset.ppc;ppRender()}};
