@@ -129,20 +129,23 @@ label.lbl{display:block;font-size:12px;font-weight:600;letter-spacing:.05em;text
 .bug-th button{position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;border:0;background:rgba(0,0,0,.7);color:#fff;font-size:14px;line-height:1;cursor:pointer}
 .bug-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .bug-err{color:#fb7185;font-size:13px;min-height:16px}
-.pp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
-.pp-card{display:flex;flex-direction:column;gap:8px;padding:14px;border:1px solid var(--border);border-radius:14px;background:var(--surface-hi)}
-.pp-card.out{opacity:.7}
-.pp-name{font-weight:700;line-height:1.4;word-break:break-word}
-.pp-price{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
-.pp-price b{font-size:20px}
-.pp-price s{color:var(--faint);font-size:13px}
-.pp-off{background:#ef4444;color:#fff;font-size:12px;font-weight:700;padding:2px 7px;border-radius:999px}
-.pp-stock{font-size:13px;font-weight:600;color:var(--ok)}
-.pp-stock.no{color:#fb7185}
-.pp-card details summary{cursor:pointer;color:var(--muted);font-size:13px}
-.pp-desc{margin:8px 0 0;font-size:13px;line-height:1.6;white-space:pre-wrap;word-break:break-word;color:var(--muted)}
-.pp-desc a{color:var(--violet)}
-.pp-foot{margin-top:auto;display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.pp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.pp-card{display:flex;flex-direction:column;gap:12px;padding:18px;border:1px solid var(--border);border-radius:18px;background:var(--surface-hi);min-height:300px}
+.pp-card.out{opacity:.75}
+.pp-top{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:26px}
+.pp-sale{display:inline-flex;align-items:center;gap:4px;background:linear-gradient(90deg,#ef4444,#f97316);color:#fff;font-size:12px;font-weight:800;padding:4px 10px;border-radius:999px;letter-spacing:.3px}
+.pp-badge{margin-left:auto;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;border:1px solid;white-space:nowrap}
+.pp-badge.ok{color:#22c55e;border-color:rgba(34,197,94,.45);background:rgba(34,197,94,.1)}
+.pp-badge.low{color:#f59e0b;border-color:rgba(245,158,11,.5);background:rgba(245,158,11,.1)}
+.pp-badge.no{color:#fb7185;border-color:rgba(251,113,133,.5);background:rgba(251,113,133,.1)}
+.pp-name{font-size:16px;font-weight:700;line-height:1.4;word-break:break-word;margin:0}
+.pp-list{margin:0;padding-left:20px;display:grid;gap:6px;color:var(--muted);font-size:14px;line-height:1.55;word-break:break-word}
+.pp-list a{color:var(--violet)}
+.pp-price{margin-top:auto;display:flex;align-items:baseline;gap:6px;padding-top:8px}
+.pp-price b{font-size:24px;color:var(--violet)}
+.pp-price small{color:var(--muted);font-size:14px}
+.pp-buy{display:block;text-align:center;width:100%}
+.pp-buy[aria-disabled="true"]{pointer-events:none;opacity:.5}
 .bug-adm-imgs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .bug-adm-imgs img{width:84px;height:84px;object-fit:cover;border-radius:8px;border:1px solid var(--border);cursor:zoom-in;background:var(--surface-hi)}
 
@@ -3982,13 +3985,16 @@ let PP_CAT='all',PP_DATA=null;
 const ppMoney=n=>Number(n||0).toLocaleString('vi-VN')+'đ';
 function ppLinkify(t){return esc(t).replace(/(https?:\/\/[^\s<]+)/g,u=>`<a href="${u}" target="_blank" rel="noopener noreferrer nofollow">${u}</a>`)}
 function ppCardHTML(x,buyUrl){
-  const out=x.stock<=0;
+  const out=x.stock<=0,low=!out&&x.stock<=10;
+  const shown=x.originalPrice>0?x.originalPrice:x.price;
+  const badge=out?'<span class="pp-badge no">Hết hàng</span>':low?`<span class="pp-badge low">Sắp hết · còn ${x.stock.toLocaleString('vi-VN')}</span>`:`<span class="pp-badge ok">Còn ${x.stock.toLocaleString('vi-VN')}</span>`;
+  const lines=String(x.description||'').split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
   return `<div class="pp-card ${out?'out':''}">
-    <div class="pp-name">${esc(x.name)}</div>
-    <div class="pp-price"><b>${ppMoney(x.price)}</b>${x.originalPrice>x.price?`<s>${ppMoney(x.originalPrice)}</s>`:''}${x.discountPercent>0?`<span class="pp-off">-${Math.round(x.discountPercent)}%</span>`:''}</div>
-    <div class="pp-stock ${out?'no':''}">${out?'Hết hàng':'Còn '+x.stock.toLocaleString('vi-VN')+' sản phẩm'}${x.min>1?` · Mua tối thiểu ${x.min.toLocaleString('vi-VN')}`:''}</div>
-    ${x.description?`<details><summary>Xem chi tiết &amp; bảo hành</summary><p class="pp-desc">${ppLinkify(x.description)}</p></details>`:''}
-    ${buyUrl?`<div class="pp-foot"><a class="btn" href="${esc(buyUrl)}" target="_blank" rel="noopener noreferrer nofollow" ${out?'aria-disabled="true" style="pointer-events:none;opacity:.5"':''}>Mua ngay</a></div>`:''}
+    <div class="pp-top">${!out&&x.discountPercent>0?'<span class="pp-sale">🔥 SALE</span>':''}${badge}</div>
+    <h3 class="pp-name">${esc(x.name)}</h3>
+    ${lines.length?`<ul class="pp-list">${lines.map(l=>`<li>${ppLinkify(l)}</li>`).join('')}</ul>`:''}
+    <div class="pp-price"><b>${ppMoney(shown)}</b><small>/ tài khoản</small></div>
+    ${out?'<span class="btn pp-buy" aria-disabled="true">Hết hàng</span>':`<a class="btn pp-buy" href="${esc(buyUrl||'https://botocit.com/shop#muse-ai')}" target="_blank" rel="noopener noreferrer nofollow">Mua ngay</a>`}
   </div>`;
 }
 function ppRender(){

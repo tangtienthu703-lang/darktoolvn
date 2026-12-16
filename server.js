@@ -108,7 +108,7 @@ async function sendMail(to, subject, html) {
 // PARTNER_API_URL: địa chỉ API của đối tác (trả về JSON dạng { data: [...] }). Nếu chưa đặt hoặc lỗi thì dùng dữ liệu mẫu bên dưới.
 // PARTNER_BUY_URL: trang mua hàng của đối tác (https), dùng cho nút "Mua ngay".
 const PARTNER_API_URL = process.env.PARTNER_API_URL || '';
-const PARTNER_BUY_URL = /^https:\/\/[^\s]{3,300}$/i.test(process.env.PARTNER_BUY_URL || '') ? process.env.PARTNER_BUY_URL : '';
+const PARTNER_BUY_URL = /^https:\/\/[^\s]{3,300}$/i.test(process.env.PARTNER_BUY_URL || '') ? process.env.PARTNER_BUY_URL : 'https://botocit.com/shop#muse-ai';
 const PARTNER_SNAPSHOT = [
  {
   "id": "8",
