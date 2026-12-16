@@ -3127,7 +3127,7 @@ function wcLogTab(){
   const l=store.get('darktool_wc_log',[]);
   return `<section class="card"><h3>${ic('list',16)} Nhật ký thao tác</h3><p class="hint">Ghi lại các lần chỉnh sửa Website Control trên trình duyệt này (tối đa 60 mục gần nhất).</p>${l.length?l.map(x=>`<div class="wc-row" style="margin-top:6px"><div><b>${esc(x.a)}</b><br><small style="color:var(--muted)">${new Date(x.t).toLocaleString('vi-VN')}${x.u?' · '+esc(x.u):''}</small></div></div>`).join(''):'<p class="hint">Chưa có thao tác nào.</p>'}<div class="btn-row" style="margin-top:12px"><button class="btn-danger" type="button" id="wcLogClear">Xóa nhật ký</button></div></section>`;
 }
-let WC_AT=null,WC_AT_LOADED=false;
+let WC_AT=null,WC_AT_LOADED=false,WC_AT_EDIT=null;
 async function wcAtLoad(){
   if(!SRV.on){WC_AT=[];return}
   const r=await api('GET','/api/admin-tools');
@@ -3139,30 +3139,41 @@ async function wcAtLoad(){
 function wcAdToolsTab(){
   if(!WC_AT_LOADED)wcAtLoad();
   const list=WC_AT||[];
-  const rows=list.length?list.map(x=>`<div class="wc-row"><div class="wc-row-main"><b>${esc(x.icon||'')} ${esc(x.title)}</b><small>${esc(x.url)}</small></div><button class="btn-ghost" data-wc-atdel="${esc(x.id)}" type="button">Xóa</button></div>`).join(''):'<p class="hint">Chưa có tool nào do quản trị viên đăng.</p>';
+  const ed=WC_AT_EDIT?list.find(x=>x.id===WC_AT_EDIT):null;
+  if(WC_AT_EDIT&&!ed)WC_AT_EDIT=null;
+  const v=k=>esc(ed?(ed[k]||''):(k==='btn'?'Xem chi tiết':''));
+  const rows=list.length?list.map(x=>`<div class="wc-row"><div class="wc-row-main"><b>${esc(x.icon||'')} ${esc(x.title)}</b><small>${esc(x.url)}</small></div><div style="display:flex;gap:8px;flex-shrink:0"><button class="btn-ghost" data-wc-atedit="${esc(x.id)}" type="button">Sửa</button><button class="btn-ghost" data-wc-atdel="${esc(x.id)}" type="button">Xóa</button></div></div>`).join(''):'<p class="hint">Chưa có tool nào do quản trị viên đăng.</p>';
+  const cur=ed&&ed.image?`<div class="hint" style="margin-top:8px">Đang dùng ảnh hiện tại. <label style="cursor:pointer"><input type="checkbox" id="wcAtRmImg" style="vertical-align:middle"> Xóa ảnh này</label></div>`:'';
   return `<div class="card" style="margin-bottom:14px">
-    <h3 style="margin:0 0 4px">Đăng tool online</h3>
-    <p class="hint">Tool đăng ở đây hiện ngay trên trang Tool Online, phía trên danh sách của thành viên. Chỉ quản trị viên đăng được, không cần đẩy lên GitHub.</p>
+    <h3 style="margin:0 0 4px">${ed?'Sửa tool':'Đăng tool online'}</h3>
+    <p class="hint">${ed?'Thay đổi sẽ hiện ngay trên trang Tool Online.':'Tool đăng ở đây hiện ngay trên trang Tool Online, phía trên danh sách của thành viên. Chỉ quản trị viên đăng được, không cần đẩy lên GitHub.'}</p>
     <label class="lbl" for="wcAtTitle">Tên tool</label>
-    <input class="inp" id="wcAtTitle" maxlength="80" placeholder="Ví dụ: Video Editor AI">
+    <input class="inp" id="wcAtTitle" maxlength="80" value="${v('title')}" placeholder="Ví dụ: Video Editor AI">
     <label class="lbl" for="wcAtTag">Mô tả ngắn</label>
-    <input class="inp" id="wcAtTag" maxlength="120" placeholder="Tool tạo storyBoard như người que...">
+    <input class="inp" id="wcAtTag" maxlength="120" value="${v('tagline')}" placeholder="Tool tạo storyBoard như người que...">
     <label class="lbl" for="wcAtDesc">Mô tả chi tiết (tùy chọn)</label>
-    <textarea class="inp ta" id="wcAtDesc" maxlength="600" rows="3" placeholder="Giới thiệu tính năng..."></textarea>
+    <textarea class="inp ta" id="wcAtDesc" maxlength="600" rows="3" placeholder="Giới thiệu tính năng...">${v('desc')}</textarea>
     <label class="lbl" for="wcAtUrl">Link truy cập</label>
-    <input class="inp" id="wcAtUrl" placeholder="https://...">
+    <input class="inp" id="wcAtUrl" value="${v('url')}" placeholder="https://...">
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-      <div><label class="lbl" for="wcAtBtn">Chữ trên nút</label><input class="inp" id="wcAtBtn" maxlength="24" value="Xem chi tiết"></div>
-      <div><label class="lbl" for="wcAtIcon">Biểu tượng (emoji, tùy chọn)</label><input class="inp" id="wcAtIcon" maxlength="8" placeholder="🎬"></div>
+      <div><label class="lbl" for="wcAtBtn">Chữ trên nút</label><input class="inp" id="wcAtBtn" maxlength="24" value="${v('btn')}"></div>
+      <div><label class="lbl" for="wcAtIcon">Biểu tượng (emoji, tùy chọn)</label><input class="inp" id="wcAtIcon" maxlength="8" value="${v('icon')}" placeholder="🎬"></div>
     </div>
     <label class="lbl" for="wcAtImg">Ảnh chụp màn hình (tùy chọn)</label>
     <input type="file" id="wcAtImg" accept="image/*">
-    <button class="btn" id="wcAtAdd" type="button" style="margin-top:14px">Đăng tool</button>
+    ${cur}
+    <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
+      <button class="btn" id="wcAtAdd" type="button">${ed?'Lưu thay đổi':'Đăng tool'}</button>
+      ${ed?'<button class="btn-ghost" id="wcAtCancel" type="button">Hủy sửa</button>':''}
+    </div>
   </div>
   <div class="card"><h3 style="margin:0 0 4px">Tool đã đăng (${list.length})</h3>${rows}</div>`;
 }
 document.addEventListener('click',async e=>{
   const t=e.target;
+  if(t.closest('#wcAtCancel')){WC_AT_EDIT=null;wcTab();return}
+  const edBtn=t.closest('[data-wc-atedit]');
+  if(edBtn){WC_AT_EDIT=edBtn.dataset.wcAtedit;wcTab();window.scrollTo({top:0,behavior:'smooth'});return}
   if(t.closest('#wcAtAdd')){
     const title=$('wcAtTitle').value.trim(),url=$('wcAtUrl').value.trim();
     if(!title)return toast('Nhập tên tool.',false);
@@ -3170,11 +3181,15 @@ document.addEventListener('click',async e=>{
     let image='';
     const f=$('wcAtImg').files[0];
     if(f){try{image=await imgToDataURL(f,1200,.85)}catch(x){return toast(x.message||'Không đọc được ảnh.',false)}}
+    const body={title,tagline:$('wcAtTag').value.trim(),desc:$('wcAtDesc').value.trim(),url,btn:$('wcAtBtn').value.trim(),icon:$('wcAtIcon').value.trim(),image};
+    const editing=WC_AT_EDIT;
+    if(editing)body.removeImage=!!$('wcAtRmImg')?.checked;
     const btn=$('wcAtAdd');btn.disabled=true;
-    const r=await api('POST','/api/admin-tools',{title,tagline:$('wcAtTag').value.trim(),desc:$('wcAtDesc').value.trim(),url,btn:$('wcAtBtn').value.trim(),icon:$('wcAtIcon').value.trim(),image});
+    const r=editing?await api('PUT','/api/admin-tools/'+editing,body):await api('POST','/api/admin-tools',body);
     btn.disabled=false;
-    if(!r.ok)return toast(r.data.error||'Không đăng được tool.',false);
-    WC_AT=r.data.items||[];WC_AT_LOADED=true;wcTab();toast('Đã đăng tool online.');
+    if(!r.ok)return toast(r.data.error||'Không lưu được tool.',false);
+    WC_AT=r.data.items||[];WC_AT_LOADED=true;WC_AT_EDIT=null;wcTab();
+    toast(editing?'Đã lưu thay đổi tool.':'Đã đăng tool online.');
     return;
   }
   const del=t.closest('[data-wc-atdel]');
@@ -3182,7 +3197,7 @@ document.addEventListener('click',async e=>{
     if(!confirm('Xóa tool này khỏi trang Tool Online?'))return;
     const r=await api('DELETE','/api/admin-tools/'+del.dataset.wcAtdel);
     if(!r.ok)return toast(r.data.error||'Không xóa được tool.',false);
-    WC_AT=r.data.items||[];wcTab();toast('Đã xóa tool.');
+    WC_AT=r.data.items||[];if(WC_AT_EDIT===del.dataset.wcAtdel)WC_AT_EDIT=null;wcTab();toast('Đã xóa tool.');
   }
 });
 function wcTab(){
@@ -4897,7 +4912,7 @@ async function initAdmin(){
   const d=r.data;
   $('admBox').innerHTML=`
     <div class="prof-stats" style="margin-bottom:16px"><div><b>${d.counts.users}</b><span>Tài khoản</span></div><div><b>${d.counts.posts}</b><span>Góp ý</span></div><div><b>${d.counts.visits}</b><span>Lượt truy cập</span></div></div>
-    <section class="card"><h3>Tài khoản gần đây</h3><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Tên đăng nhập</th><th>Ngày tạo</th><th>Trạng thái</th><th></th></tr></thead><tbody>${d.users.map(u=>`<tr><td><b>${esc(u.username)}</b>${u.admin?' <span class="pill">quản trị</span>':''}</td><td>${new Date(u.created).toLocaleDateString('vi-VN')}</td><td>${u.banned?'Đã khóa':'Hoạt động'}</td><td>${u.admin?'':`<button class="btn-ghost" data-aban="${esc(u.username)}" data-banned="${u.banned?'0':'1'}" type="button" style="padding:6px 10px;font-size:12px">${u.banned?'Mở khóa':'Khóa'}</button>`}</td></tr>`).join('')}</tbody></table></div></section>
+    <section class="card"><h3>Tài khoản gần đây</h3><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Tên đăng nhập</th><th>Email đăng ký</th><th>Ngày tạo</th><th>Trạng thái</th><th></th></tr></thead><tbody>${d.users.map(u=>`<tr><td><b>${esc(u.username)}</b>${u.admin?' <span class="pill">quản trị</span>':''}</td><td style="word-break:break-all">${esc(u.email||'—')}</td><td>${new Date(u.created).toLocaleDateString('vi-VN')}</td><td>${u.banned?'Đã khóa':'Hoạt động'}</td><td>${u.admin?'':`<button class="btn-ghost" data-aban="${esc(u.username)}" data-banned="${u.banned?'0':'1'}" type="button" style="padding:6px 10px;font-size:12px">${u.banned?'Mở khóa':'Khóa'}</button>`}</td></tr>`).join('')}</tbody></table></div></section>
     <section class="card" style="margin-top:16px"><h3>Góp ý gần đây</h3>${d.posts.map(p=>`<div class="pd-kv" style="align-items:flex-start"><div style="min-width:0"><b>${uLink(p.author,p.author)}</b> <small style="color:var(--faint)">${esc(p.tool||'')}</small><div style="margin-top:4px;color:var(--muted);white-space:pre-wrap">${esc(p.text)}</div></div><button class="btn-danger" data-adel="${esc(p.id)}" type="button" style="padding:6px 10px;font-size:12px;flex-shrink:0">Xóa</button></div>`).join('')||'<p class="hint">Chưa có góp ý.</p>'}</section>`;
 }
 

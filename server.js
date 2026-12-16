@@ -432,6 +432,26 @@ async function handleApi(req, res, url) {
     save();
     return send(res, 201, { items: adminToolsOut() }), true;
   }
+  const adtPut = p.match(/^\/api\/admin-tools\/([a-f0-9]{12})$/);
+  if (m === 'PUT' && adtPut) {
+    const me = authUser(req);
+    if (!me || !isAdmin(me)) return fail(res, 403, 'Chỉ quản trị viên được sửa tool.'), true;
+    const it = (db.adminTools || []).find(x => x.id === adtPut[1]);
+    if (!it) return fail(res, 404, 'Không tìm thấy tool này.'), true;
+    const b = await readBody(req, 4 * 1024 * 1024);
+    const title = clean(b.title, 80);
+    if (!title) return fail(res, 400, 'Nhập tên tool.'), true;
+    const url = clean(b.url, 300);
+    if (!AT_URL_RE.test(url)) return fail(res, 400, 'Link tool phải bắt đầu bằng http:// hoặc https://'), true;
+    const image = String(b.image ?? '');
+    if (image && !/^data:image\/(jpeg|png|webp);base64,/.test(image)) return fail(res, 400, 'Ảnh phải là JPG, PNG hoặc WebP.'), true;
+    if (image.length > 2.8 * 1024 * 1024) return fail(res, 413, 'Ảnh quá lớn, hãy chọn ảnh nhỏ hơn.'), true;
+    Object.assign(it, { title, tagline: clean(b.tagline, 120), desc: clean(b.desc, 600), url, btn: clean(b.btn, 24) || 'Xem chi tiết', icon: clean(b.icon, 8), updated: Date.now() });
+    if (b.removeImage === true) it.image = '';
+    else if (image) it.image = image;
+    save();
+    return send(res, 200, { items: adminToolsOut() }), true;
+  }
   const adtDel = p.match(/^\/api\/admin-tools\/([a-f0-9]{12})$/);
   if (m === 'DELETE' && adtDel) {
     const me = authUser(req);
@@ -725,7 +745,7 @@ async function handleApi(req, res, url) {
     const me = authUser(req);
     if (!me || !isAdmin(me)) return fail(res, 403, 'Chỉ quản trị viên mới xem được.');
     return send(res, 200, {
-      users: Object.entries(db.users).map(([k, u]) => ({ username: k, created: u.created, banned: !!u.banned, admin: isAdmin(k) })).sort((a, b) => b.created - a.created).slice(0, 200),
+      users: Object.entries(db.users).map(([k, u]) => ({ username: k, created: u.created, banned: !!u.banned, admin: isAdmin(k), email: u.email || '' })).sort((a, b) => b.created - a.created).slice(0, 200),
       posts: db.posts.slice(0, 100).map(x => ({ id: x.id, author: x.author, tool: x.tool, text: x.text, created: x.created, votes: x.votes.length })),
       counts: { users: Object.keys(db.users).length, posts: db.posts.length, visits: (db.stats && db.stats.visits) || 0 },
     });
