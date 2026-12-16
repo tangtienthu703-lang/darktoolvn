@@ -129,6 +129,20 @@ label.lbl{display:block;font-size:12px;font-weight:600;letter-spacing:.05em;text
 .bug-th button{position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;border:0;background:rgba(0,0,0,.7);color:#fff;font-size:14px;line-height:1;cursor:pointer}
 .bug-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .bug-err{color:#fb7185;font-size:13px;min-height:16px}
+.pp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.pp-card{display:flex;flex-direction:column;gap:8px;padding:14px;border:1px solid var(--border);border-radius:14px;background:var(--surface-hi)}
+.pp-card.out{opacity:.7}
+.pp-name{font-weight:700;line-height:1.4;word-break:break-word}
+.pp-price{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.pp-price b{font-size:20px}
+.pp-price s{color:var(--faint);font-size:13px}
+.pp-off{background:#ef4444;color:#fff;font-size:12px;font-weight:700;padding:2px 7px;border-radius:999px}
+.pp-stock{font-size:13px;font-weight:600;color:var(--ok)}
+.pp-stock.no{color:#fb7185}
+.pp-card details summary{cursor:pointer;color:var(--muted);font-size:13px}
+.pp-desc{margin:8px 0 0;font-size:13px;line-height:1.6;white-space:pre-wrap;word-break:break-word;color:var(--muted)}
+.pp-desc a{color:var(--violet)}
+.pp-foot{margin-top:auto;display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .bug-adm-imgs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .bug-adm-imgs img{width:84px;height:84px;object-fit:cover;border-radius:8px;border:1px solid var(--border);cursor:zoom-in;background:var(--surface-hi)}
 
@@ -3082,7 +3096,7 @@ function wcCopy(t,done){
   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done,fb);else fb();
 }
 /* ===== Website Control: mở rộng ===== */
-const WC_PAGES=['community','online','badges','leaderboard','wallet','giftcode','contact','languages','gaming','os','devstudio','engine','apps','packs','video','image','pdf','builder','insights','multi','launch','donate','chat'];
+const WC_PAGES=['community','online','partner','badges','leaderboard','wallet','giftcode','contact','languages','gaming','os','devstudio','engine','apps','packs','video','image','pdf','builder','insights','multi','launch','donate','chat'];
 const WC_COMMIT={overview:'Dong bo cau hinh',ui:'Cap nhat giao dien',cats:'Cap nhat danh muc tool',tools:'Cap nhat tool',pages:'Cap nhat trang',notice:'Cap nhat thong bao',popup:'Cap nhat popup',maint:'Cap nhat bao tri',ver:'Phat hanh phien ban',gift:'Cap nhat giftcode',data:'Cap nhat cau hinh',log:'Cap nhat cau hinh'};
 const wcPageOff=p=>wcCfg().pages.off.includes(p);
 const wcPageClosed=p=>p!=='dashboard'&&p!=='tool'&&p!=='admin'&&wcPageOff(p)&&!wcAdmin();
@@ -3492,7 +3506,8 @@ const PAGES=[
 {n:'Hồ sơ',h:'#/profile',i:'user',g:'Trang'},
 {n:'Cài đặt',h:'#/settings',i:'settings',g:'Trang'},
 {n:'Ngôn ngữ thế giới',h:'#/languages',i:'globe',g:'Trang'},
-{n:'Cộng đồng & Góp ý',h:'#/community',i:'user',g:'Trang'}
+{n:'Cộng đồng & Góp ý',h:'#/community',i:'user',g:'Trang'},
+{n:'Sản phẩm đối tác',h:'#/partner',i:'tag',g:'Trang'}
 ];
 
 /* Tiện ích chung & Tải về máy */
@@ -3772,7 +3787,7 @@ const SUP_TG_URL='https://t.me/+4rKKGmf00iliYzA1';   // dán link Telegram (ví 
 const SUP_DC_URL='https://discord.com/invite/4mqSXs3Gjt';   // dán link mời Discord (ví dụ https://discord.gg/xxxx) vào đây; để trống thì ẩn nút
 const SUP_FB_URL='https://www.facebook.com/tien.thu.1008';   // link Facebook (để trống thì ẩn nút)
 function supInit(){const tg=$('supTg'),dc=$('supDc'),fb=$('supFb');if(tg){tg.hidden=!SUP_TG_URL;tg.href=SUP_TG_URL||'#'}if(dc){dc.hidden=!SUP_DC_URL;dc.href=SUP_DC_URL||'#'}if(fb){fb.hidden=!SUP_FB_URL;fb.href=SUP_FB_URL||'#'}}
-const TN_TABS=[['#/dashboard','Khám Phá'],['#/community','Cộng Đồng'],['#/online','Tool Online'],['#/badges','Huy Hiệu'],['#/leaderboard','Bảng Xếp Hạng']];
+const TN_TABS=[['#/dashboard','Khám Phá'],['#/community','Cộng Đồng'],['#/online','Tool Online'],['#/partner','Sản Phẩm'],['#/badges','Huy Hiệu'],['#/leaderboard','Bảng Xếp Hạng']];
 function buildNav(){supInit();
   const tabs=$('tnTabs');if(!tabs)return;
   tabs.innerHTML=TN_TABS.filter(([h])=>!wcPageOff(h.slice(2))).map(([h,l])=>`<a href="${h}">${l}</a>`).join('');
@@ -3960,6 +3975,41 @@ function initComm(){
   $('cmExport').onclick=()=>download('darktool-gop-y.json',new Blob([JSON.stringify(commAll(),null,2)],{type:'application/json;charset=utf-8'}));
   renderComm();
   if(SRV.on)refreshComm();
+}
+
+/* Sản phẩm đối tác: trang riêng, nằm trên thanh menu cạnh Khám Phá, Cộng Đồng, Tool Online */
+let PP_CAT='all',PP_DATA=null;
+const ppMoney=n=>Number(n||0).toLocaleString('vi-VN')+'đ';
+function ppLinkify(t){return esc(t).replace(/(https?:\/\/[^\s<]+)/g,u=>`<a href="${u}" target="_blank" rel="noopener noreferrer nofollow">${u}</a>`)}
+function ppCardHTML(x,buyUrl){
+  const out=x.stock<=0;
+  return `<div class="pp-card ${out?'out':''}">
+    <div class="pp-name">${esc(x.name)}</div>
+    <div class="pp-price"><b>${ppMoney(x.price)}</b>${x.originalPrice>x.price?`<s>${ppMoney(x.originalPrice)}</s>`:''}${x.discountPercent>0?`<span class="pp-off">-${Math.round(x.discountPercent)}%</span>`:''}</div>
+    <div class="pp-stock ${out?'no':''}">${out?'Hết hàng':'Còn '+x.stock.toLocaleString('vi-VN')+' sản phẩm'}${x.min>1?` · Mua tối thiểu ${x.min.toLocaleString('vi-VN')}`:''}</div>
+    ${x.description?`<details><summary>Xem chi tiết &amp; bảo hành</summary><p class="pp-desc">${ppLinkify(x.description)}</p></details>`:''}
+    ${buyUrl?`<div class="pp-foot"><a class="btn" href="${esc(buyUrl)}" target="_blank" rel="noopener noreferrer nofollow" ${out?'aria-disabled="true" style="pointer-events:none;opacity:.5"':''}>Mua ngay</a></div>`:''}
+  </div>`;
+}
+function ppRender(){
+  const box=$('ppBody');if(!box||!PP_DATA)return;
+  const items=PP_DATA.items,cats=[...new Set(items.map(x=>x.category).filter(Boolean))];
+  if(PP_CAT!=='all'&&!cats.includes(PP_CAT))PP_CAT='all';
+  const list=items.filter(x=>PP_CAT==='all'||x.category===PP_CAT).sort((a,b)=>(b.stock>0)-(a.stock>0));
+  $('ppChips').innerHTML=['all',...cats].map(c=>`<button class="chip ${PP_CAT===c?'on':''}" data-ppc="${esc(c)}" type="button">${c==='all'?'Tất cả':esc(c)} (${c==='all'?items.length:items.filter(x=>x.category===c).length})</button>`).join('');
+  box.innerHTML=list.length?`<div class="pp-grid">${list.map(x=>ppCardHTML(x,PP_DATA.buyUrl)).join('')}</div>`:empty('Chưa có sản phẩm nào.');
+  $('ppNote').textContent=PP_DATA.live?'Giá và tồn kho được cập nhật trực tiếp từ đối tác.':'Giá và tồn kho có thể đã thay đổi, hãy kiểm tra lại khi mua.';
+}
+function partnerHTML(){
+  return `<div class="page-head"><h1>Sản phẩm đối tác</h1><p>Các sản phẩm từ đối tác của DarkTool. Giá và tồn kho hiển thị bên dưới.</p></div>
+  <section class="card"><div class="chips" id="ppChips" style="margin-bottom:12px"></div><div id="ppBody"><p class="hint">Đang tải sản phẩm...</p></div><p class="hint" id="ppNote" style="margin:12px 0 0"></p></section>`;
+}
+async function initPartner(){
+  $('ppChips').onclick=e=>{const b=e.target.closest('[data-ppc]');if(b){PP_CAT=b.dataset.ppc;ppRender()}};
+  const r=await api('GET','/api/partner-products');
+  if(!$('ppBody'))return;
+  if(!r.ok||!Array.isArray(r.data.items)){$('ppBody').innerHTML='<p class="hint">Không tải được danh sách sản phẩm. Hãy thử lại sau.</p>';return}
+  PP_DATA=r.data;ppRender();
 }
 
 /* Đổi ngôn ngữ giao diện: dịch menu, nút, tiêu đề theo bảng cụm từ */
@@ -5025,7 +5075,7 @@ function parseHash(){
   const um=h.match(/^\/user\/([A-Za-z0-9_.\-]{1,40})$/);
   if(um)return{page:'user',name:um[1]};
   if(h==='/music')return{page:'dashboard'};
-  if(['/insights','/image','/pdf','/builder','/launch','/online','/wallet','/leaderboard','/badges','/engine','/packs','/gaming','/devstudio','/os','/video','/donate','/apps','/privacy','/admin','/giftcode'].includes(h))return{page:h.slice(1)};
+  if(['/insights','/image','/pdf','/builder','/launch','/online','/partner','/wallet','/leaderboard','/badges','/engine','/packs','/gaming','/devstudio','/os','/video','/donate','/apps','/privacy','/admin','/giftcode'].includes(h))return{page:h.slice(1)};
   const p=h.replace(/^\//,'');
   if(['favorites','history','contact','profile','settings','languages','community','chat'].includes(p))return{page:p};
   return{page:'404'};
@@ -5037,7 +5087,7 @@ function route(){
   updateActive();crumbs(r);closeMenu();
   if(wcPageClosed(r.page))$('view').innerHTML=wcClosedHTML(r.page);else render(r);window.scrollTo(0,0);
 }
-const PAGE_NAMES={dashboard:'Khám Phá',os:'DarkTool OS',devstudio:'Dark Dev Studio',gaming:'Dark Gaming Center',engine:'App máy tính',packs:'Gói tool',user:'Hồ sơ',wallet:'Nạp xu',leaderboard:'Bảng xếp hạng',giftcode:'Nhập Giftcode',badges:'Huy hiệu',online:'Tool online',launch:'Đăng & Ra mắt tool',favorites:'Yêu thích',history:'Lịch sử',contact:'Liên hệ & Mạng xã hội',profile:'Hồ sơ',settings:'Cài đặt',novamail:'NovaMails · Dịch vụ Mail',languages:'Ngôn ngữ thế giới',community:'Cộng đồng & Góp ý',multi:'Chế độ Đa nhiệm',insights:'Dashboard thông minh',builder:'Tạo tool của bạn',video:'Video Studio',donate:'Ủng hộ DARKTOOL',apps:'Ứng dụng máy tính',chat:'Chat chung',privacy:'Quyền riêng tư',admin:'Quản trị',image:'Image Studio',pdf:'PDF Studio','404':'Không tìm thấy'};
+const PAGE_NAMES={dashboard:'Khám Phá',os:'DarkTool OS',devstudio:'Dark Dev Studio',gaming:'Dark Gaming Center',engine:'App máy tính',packs:'Gói tool',user:'Hồ sơ',wallet:'Nạp xu',leaderboard:'Bảng xếp hạng',giftcode:'Nhập Giftcode',badges:'Huy hiệu',online:'Tool online',partner:'Sản phẩm đối tác',launch:'Đăng & Ra mắt tool',favorites:'Yêu thích',history:'Lịch sử',contact:'Liên hệ & Mạng xã hội',profile:'Hồ sơ',settings:'Cài đặt',novamail:'NovaMails · Dịch vụ Mail',languages:'Ngôn ngữ thế giới',community:'Cộng đồng & Góp ý',multi:'Chế độ Đa nhiệm',insights:'Dashboard thông minh',builder:'Tạo tool của bạn',video:'Video Studio',donate:'Ủng hộ DARKTOOL',apps:'Ứng dụng máy tính',chat:'Chat chung',privacy:'Quyền riêng tư',admin:'Quản trị',image:'Image Studio',pdf:'PDF Studio','404':'Không tìm thấy'};
 function crumbs(r){
   const t=r.page==='tool'&&TOOLS.find(x=>x.id===r.id);
   $('crumbs').innerHTML=t?`<span>${PAGE_NAMES.dashboard}</span> / <b>${esc(t.name)}</b>`:`<b>${PAGE_NAMES[r.page]}</b>`;
@@ -5052,6 +5102,7 @@ function render(r){
   }
   else if(r.page==='languages'){v.innerHTML=langHTML();initLang()}
   else if(r.page==='community'){v.innerHTML=commHTML();initComm()}
+  else if(r.page==='partner'){v.innerHTML=partnerHTML();initPartner()}
   else if(r.page==='multi'){const ids=mtIds()??(favs().concat(['qr','wifi']).filter((x,i,a)=>a.indexOf(x)===i).slice(0,2));v.innerHTML=multiHTML(ids);initMulti(ids)}
   else if(r.page==='insights')v.innerHTML=insightsHTML();
   else if(r.page==='image'){v.innerHTML=imgHTML();initImg()}

@@ -104,6 +104,118 @@ async function sendMail(to, subject, html) {
   throw new Error('Máy chủ chưa cấu hình gửi email (RESEND_API_KEY và MAIL_FROM).');
 }
 
+// ---------- Sản phẩm đối tác (hiện ở mục Cộng đồng) ----------
+// PARTNER_API_URL: địa chỉ API của đối tác (trả về JSON dạng { data: [...] }). Nếu chưa đặt hoặc lỗi thì dùng dữ liệu mẫu bên dưới.
+// PARTNER_BUY_URL: trang mua hàng của đối tác (https), dùng cho nút "Mua ngay".
+const PARTNER_API_URL = process.env.PARTNER_API_URL || '';
+const PARTNER_BUY_URL = /^https:\/\/[^\s]{3,300}$/i.test(process.env.PARTNER_BUY_URL || '') ? process.env.PARTNER_BUY_URL : '';
+const PARTNER_SNAPSHOT = [
+ {
+  "id": "8",
+  "name": "Tài khoản Muse AI | Có Sẵn 1 Tỷ Token | Reg Gmail Bao Trâu | Bảo hành 72H",
+  "category": "Tài khoản Muse AI | Tạo Bằng Gmail",
+  "price": 6400,
+  "stock": 0,
+  "description": "Mail Domain | Pass | NO 2FA | Bảo Hành 72 Giờ\r\nBảo Hành 1 đổi 1 trong 72 tiếng nếu account Login bị Banned\r\nKhông Giao GMAIL |  Get Code login tại https://scuniversity.us | Đã sử dụng Redeem a code\r\nTài khoản chưa dính IP Việt Nam | Xem video hướng dẫn login https://t.me/cloneus/11",
+  "min": 1,
+  "max": 1000000,
+  "originalPrice": 8000,
+  "discountPercent": 20
+ },
+ {
+  "id": "16",
+  "name": "Tài khoản Muse AI | Có Sẵn 30 Tỷ Token | Reg Gmail Bao Trâu | Token được buff từ acc tạo bằng Gmail",
+  "category": "Tài khoản Muse AI | Tạo Bằng Gmail",
+  "price": 115200,
+  "stock": 0,
+  "description": "Mail Domain | Pass | NO 2FA | Bảo Hành 1 Tuần\r\nBảo Hành 1 đổi 1 trong 168 tiếng nếu account Login bị Banned \r\nBảo hành 12H nếu bị chặn tạo video 1-1\r\nKhông Giao GMAIL |  Get Code login tại https://scuniversity.us | Đã sử dụng Redeem a code\r\nTài khoản chưa dính IP Việt Nam | Xem video hướng dẫn login https://t.me/cloneus/11",
+  "min": 1,
+  "max": 1000000,
+  "originalPrice": 144000,
+  "discountPercent": 20
+ },
+ {
+  "id": "21",
+  "name": "Tài khoản Muse AI | Có Sẵn 1 Tỷ Token | Reg Gmail Có Cookies | Bảo hành 48H",
+  "category": "Tài khoản Muse AI | Tạo Bằng Gmail",
+  "price": 5600,
+  "stock": 128,
+  "description": "Mail Domain | Cookies| NO 2FA | Bảo Hành 48 Giờ\r\nBảo Hành 1 đổi 1 trong 48 tiếng nếu account Login bị Banned\r\nKhông Giao GMAIL |  Get Code login tại https://scuniversity.us | Đã sử dụng Redeem a code\r\nTài khoản chưa dính IP Việt Nam | Xem video hướng dẫn login https://t.me/cloneus/11",
+  "min": 1,
+  "max": 1000000,
+  "originalPrice": 7000,
+  "discountPercent": 20
+ },
+ {
+  "id": "10",
+  "name": "Tài khoản Muse AI | Có Sẵn 1 Tỷ Token",
+  "category": "Tài khoản Muse AI | Tạo bằng Gmail | Bảo hành Ngắn",
+  "price": 3200,
+  "stock": 163,
+  "description": "Mail | Cookie | NO 2FA | Bảo Hành 2h\r\nBảo Hành 1 đổi 1 trong 2 tiếng đầu nếu account Login bị Banned hoặc Chặn Tạo Video\r\nGet Code login tại scuniversity.us | Đã sử dụng Redeem a code\r\nTài khoản chưa dính IP Việt Nam | Xem video hướng dẫn login https://t.me/cloneus/11",
+  "min": 1,
+  "max": 1000000,
+  "originalPrice": 4000,
+  "discountPercent": 20
+ },
+ {
+  "id": "13",
+  "name": "Tài Khoản Muse AI | Zin Full | Còn 1 Lượt Buff 1 Tỷ Token Cho Người Khác",
+  "category": "Tài khoản Muse AI | Tạo bằng Gmail | Bảo hành Ngắn",
+  "price": 4000,
+  "stock": 17,
+  "description": "Định Dạng: Mail | Cookie | NO 2FA | Bảo Hành 12H | Hàng còn lượt Buff 1 Tỷ Token\r\nBảo Hành 1 đổi 1 trong 12 tiếng đầu nếu account Login bị Banned hoặc Chặn Tạo Video\r\nHàng reg IP US|CA\r\nVUI LÒNG SỬ DỤNG Redeem code trong 24H nhé. | Chưa sử dụng Redeem a code ( Còn 1 lượt buff 1 tỷ token )\r\nXem video hướng dẫn  https://t.me/cloneus/51",
+  "min": 1,
+  "max": 1000000,
+  "originalPrice": 5000,
+  "discountPercent": 20
+ },
+ {
+  "id": "22",
+  "name": "Proxy IP Canada Live 1-6 Tiếng | Dùng Reg Muse Vượt Xác Minh",
+  "category": "PROXY Dân cư Socks5 LIVE 1-6 Tiếng",
+  "price": 4000,
+  "stock": 5,
+  "description": "Định dạng Proxy: HOST:PORT:USER:PASS\r\nHoạt động Http | Socks5",
+  "min": 1,
+  "max": 1000000,
+  "originalPrice": 5000,
+  "discountPercent": 20
+ }
+];
+let partnerCache = { at: 0, items: null };
+function normPartner(list) {
+  return (Array.isArray(list) ? list : []).slice(0, 100).map(x => {
+    x = x || {};
+    const num = (v, max) => Math.min(max, Math.max(0, Number(v) || 0));
+    return {
+      id: clean(x.id, 40), name: clean(x.name, 200), category: clean(x.category, 120),
+      price: num(x.price, 1e12), originalPrice: num(x.originalPrice, 1e12), discountPercent: num(x.discountPercent, 100),
+      stock: Math.floor(num(x.stock, 1e9)), min: Math.floor(num(x.min, 1e9)), max: Math.floor(num(x.max, 1e9)),
+      description: String(x.description ?? '').replace(/\r\n?/g, '\n').slice(0, 1500),
+    };
+  }).filter(x => x.id && x.name);
+}
+async function getPartnerProducts() {
+  const now = Date.now();
+  if (PARTNER_API_URL) {
+    if (partnerCache.items && now - partnerCache.at < 60000) return { items: partnerCache.items, live: true };
+    try {
+      const r = await fetch(PARTNER_API_URL, { signal: AbortSignal.timeout(8000), headers: { Accept: 'application/json' } });
+      if (!r.ok) throw new Error('mã ' + r.status);
+      const j = await r.json();
+      const items = normPartner(Array.isArray(j) ? j : j.data);
+      if (!items.length) throw new Error('danh sách trống');
+      partnerCache = { at: now, items };
+      return { items, live: true };
+    } catch (e) {
+      console.error('Lỗi tải sản phẩm đối tác:', e.message);
+      if (partnerCache.items) return { items: partnerCache.items, live: false };
+    }
+  }
+  return { items: normPartner(PARTNER_SNAPSHOT), live: false };
+}
+
 function verifyMailHTML(link) {
   return '<p>Chào bạn,</p><p>Bấm nút bên dưới để xác nhận email và kích hoạt tài khoản DarkTool. Link có hiệu lực trong ' + VERIFY_HOURS + ' giờ.</p>'
     + '<p><a href="' + link + '" style="display:inline-block;padding:10px 16px;background:#3d6bff;color:#fff;border-radius:8px;text-decoration:none">Xác nhận email</a></p>'
@@ -623,6 +735,10 @@ async function handleApi(req, res, url) {
     } catch (e) {
       return fail(res, 502, e.message), true;
     }
+  }
+  if (m === 'GET' && p === '/api/partner-products') {
+    const r = await getPartnerProducts();
+    return send(res, 200, { items: r.items, live: r.live, buyUrl: PARTNER_BUY_URL }), true;
   }
   if (m === 'POST' && p === '/api/ai/ask') {
     const b = await readBody(req);
