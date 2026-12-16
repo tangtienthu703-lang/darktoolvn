@@ -1,5 +1,5 @@
 {
-  "ts": 1797344810419,
+  "ts": 1797411804971,
   "pin": "",
   "ui": {
     "c1": "#1bee93",
@@ -39,10 +39,10 @@
   },
   "notices": [],
   "maint": {
-    "on": false,
+    "on": true,
     "title": "Website đang bảo trì",
     "msg": "Uptime web",
-    "eta": "Vào ngày mai"
+    "eta": "Sau ít phút sau"
   },
   "ver": {
     "current": "36.18",
@@ -66,14 +66,6 @@
     {
       "h": "b5a58fb87b1e7c254a6eba4930890d884258589220984a66973de859a9e28957",
       "xu": 5,
-      "max": 0,
-      "exp": "2026-12-14",
-      "note": "",
-      "on": true
-    },
-    {
-      "h": "de0705cea63086e273a38f69d1450e427450543c5c293986250efd9f5de73181",
-      "xu": 10,
       "max": 0,
       "exp": "2026-12-14",
       "note": "",
