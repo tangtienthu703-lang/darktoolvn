@@ -347,12 +347,12 @@ async function handleApi(req, res, url) {
     const b = await readBody(req);
     const email = String(b.email ?? '').trim().toLowerCase(), pw = String(b.password ?? '');
     if (!EMAIL_RE.test(email) || email.length > 120) return fail(res, 400, 'Email không hợp lệ.');
-    if (pw.length < 6 || pw.length > 100) return fail(res, 400, 'Mật khẩu cần từ 6 đến 100 ký tự.');
+    if (pw.length < 8 || pw.length > 100 || !/[A-Za-z]/.test(pw) || !/\d/.test(pw)) return fail(res, 400, 'Mật khẩu cần từ 8 đến 100 ký tự, gồm cả chữ cái và chữ số.');
     if (!TURNSTILE_SECRET) return fail(res, 503, 'Máy chủ chưa cấu hình Cloudflare Turnstile (TURNSTILE_SITE_KEY và TURNSTILE_SECRET).');
     if (!(await verifyTurnstile(b.turnstile, req))) return fail(res, 400, 'Xác minh Cloudflare không thành công. Hãy thử lại.');
     if (findByEmail(email)) return fail(res, 409, 'Email này đã đăng ký. Hãy đăng nhập.');
     const k = googleUsername(email);
-    db.users[k] = { email, verified: true, ...hashPassword(pw), created: Date.now(), profile: { name: email.split('@')[0] } };
+    db.users[k] = { email, verified: true, ...hashPassword(pw), created: Date.now(), profile: { name: String(b.name ?? '').trim().slice(0, 60) || email.split('@')[0] } };
     save();
     return send(res, 201, { token: makeToken(k), username: k });
   }
