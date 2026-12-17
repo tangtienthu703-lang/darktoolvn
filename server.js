@@ -479,6 +479,7 @@ function publicProfile(k) {
     avatar: pr.avatar || '',
     cover: pr.cover || '',
     deco: u.deco || '',
+    avatarV: pr.avatar ? (u.avatarV || 1) : 0,
     created: u.created,
     posts: posts.length,
     votes: posts.reduce((n, p) => n + p.votes.length, 0),
@@ -525,6 +526,8 @@ const DECOS = [
   { id: 'inzoi_psycat', name: 'Mèo xiêm và bướm', xu: 200 },
 ];
 const decoOf = u => (db.users[u] && db.users[u].deco) || '';
+// Phiên bản ảnh đại diện (0 = chưa có ảnh): dùng làm ?v= để trình duyệt tải lại đúng khi đổi ảnh
+const avVOf = u => (db.users[u] && db.users[u].profile && db.users[u].profile.avatar) ? (db.users[u].avatarV || 1) : 0;
 const shopOwned = u => db.shop.owned[u] || (db.shop.owned[u] = []);
 function shopState(me) {
   const owned = shopOwned(me), cur = decoOf(me);
@@ -898,6 +901,7 @@ async function handleApi(req, res, url) {
     const me = authUser(req);
     if (!me) return fail(res, 401, 'Chưa đăng nhập.');
     const b = await readBody(req), field = p === '/api/avatar' ? 'avatar' : 'cover';
+    if (field === 'avatar') db.users[me].avatarV = Date.now();
     const data = String(b.dataUrl ?? '');
     if (!data) {
       delete db.users[me].profile[field];
@@ -923,7 +927,7 @@ async function handleApi(req, res, url) {
       posts: list.map(x => ({
         id: x.id, author: x.author, category: x.category, tool: x.tool, text: x.text,
         created: x.created, votes: x.votes.length,
-        voted: !!me && x.votes.includes(me), mine: x.author === me, deco: decoOf(x.author),
+        voted: !!me && x.votes.includes(me), mine: x.author === me, deco: decoOf(x.author), av: avVOf(x.author),
       })),
     });
   }
@@ -1288,6 +1292,16 @@ async function handleApi(req, res, url) {
     save();
     return send(res, 200, shopState(me));
   }
+  // Ảnh đại diện công khai, dùng trong thẻ <img>: /api/avatar/ten?v=... (giải mã từ dữ liệu đã lưu)
+  const avGet = p.match(/^\/api\/avatar\/([A-Za-z0-9_.-]{3,24})$/);
+  if (m === 'GET' && avGet) {
+    const u = db.users[key(avGet[1])];
+    const mm = u && u.profile && u.profile.avatar ? /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(u.profile.avatar) : null;
+    if (!mm) { res.writeHead(404); return res.end(); }
+    const buf = Buffer.from(mm[2], 'base64');
+    res.writeHead(200, { 'Content-Type': mm[1], 'Content-Length': buf.length, 'Cache-Control': 'public, max-age=86400' });
+    return res.end(buf);
+  }
   if (await handleLaunchApi(req, res, url)) return;
   return fail(res, 404, 'Không có API này.');
 }
@@ -1643,7 +1657,7 @@ async function handleLaunchApi(req, res, url) {
   if (m === 'GET' && p === '/api/leaderboard') {
     const rows = {};
     const rowOf = k => rows[k] || (rows[k] = {
-      username: k, name: (db.users[k] && db.users[k].profile && db.users[k].profile.name) || k, tools: 0, votes: 0, deco: decoOf(k),
+      username: k, name: (db.users[k] && db.users[k].profile && db.users[k].profile.name) || k, tools: 0, votes: 0, deco: decoOf(k), av: avVOf(k),
     });
     db.launch.items.filter(i => i.status === 'approved').forEach(i => { rowOf(i.owner).tools++; });
     db.posts.forEach(x => {

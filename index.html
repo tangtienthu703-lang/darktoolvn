@@ -1080,6 +1080,21 @@ html[data-accent="navy"]{--grad:linear-gradient(135deg,var(--violet),var(--blue)
 @keyframes fxBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
 @keyframes fxBeat{0%,100%{transform:scale(1)}15%{transform:scale(1.05)}30%{transform:scale(1)}45%{transform:scale(1.04)}60%{transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){.dco{animation:none!important}}
+/* Ảnh đại diện thật trong các ô avatar và menu tài khoản */
+.avatar>img,.am-av>img{width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block}
+.am-av.has-img{background:none!important;background-image:none!important}
+/* Viền động nhanh hơn, có thêm lớp ánh sáng quét qua viền */
+.dco{animation:fxGlow 1.2s ease-in-out infinite}
+.dco.fx-spin{animation:fxSpin 3.5s linear infinite,fxGlow 1.2s ease-in-out infinite}
+.dco.fx-bob{animation:fxBob .9s ease-in-out infinite,fxGlow 1.2s ease-in-out infinite}
+.dco.fx-beat{animation:fxBeat .9s ease-in-out infinite,fxGlow 1.2s ease-in-out infinite}
+@keyframes fxGlow{0%,100%{filter:drop-shadow(0 0 3px rgba(167,139,250,.5)) saturate(1)}50%{filter:drop-shadow(0 0 14px rgba(34,211,238,.95)) saturate(1.6)}}
+@keyframes fxSpin{to{transform:rotate(360deg)}}
+@keyframes fxBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes fxBeat{0%,100%{transform:scale(1)}50%{transform:scale(1.09)}}
+.dsh{position:absolute;inset:0;z-index:3;pointer-events:none;background:linear-gradient(105deg,transparent 38%,rgba(255,255,255,.95) 50%,transparent 62%) 0 0/300% 100%;-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat;mix-blend-mode:screen;animation:dshine 1.4s linear infinite}
+@keyframes dshine{from{background-position:150% 0}to{background-position:-150% 0}}
+@media (prefers-reduced-motion:reduce){.dco,.dsh{animation:none!important}}
 </style>
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#8b5cf6">
@@ -3995,7 +4010,7 @@ function renderComm(){
   $('cmSort').innerHTML=[['top','Nhiều ủng hộ nhất'],['new','Mới nhất']].map(([k,l])=>`<button class="chip ${commSort===k?'on':''}" data-cs="${k}" type="button">${l}</button>`).join('');
   $('cmList').innerHTML=list.map(p=>`<div class="card" style="margin-bottom:12px">
     <div style="display:flex;gap:14px;align-items:flex-start">
-      ${p.d?avDeco(p.d,esc(p.a[0].toUpperCase()),40):`<div class="avatar">${esc(p.a[0].toUpperCase())}</div>`}
+      ${avWrap(p.a,p.av,p.d,40)}
       <div style="flex:1;min-width:0">
         <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><b>${uLink(p.a,p.a)}</b><span class="pill">${esc(commLabel(p.c))}</span>${p.tl?`<span class="chip" style="cursor:default">${esc(p.tl)}</span>`:''}<small style="color:var(--faint)">${new Date(p.t).toLocaleDateString('vi-VN')}</small></div>
         <p style="margin:10px 0 0;line-height:1.65;white-space:pre-wrap;word-break:break-word">${esc(p.x)}</p>
@@ -4732,7 +4747,7 @@ async function loadMe(){const r=await api('GET','/api/me');if(r.ok)MEP=r.data;re
 async function refreshComm(){
   const r=await api('GET','/api/community?sort=top');
   if(!r.ok)return;
-  COMMC=r.data.posts.map(p=>({id:p.id,a:p.author,d:p.deco||'',c:p.category,tl:p.tool,x:p.text,t:p.created,mine:p.mine,v:p.voted?[me,...Array(Math.max(0,p.votes-1)).fill('')]:Array(p.votes).fill('')}));
+  COMMC=r.data.posts.map(p=>({id:p.id,a:p.author,d:p.deco||'',av:p.av||0,c:p.category,tl:p.tool,x:p.text,t:p.created,mine:p.mine,v:p.voted?[me,...Array(Math.max(0,p.votes-1)).fill('')]:Array(p.votes).fill('')}));
   if(commRedraw)commRedraw();
 }
 const profData=()=>SRV.on?(MEP||{}):{...store.get('darktool_profile_'+me,{}),cover:store.get('darktool_cover_'+me,''),avatar:store.get('darktool_avatar_'+me,''),created:(getRec(me)||{}).created};
@@ -5228,7 +5243,13 @@ const SHOP={items:[],balance:0,equipped:'',err:''};
 /* Viền ảnh đại diện: mỗi viền là một ảnh PNG trong decos/, có hiệu ứng động theo nhóm */
 const DECO_FX={spin:['chicken_nugget','trick_skull','saw','powered_by_shimmer','the_hexcore','the_anomaly','black_mana','koi_pond'],bob:['dog_3','moomoo_hood','santa_cat_ears','inzoi_psycat','rose_bearer_pink','trick_pumpkin','dragons_smile','hood_crimson','i_love_repo','disxcore_headset'],beat:['heartbloom','lovestruck']};
 const fxOf=d=>Object.keys(DECO_FX).find(k=>DECO_FX[k].includes(d))||'glow';
-function avDeco(deco,html,size){return deco?`<span class="dc" style="--s:${size}px"><span class="dc-av">${html}</span><img class="dco fx-${fxOf(deco)}" src="/decos/${esc(deco)}.png" alt="" loading="lazy" onerror="this.remove()"></span>`:html}
+function avDeco(deco,html,size){return deco?`<span class="dc" style="--s:${size}px"><span class="dc-av">${html}</span><img class="dco fx-${fxOf(deco)}" src="/decos/${esc(deco)}.png" alt="" loading="lazy" onerror="this.remove()"><span class="dsh" style="--m:url(/decos/${esc(deco)}.png)"></span></span>`:html}
+/* Ảnh đại diện thật của một tài khoản (chữ cái đầu nếu chưa có ảnh), kèm viền nếu có */
+function avWrap(user,av,deco,size){
+  const L=esc((user||'?')[0].toUpperCase());
+  const img=av?`<img src="/api/avatar/${esc(user)}?v=${av}" alt="" loading="lazy" onerror="this.parentNode.classList.remove('has-img');this.outerHTML='${L}'">`:L;
+  return deco?avDeco(deco,img,size):`<div class="avatar${av?' has-img':''}" style="width:${size}px;height:${size}px">${img}</div>`;
+}
 /* Ô avatar trên thanh điều hướng: hiện ảnh đại diện và viền nếu có, không thì hiện chữ cái đầu */
 function sbAvatarRender(){
   const el=$('sbAvatar');if(!el||!me)return;
@@ -5241,7 +5262,7 @@ function shopHTML(){return `<div class="page-head"><span class="pill">${ic('tag'
 function shopCardHTML(d){
   const ini=esc((me||'?')[0].toUpperCase());
   const btn=d.equipped?`<button class="btn-ghost" data-shop-equip="" type="button">Gỡ hiệu ứng</button>`:d.owned?`<button class="btn-ghost" data-shop-equip="${d.id}" type="button">Trang bị</button>`:`<button class="btn" data-shop-buy="${d.id}" type="button">Mua · ${d.xu} xu</button>`;
-  return `<div class="card shop-item${d.equipped?' on':''}"><div class="shop-prev">${avDeco(d.id,ini,84)}</div><b>${esc(d.name)}</b><span class="shop-price">${d.equipped?'Đang dùng':d.owned?'Đã sở hữu':d.xu+' xu'}</span>${btn}</div>`;
+  return `<div class="card shop-item${d.equipped?' on':''}"><div class="shop-prev">${avWrap(me,MEP?MEP.avatarV:0,d.id,84)}</div><b>${esc(d.name)}</b><span class="shop-price">${d.equipped?'Đang dùng':d.owned?'Đã sở hữu':d.xu+' xu'}</span>${btn}</div>`;
 }
 function shopRender(){
   const bar=$('shopBar'),grid=$('shopGrid');if(!bar||!grid)return;
@@ -6618,7 +6639,7 @@ setInterval(()=>{if(!document.hidden)wcLoadRemote()},60000);
 /* ===== Menu tài khoản và thông báo ===== */
 async function fillAcct(){
   if(!me)return;
-  $('amAv').textContent=me[0].toUpperCase();
+  {const a=$('amAv'),ok=SRV.on&&MEP&&MEP.avatarV;a.innerHTML=ok?`<img src='/api/avatar/${esc(me)}?v=${MEP.avatarV}' alt=''>`:esc(me[0].toUpperCase());a.classList.toggle('has-img',!!ok)}
   $('amHandle').textContent='@'+me;
   $('amName').innerHTML=esc(me)+vTag(me);
   if(!SRV.on){['amPosts','amVotes','amTools'].forEach(id=>$(id).textContent='—');return}
@@ -6673,7 +6694,7 @@ function lbRender(){
   }
   const m=LB.data.makers;
   if(!m.length){b.innerHTML='<p class="hint">Chưa có developer nào có điểm. Gửi tool được duyệt hoặc nhận ủng hộ để lên bảng.</p>';return}
-  const card=(x,i)=>`<div class="lb-card"><span class="lb-rank">#${i+1}</span>${x.deco?avDeco(x.deco,esc((x.name||x.username)[0].toUpperCase()),44):`<div class="avatar">${esc((x.name||x.username)[0].toUpperCase())}</div>`}<b>${uLink(x.username,x.name)}</b><small>@${esc(x.username)}</small><div class="lb-stat"><span>${x.tools} tool</span><span>${x.votes} ủng hộ</span></div><div class="lb-score">${x.score} điểm</div></div>`;
+  const card=(x,i)=>`<div class="lb-card"><span class="lb-rank">#${i+1}</span>${avWrap(x.username,x.av,x.deco,44)}<b>${uLink(x.username,x.name)}</b><small>@${esc(x.username)}</small><div class="lb-stat"><span>${x.tools} tool</span><span>${x.votes} ủng hộ</span></div><div class="lb-score">${x.score} điểm</div></div>`;
   const rest=m.slice(3);
   b.innerHTML=`<div class="lb-podium">${m.slice(0,3).map(card).join('')}</div>`+(rest.length?`<div class="ol-wrap card" style="margin-top:14px"><table class="ol-table"><thead><tr><th>#</th><th>Developer</th><th>Tool đã duyệt</th><th>Ủng hộ</th><th>Điểm</th></tr></thead><tbody>${rest.map((x,i)=>`<tr><td>${i+4}</td><td>${uLink(x.username,x.name)} <span class="hint">@${esc(x.username)}</span></td><td>${x.tools}</td><td>${x.votes}</td><td><b>${x.score}</b></td></tr>`).join('')}</tbody></table></div>`:'');
 }
