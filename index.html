@@ -144,9 +144,6 @@ label.lbl{display:block;font-size:12px;font-weight:600;letter-spacing:.05em;text
 .pp-price{margin-top:auto;display:flex;align-items:baseline;gap:6px;padding-top:8px}
 .pp-price b{font-size:24px;color:var(--violet)}
 .pp-price small{color:var(--muted);font-size:14px}
-.pp-policy ol{margin:0;padding-left:20px;display:grid;gap:10px;color:var(--muted);font-size:14px;line-height:1.65}
-.pp-policy b{color:var(--text,inherit)}
-.pp-policy a{color:var(--violet)}
 .pp-buy{display:block;text-align:center;width:100%}
 .pp-buy[aria-disabled="true"]{pointer-events:none;opacity:.5}
 .bug-adm-imgs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
@@ -4011,19 +4008,7 @@ function ppRender(){
 }
 function partnerHTML(){
   return `<div class="page-head"><h1>Sản phẩm đối tác</h1><p>Các sản phẩm từ đối tác của DarkTool. Giá và tồn kho hiển thị bên dưới.</p></div>
-  <section class="card"><div class="chips" id="ppChips" style="margin-bottom:12px"></div><div id="ppBody"><p class="hint">Đang tải sản phẩm...</p></div><p class="hint" id="ppNote" style="margin:12px 0 0"></p></section>
-  <section class="card pp-policy" id="ppPolicy" style="margin-top:16px">
-    <h3 style="margin:0 0 4px">${ic('alert',16)} Chính sách mua hàng &amp; bảo hành</h3>
-    <p class="hint" style="margin:0 0 10px">Vui lòng đọc kỹ trước khi mua sản phẩm của đối tác.</p>
-    <ol>
-      <li><b>Đơn vị bán hàng.</b> Sản phẩm do đối tác cung cấp. DarkTool chỉ giới thiệu. Khi bấm <b>Mua ngay</b>, bạn được chuyển sang trang của đối tác để chọn số lượng, thanh toán và nhận hàng.</li>
-      <li><b>Giá và tồn kho.</b> Giá và số lượng còn lại lấy từ đối tác và có thể thay đổi bất kỳ lúc nào. Giá cuối cùng là giá hiển thị trên trang thanh toán của đối tác.</li>
-      <li><b>Bảo hành.</b> Mỗi sản phẩm có thời hạn và điều kiện bảo hành riêng, ghi ngay trong mô tả sản phẩm (ví dụ: bảo hành 1 đổi 1 nếu tài khoản đăng nhập bị Banned hoặc bị chặn tạo video trong thời hạn đã nêu). Hết thời hạn đó thì không còn được bảo hành.</li>
-      <li><b>Lưu ý khi sử dụng.</b> Hãy làm đúng hướng dẫn trong mô tả, ví dụ lấy mã đăng nhập ở đường dẫn được nêu và dùng Redeem code trong thời gian quy định (nếu sản phẩm có ghi). Dùng sai cách hoặc để quá hạn có thể không được bảo hành.</li>
-      <li><b>Sản phẩm đã giao.</b> Tài khoản, proxy là hàng số, nên hãy kiểm tra ngay sau khi nhận. Khi có sự cố, hãy báo cho đối tác trong thời hạn bảo hành kèm thông tin đơn hàng.</li>
-      <li><b>Hỗ trợ.</b> Cần hỏi thêm về sản phẩm, bạn xem các kênh ở trang <a href="#/contact">Liên hệ</a> hoặc làm việc trực tiếp với đối tác tại <a href="https://botocit.com/shop#muse-ai" target="_blank" rel="noopener noreferrer nofollow">botocit.com</a>.</li>
-    </ol>
-  </section>`;
+  <section class="card"><div class="chips" id="ppChips" style="margin-bottom:12px"></div><div id="ppBody"><p class="hint">Đang tải sản phẩm...</p></div><p class="hint" id="ppNote" style="margin:12px 0 0"></p></section>`;
 }
 async function initPartner(){
   $('ppChips').onclick=e=>{const b=e.target.closest('[data-ppc]');if(b){PP_CAT=b.dataset.ppc;ppRender()}};
@@ -4557,7 +4542,7 @@ const CHANGELOG=[
 ];
 function sigHTML(){
   return `<div>Code bởi <b>${esc(AUTHOR.name)}</b> · Phiên bản <b>${esc(wcVerCur())}</b> · Cập nhật lần cuối ${esc(wcVerList()[0].d)} · <a href="${esc(AUTHOR.github)}" target="_blank" rel="noopener">GitHub</a> · <a href="#/donate">Ủng hộ</a></div>
-  <div>Hỗ trợ: <a href="mailto:tangtienthu703@gmail.com">tangtienthu703@gmail.com</a> · <a href="https://discord.gg/4mqSXs3Gjt" target="_blank" rel="noopener">Discord hỗ trợ</a> · <a href="#/privacy">Quyền riêng tư</a></div>
+  <div>Hỗ trợ: <a href="mailto:tangtienthu703@gmail.com">tangtienthu703@gmail.com</a> · <a href="https://discord.gg/4mqSXs3Gjt" target="_blank" rel="noopener">Discord hỗ trợ</a> · <a href="#/privacy">Chính sách bảo mật</a> · <a href="#/terms">Điều khoản sử dụng</a></div>
   <p class="sig-note">Làm trong lúc rảnh nên còn vài chỗ chưa mượt. Thấy gì lệch thì góp ý ở mục Cộng đồng nhé.</p>
   <details><summary>Nhật ký thay đổi</summary>${wcVerList().map(c=>`<div class="sig-log"><b>${esc(c.v)}</b> <small>${esc(c.d)}</small><p>${esc(c.t)}</p></div>`).join('')}</details>`;
 }
@@ -5026,7 +5011,10 @@ function initChat(){
 /* ===== Quyền riêng tư, tài khoản (đổi mật khẩu, xóa tài khoản), quản trị ===== */
 function privacyHTML(){
   const items=[
-    ['Tài khoản','Tên đăng nhập và mật khẩu. Mật khẩu chỉ được lưu dưới dạng đã băm, không lưu chữ gốc. Khi mở qua máy chủ DARKTOOL, tài khoản nằm trên máy chủ. Khi mở file trực tiếp, tài khoản chỉ nằm trên trình duyệt của bạn.'],
+    ['Tài khoản','Tên đăng nhập, email và mật khẩu. Mật khẩu chỉ được lưu dưới dạng đã băm, không lưu chữ gốc. Khi mở qua máy chủ DARKTOOL, tài khoản nằm trên máy chủ. Khi mở file trực tiếp, tài khoản chỉ nằm trên trình duyệt của bạn.'],
+    ['Email','Email dùng để xác nhận tài khoản, đặt lại mật khẩu khi bạn quên và gửi thông báo liên quan đến tài khoản. Thư được gửi qua nhà cung cấp dịch vụ gửi email bên thứ ba. Chúng tôi không bán hay chia sẻ email của bạn cho mục đích quảng cáo.'],
+    ['Báo lỗi','Khi báo lỗi, nội dung mô tả và ảnh chụp màn hình bạn đính kèm chỉ quản trị viên xem được và dùng để tìm cách sửa. Hãy che thông tin riêng tư trong ảnh trước khi gửi.'],
+    ['Liên kết đối tác','Mục Sản Phẩm có nút chuyển sang trang của đối tác. Khi đó, thanh toán và dữ liệu mua hàng do đối tác xử lý theo chính sách của họ. DARKTOOL không nhận thông tin thanh toán của bạn.'],
     ['Hồ sơ và góp ý','Tên hiển thị, giới thiệu, website, ảnh đại diện và góp ý được lưu cùng tài khoản. Hồ sơ và góp ý có thể được người khác xem.'],
     ['Công cụ','Ảnh, PDF, văn bản và âm thanh bạn xử lý bằng công cụ đều được xử lý ngay trên máy bạn, không tải lên máy chủ.'],
     ['Ghi chú và nháp','Ghi chú, lịch sử dùng và thiết lập giao diện chỉ được lưu trên trình duyệt này.'],
@@ -5036,7 +5024,24 @@ function privacyHTML(){
     ['Quyền của bạn','Khi dùng máy chủ, bạn có thể đổi mật khẩu hoặc xóa tài khoản trong mục Cài đặt. Xóa tài khoản sẽ xóa cả góp ý của bạn.'],
     ['Liên hệ','Thắc mắc về dữ liệu: tangtienthu703@gmail.com'],
   ];
-  return `<div class="page-head"><h1>Quyền riêng tư</h1><p>Trang này giải thích dữ liệu của bạn được lưu ở đâu và dùng để làm gì.</p></div>`+
+  return `<div class="page-head"><h1>Chính sách bảo mật</h1><p>Trang này giải thích dữ liệu của bạn được lưu ở đâu và dùng để làm gì. Cập nhật lần cuối: 17/12/2026.</p></div>`+
+    items.map(([t,d])=>`<section class="card" style="margin-bottom:12px"><h3 style="margin:0 0 6px">${esc(t)}</h3><p class="hint" style="margin:0;line-height:1.7">${esc(d)}</p></section>`).join('');
+}
+function termsHTML(){
+  const items=[
+    ['1. Chấp nhận điều khoản','Khi truy cập hoặc tạo tài khoản trên DARKTOOL, bạn đồng ý với các điều khoản này. Nếu không đồng ý, vui lòng ngừng sử dụng website.'],
+    ['2. Dịch vụ','DARKTOOL cung cấp bộ công cụ tiện ích trực tuyến, phần lớn xử lý ngay trên máy bạn. Dịch vụ được cung cấp theo hiện trạng, có thể thay đổi, tạm ngưng hoặc ngừng bất cứ lúc nào, và không bảo đảm luôn hoạt động liên tục hay không có lỗi.'],
+    ['3. Tài khoản','Bạn cần dùng email thật và xác nhận được. Hãy tự giữ bí mật mật khẩu, bạn chịu trách nhiệm cho mọi hoạt động trong tài khoản của mình. Nếu nghi ngờ tài khoản bị lộ, hãy đổi mật khẩu và báo cho chúng tôi.'],
+    ['4. Nội dung bạn đăng','Bạn chịu trách nhiệm về góp ý, hồ sơ và báo lỗi mình gửi. Không đăng nội dung trái pháp luật, xúc phạm người khác, spam, quảng cáo trái phép hoặc xâm phạm quyền của người khác. Chúng tôi có thể ẩn hoặc xóa nội dung vi phạm.'],
+    ['5. Hành vi không được phép','Không tấn công, dò quét hay làm quá tải máy chủ, không né các giới hạn của hệ thống, không giả mạo người khác, không thu thập dữ liệu của người dùng khác và không dùng công cụ cho mục đích trái pháp luật.'],
+    ['6. Sản phẩm của đối tác','Mục Sản Phẩm chỉ giới thiệu hàng của đối tác. Thanh toán, giao hàng và bảo hành do đối tác thực hiện trên trang của họ, theo quy định ghi trong mô tả từng sản phẩm. DARKTOOL không phải bên bán hàng và không thu tiền thay đối tác. Giá và tồn kho có thể thay đổi, hãy đọc kỹ mô tả trước khi mua.'],
+    ['7. Quyền sở hữu','Giao diện, mã nguồn và thương hiệu DARKTOOL thuộc về tác giả, không được sao chép hay bán lại khi chưa được cho phép. Nội dung bạn tạo ra bằng công cụ vẫn thuộc về bạn.'],
+    ['8. Giới hạn trách nhiệm','Bạn tự chịu rủi ro khi dùng công cụ, nhất là với dữ liệu quan trọng, hãy sao lưu trước khi xử lý. Trong phạm vi pháp luật cho phép, DARKTOOL không chịu trách nhiệm cho thiệt hại gián tiếp phát sinh từ việc sử dụng hoặc không sử dụng được dịch vụ.'],
+    ['9. Tạm khóa và xóa tài khoản','Chúng tôi có thể cảnh báo, hạn chế hoặc khóa tài khoản vi phạm điều khoản. Bạn có thể tự xóa tài khoản trong mục Cài đặt bất cứ lúc nào.'],
+    ['10. Thay đổi điều khoản','Điều khoản có thể được cập nhật. Việc tiếp tục sử dụng sau khi cập nhật nghĩa là bạn chấp nhận nội dung mới.'],
+    ['11. Liên hệ','Thắc mắc về điều khoản: tangtienthu703@gmail.com'],
+  ];
+  return `<div class="page-head"><h1>Điều khoản sử dụng</h1><p>Vui lòng đọc kỹ trước khi sử dụng DARKTOOL. Cập nhật lần cuối: 17/12/2026.</p></div>`+
     items.map(([t,d])=>`<section class="card" style="margin-bottom:12px"><h3 style="margin:0 0 6px">${esc(t)}</h3><p class="hint" style="margin:0;line-height:1.7">${esc(d)}</p></section>`).join('');
 }
 function accountHTML(){
@@ -5096,7 +5101,7 @@ function parseHash(){
   const um=h.match(/^\/user\/([A-Za-z0-9_.\-]{1,40})$/);
   if(um)return{page:'user',name:um[1]};
   if(h==='/music')return{page:'dashboard'};
-  if(['/insights','/image','/pdf','/builder','/launch','/online','/partner','/wallet','/leaderboard','/badges','/engine','/packs','/gaming','/devstudio','/os','/video','/donate','/apps','/privacy','/admin','/giftcode'].includes(h))return{page:h.slice(1)};
+  if(['/insights','/image','/pdf','/builder','/launch','/online','/partner','/wallet','/leaderboard','/badges','/engine','/packs','/gaming','/devstudio','/os','/video','/donate','/apps','/privacy','/terms','/admin','/giftcode'].includes(h))return{page:h.slice(1)};
   const p=h.replace(/^\//,'');
   if(['favorites','history','contact','profile','settings','languages','community','chat'].includes(p))return{page:p};
   return{page:'404'};
@@ -5108,7 +5113,7 @@ function route(){
   updateActive();crumbs(r);closeMenu();
   if(wcPageClosed(r.page))$('view').innerHTML=wcClosedHTML(r.page);else render(r);window.scrollTo(0,0);
 }
-const PAGE_NAMES={dashboard:'Khám Phá',os:'DarkTool OS',devstudio:'Dark Dev Studio',gaming:'Dark Gaming Center',engine:'App máy tính',packs:'Gói tool',user:'Hồ sơ',wallet:'Nạp xu',leaderboard:'Bảng xếp hạng',giftcode:'Nhập Giftcode',badges:'Huy hiệu',online:'Tool online',partner:'Sản phẩm đối tác',launch:'Đăng & Ra mắt tool',favorites:'Yêu thích',history:'Lịch sử',contact:'Liên hệ & Mạng xã hội',profile:'Hồ sơ',settings:'Cài đặt',novamail:'NovaMails · Dịch vụ Mail',languages:'Ngôn ngữ thế giới',community:'Cộng đồng & Góp ý',multi:'Chế độ Đa nhiệm',insights:'Dashboard thông minh',builder:'Tạo tool của bạn',video:'Video Studio',donate:'Ủng hộ DARKTOOL',apps:'Ứng dụng máy tính',chat:'Chat chung',privacy:'Quyền riêng tư',admin:'Quản trị',image:'Image Studio',pdf:'PDF Studio','404':'Không tìm thấy'};
+const PAGE_NAMES={dashboard:'Khám Phá',os:'DarkTool OS',devstudio:'Dark Dev Studio',gaming:'Dark Gaming Center',engine:'App máy tính',packs:'Gói tool',user:'Hồ sơ',wallet:'Nạp xu',leaderboard:'Bảng xếp hạng',giftcode:'Nhập Giftcode',badges:'Huy hiệu',online:'Tool online',partner:'Sản phẩm đối tác',launch:'Đăng & Ra mắt tool',favorites:'Yêu thích',history:'Lịch sử',contact:'Liên hệ & Mạng xã hội',profile:'Hồ sơ',settings:'Cài đặt',novamail:'NovaMails · Dịch vụ Mail',languages:'Ngôn ngữ thế giới',community:'Cộng đồng & Góp ý',multi:'Chế độ Đa nhiệm',insights:'Dashboard thông minh',builder:'Tạo tool của bạn',video:'Video Studio',donate:'Ủng hộ DARKTOOL',apps:'Ứng dụng máy tính',chat:'Chat chung',privacy:'Chính sách bảo mật',terms:'Điều khoản sử dụng',admin:'Quản trị',image:'Image Studio',pdf:'PDF Studio','404':'Không tìm thấy'};
 function crumbs(r){
   const t=r.page==='tool'&&TOOLS.find(x=>x.id===r.id);
   $('crumbs').innerHTML=t?`<span>${PAGE_NAMES.dashboard}</span> / <b>${esc(t.name)}</b>`:`<b>${PAGE_NAMES[r.page]}</b>`;
@@ -5145,6 +5150,7 @@ function render(r){
   else if(r.page==='apps'){v.innerHTML=appsHTML();initApps()}
   else if(r.page==='chat'){v.innerHTML=chatHTML();initChat()}
   else if(r.page==='privacy'){v.innerHTML=privacyHTML()}
+  else if(r.page==='terms'){v.innerHTML=termsHTML()}
   else if(r.page==='admin'){v.innerHTML=adminHTML();initAdmin()}
   else if(r.page==='giftcode'){v.innerHTML=giftHTML()}
   else if(r.page==='history')v.innerHTML=histHTML();
