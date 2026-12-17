@@ -604,14 +604,14 @@ async function handleApi(req, res, url) {
     if (!me || !isAdmin(me)) return fail(res, 403, 'Chỉ quản trị viên được đăng tool.'), true;
     const b = await readBody(req, 4 * 1024 * 1024);
     const title = clean(b.title, 80), tagline = clean(b.tagline, 120), desc = clean(b.desc, 600), url = clean(b.url, 300);
-    const btn = clean(b.btn, 24) || 'Xem chi tiết', icon = clean(b.icon, 8), image = String(b.image ?? '');
+    const btn = clean(b.btn, 24) || 'Xem chi tiết', icon = clean(b.icon, 8), size = clean(b.size, 24), image = String(b.image ?? '');
     if (!title) return fail(res, 400, 'Nhập tên tool.'), true;
     if (!AT_URL_RE.test(url)) return fail(res, 400, 'Link tool phải bắt đầu bằng http:// hoặc https://'), true;
     if (image && !/^data:image\/(jpeg|png|webp);base64,/.test(image)) return fail(res, 400, 'Ảnh phải là JPG, PNG hoặc WebP.'), true;
     if (image.length > 2.8 * 1024 * 1024) return fail(res, 413, 'Ảnh quá lớn, hãy chọn ảnh nhỏ hơn.'), true;
     db.adminTools = db.adminTools || [];
     if (db.adminTools.length >= AT_MAX) return fail(res, 400, `Tối đa ${AT_MAX} tool. Xóa bớt trước khi đăng thêm.`), true;
-    db.adminTools.push({ id: crypto.randomBytes(6).toString('hex'), title, tagline, desc, url, btn, icon, image, created: Date.now(), by: me });
+    db.adminTools.push({ id: crypto.randomBytes(6).toString('hex'), title, tagline, desc, url, btn, icon, size, image, created: Date.now(), by: me });
     save();
     return send(res, 201, { items: adminToolsOut() }), true;
   }
@@ -629,7 +629,7 @@ async function handleApi(req, res, url) {
     const image = String(b.image ?? '');
     if (image && !/^data:image\/(jpeg|png|webp);base64,/.test(image)) return fail(res, 400, 'Ảnh phải là JPG, PNG hoặc WebP.'), true;
     if (image.length > 2.8 * 1024 * 1024) return fail(res, 413, 'Ảnh quá lớn, hãy chọn ảnh nhỏ hơn.'), true;
-    Object.assign(it, { title, tagline: clean(b.tagline, 120), desc: clean(b.desc, 600), url, btn: clean(b.btn, 24) || 'Xem chi tiết', icon: clean(b.icon, 8), updated: Date.now() });
+    Object.assign(it, { title, tagline: clean(b.tagline, 120), desc: clean(b.desc, 600), url, btn: clean(b.btn, 24) || 'Xem chi tiết', icon: clean(b.icon, 8), size: clean(b.size, 24), updated: Date.now() });
     if (b.removeImage === true) it.image = '';
     else if (image) it.image = image;
     save();
@@ -1093,7 +1093,7 @@ async function handleApi(req, res, url) {
   // Chat chung: cần đăng nhập để xem và gửi; mỗi người tối đa 5 tin trong 10 giây
   if (m === 'GET' && p === '/api/chat') {
     if (!authUser(req)) return fail(res, 401, 'Cần đăng nhập để xem chat.');
-    return send(res, 200, { messages: db.chat.slice(-100).map(x => ({ id: x.id, author: x.author, text: x.text, t: x.t })) });
+    return send(res, 200, { maxFile: CHAT_FILE_MAX, messages: db.chat.slice(-100).map(x => ({ id: x.id, author: x.author, text: x.text, t: x.t, file: x.file ? { id: x.file.id, name: x.file.name, size: x.file.size, img: x.file.img || '' } : undefined })) });
   }
   if (m === 'POST' && p === '/api/chat') {
     const me = authUser(req);
@@ -1104,15 +1104,82 @@ async function handleApi(req, res, url) {
     if (!rateOk(chatHits, me, 5, 10000)) return fail(res, 429, 'Bạn gửi quá nhanh, chờ vài giây rồi thử lại.');
     const msg = { id: crypto.randomBytes(6).toString('hex'), author: me, text, t: Date.now() };
     db.chat.push(msg);
-    if (db.chat.length > 500) db.chat = db.chat.slice(-500);
+    trimChat();
     save();
     return send(res, 201, msg);
+  }
+  // Gửi file: gửi thẳng nội dung file (không phải JSON), tên file nằm ở header X-File-Name. File được ghi thẳng ra đĩa nên không tốn RAM.
+  if (m === 'POST' && p === '/api/chat/upload') {
+    const me = authUser(req);
+    const stop = (code, msgText) => { res.on('finish', () => req.destroy()); return fail(res, code, msgText); };
+    if (!me) return stop(401, 'Cần đăng nhập để gửi file.');
+    if (!rateOk(chatFileHits, me, 3, 60000)) return stop(429, 'Bạn gửi file quá nhanh, chờ một phút rồi thử lại.');
+    const len = Number(req.headers['content-length']);
+    if (!Number.isFinite(len) || len <= 0) return stop(400, 'File trống hoặc thiếu thông tin dung lượng.');
+    if (CHAT_FILE_MAX && len > CHAT_FILE_MAX) return stop(413, 'File quá lớn. Tối đa ' + Math.round(CHAT_FILE_MAX / 1048576) + ' MB mỗi file.');
+    const name = chatFileName(req.headers['x-file-name']);
+    const id = crypto.randomBytes(16).toString('hex');
+    const tmp = path.join(CHAT_FILE_DIR, id + '.part'), dest = path.join(CHAT_FILE_DIR, id);
+    let size = 0;
+    try {
+      fs.mkdirSync(CHAT_FILE_DIR, { recursive: true });
+      await new Promise((ok, bad) => {
+        const ws = fs.createWriteStream(tmp);
+        req.on('data', c => {
+          size += c.length;
+          if (CHAT_FILE_MAX && size > CHAT_FILE_MAX) { bad(new Error('TOO_LARGE')); req.destroy(); ws.destroy(); }
+        });
+        req.on('aborted', () => { bad(new Error('ABORTED')); ws.destroy(); });
+        req.on('error', bad);
+        ws.on('error', bad);
+        ws.on('finish', ok);
+        req.pipe(ws);
+      });
+      if (!size) throw new Error('EMPTY');
+      fs.renameSync(tmp, dest);
+    } catch (e) {
+      try { fs.unlinkSync(tmp); } catch (x) { /* chưa có file tạm thì bỏ qua */ }
+      if (res.writableEnded || res.destroyed) return;
+      if (e.message === 'TOO_LARGE') return fail(res, 413, 'File quá lớn.');
+      if (e.message === 'EMPTY') return fail(res, 400, 'File trống.');
+      console.error('Lỗi nhận file chat:', e.message);
+      return fail(res, e.code === 'ENOSPC' ? 507 : 500, e.code === 'ENOSPC' ? 'Máy chủ hết dung lượng lưu trữ.' : 'Không nhận được file, hãy thử lại.');
+    }
+    const msg = { id: crypto.randomBytes(6).toString('hex'), author: me, text: '', t: Date.now(), file: { id, name, size, img: chatImgType(dest) } };
+    db.chat.push(msg);
+    trimChat();
+    save();
+    return send(res, 201, { ok: true });
+  }
+  // Tải file hoặc xem ảnh trong chat. Địa chỉ chứa mã ngẫu nhiên 32 ký tự; file thường luôn bị buộc tải xuống, không bao giờ chạy trên trang.
+  const chatFile = p.match(CHAT_FILE_RE);
+  if (m === 'GET' && chatFile) {
+    const msg = db.chat.find(x => x.file && x.file.id === chatFile[1]);
+    if (!msg) return fail(res, 404, 'Không tìm thấy file.');
+    const full = path.join(CHAT_FILE_DIR, chatFile[1]);
+    fs.stat(full, (err, st) => {
+      if (err || !st.isFile()) return fail(res, 404, 'File không còn trên máy chủ.');
+      const f = msg.file, inline = /^image\/(png|jpeg|gif|webp)$/.test(f.img || '');
+      res.writeHead(200, {
+        'Content-Type': inline ? f.img : 'application/octet-stream',
+        'Content-Length': st.size,
+        'Content-Disposition': (inline ? 'inline' : 'attachment') + "; filename*=UTF-8''" + encodeURIComponent(f.name).replace(/['()*]/g, c => '%' + c.charCodeAt(0).toString(16).toUpperCase()),
+        'Cache-Control': 'private, max-age=3600',
+        'X-Content-Type-Options': 'nosniff',
+        'Content-Security-Policy': "default-src 'none'; sandbox",
+      });
+      const rs = fs.createReadStream(full);
+      rs.on('error', () => res.destroy());
+      rs.pipe(res);
+    });
+    return;
   }
   const chatDel = p.match(/^\/api\/admin\/chat\/([a-f0-9]{12})$/);
   if (m === 'DELETE' && chatDel) {
     const me = authUser(req);
     if (!me || !isAdmin(me)) return fail(res, 403, 'Chỉ quản trị viên được xóa tin nhắn.');
     const before = db.chat.length;
+    db.chat.filter(x => x.id === chatDel[1]).forEach(removeChatFile);
     db.chat = db.chat.filter(x => x.id !== chatDel[1]);
     if (db.chat.length === before) return fail(res, 404, 'Không tìm thấy tin nhắn.');
     save();
@@ -1191,7 +1258,7 @@ function notifyUser(username, subject, html) {
   sendMail(em, subject, html).catch(() => {});
 }
 function faqOut() { return (db.faqCustom || []).map(x => ({ id: x.id, keys: x.k, a: x.a })); }
-function adminToolsOut() { return (db.adminTools || []).slice().sort((a, b) => b.created - a.created).map(x => ({ id: x.id, title: x.title, tagline: x.tagline, desc: x.desc, url: x.url, btn: x.btn, icon: x.icon, image: x.image || '', created: x.created })); }
+function adminToolsOut() { return (db.adminTools || []).slice().sort((a, b) => b.created - a.created).map(x => ({ id: x.id, title: x.title, tagline: x.tagline, desc: x.desc, url: x.url, btn: x.btn, icon: x.icon, size: x.size || '', image: x.image || '', created: x.created })); }
 const BACKUP_DIR = path.join(path.dirname(DATA_FILE), 'backups');
 function backupNow() {
   try {
@@ -1289,6 +1356,46 @@ const BUG_IMG_MAX = 3;
 const BUG_IMG_BYTES = 500 * 1024;
 const BUG_IMG_DIR = path.join(path.dirname(DATA_FILE), 'bug-img');
 const BUG_IMG_RE = /^\/api\/admin\/bug-img\/([a-f0-9]{12}-[0-2]\.(?:png|jpg|webp))$/;
+// ---------- Gửi file trong chat ----------
+// CHAT_FILE_MAX_MB: dung lượng tối đa mỗi file, tính bằng MB (mặc định 100). Đặt 0 để không giới hạn từng file.
+const CHAT_FILE_MAX = (() => {
+  const raw = process.env.CHAT_FILE_MAX_MB, n = Number(raw);
+  return raw !== undefined && raw !== '' && Number.isFinite(n) && n >= 0 ? Math.floor(n * 1048576) : 100 * 1048576;
+})();
+const CHAT_FILE_DIR = path.join(path.dirname(DATA_FILE), 'chat-files');
+const CHAT_FILE_RE = /^\/api\/chat\/file\/([a-f0-9]{32})$/;
+const chatFileHits = new Map();
+// Nhận ra ảnh thật bằng vài byte đầu, không tin đuôi file hay Content-Type do người gửi khai
+function chatImgType(file) {
+  let fd;
+  try {
+    fd = fs.openSync(file, 'r');
+    const b = Buffer.alloc(12);
+    fs.readSync(fd, b, 0, 12, 0);
+    if (b[0] === 0x89 && b.toString('latin1', 1, 4) === 'PNG') return 'image/png';
+    if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'image/jpeg';
+    if (b.toString('latin1', 0, 4) === 'GIF8') return 'image/gif';
+    if (b.toString('latin1', 0, 4) === 'RIFF' && b.toString('latin1', 8, 12) === 'WEBP') return 'image/webp';
+  } catch (e) { /* không đọc được thì coi như file thường */ }
+  finally { if (fd !== undefined) { try { fs.closeSync(fd); } catch (e) { /* bỏ qua */ } } }
+  return '';
+}
+function removeChatFile(msg) {
+  if (!msg || !msg.file || !/^[a-f0-9]{32}$/.test(msg.file.id)) return;
+  try { fs.unlinkSync(path.join(CHAT_FILE_DIR, msg.file.id)); } catch (e) { /* file đã mất thì bỏ qua */ }
+}
+function trimChat() {
+  if (db.chat.length > 500) {
+    db.chat.slice(0, -500).forEach(removeChatFile);
+    db.chat = db.chat.slice(-500);
+  }
+}
+function chatFileName(raw) {
+  let n = '';
+  try { n = decodeURIComponent(String(raw || '')); } catch (e) { n = String(raw || ''); }
+  n = n.replace(/[\u0000-\u001f\u007f\\/:*?"<>|]+/g, '_').trim().slice(0, 120);
+  return n || 'file';
+}
 function removeBugImgs(r) {
   (r.images || []).forEach(u => {
     try { fs.unlinkSync(path.join(BUG_IMG_DIR, path.basename(u))); } catch (e) { /* file đã mất thì bỏ qua */ }
@@ -1388,6 +1495,7 @@ function purgeLaunch(user) {
   const gone = new Set(db.launch.items.filter(x => x.owner === user).map(x => x.id));
   db.launch.items = db.launch.items.filter(x => x.owner !== user);
   db.launch.comments = db.launch.comments.filter(c => c.author !== user && !gone.has(c.item));
+  db.chat.filter(x => x.author === user).forEach(removeChatFile);
   db.chat = db.chat.filter(x => x.author !== user);
   delete db.xu.wallets[user];
   db.xu.orders = db.xu.orders.filter(o => o.owner !== user);
@@ -1740,6 +1848,8 @@ const server = http.createServer(async (req, res) => {
     return fail(res, 500, 'Lỗi máy chủ.');
   }
 });
+
+server.requestTimeout = 30 * 60 * 1000; // cho phép tải file lớn lên trong tối đa 30 phút
 
 // Sao lưu data.json khi khởi động và mỗi 24 giờ, giữ 14 bản gần nhất
 backupNow();

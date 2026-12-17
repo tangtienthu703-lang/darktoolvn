@@ -623,6 +623,8 @@ html[data-theme="light"] .topnav{background:rgba(255,255,255,.92)}
 .at-left h3{font-size:clamp(22px,2.6vw,28px);letter-spacing:-.02em;margin:0 0 8px}
 .at-tag{margin:0;color:var(--muted);font-size:15px;line-height:1.6}
 .at-desc{margin:10px 0 0;color:var(--muted);font-size:14px;line-height:1.7}
+.at-size{margin:14px 0 0;display:flex;align-items:center;gap:6px;color:var(--muted);font-size:14px}
+.at-size b{color:var(--text)}
 .at-btn{margin-top:20px;display:inline-flex;align-items:center;gap:8px;text-decoration:none}
 .at-right{border-radius:18px;overflow:hidden;aspect-ratio:16/10;background:var(--bg2);border:1px solid var(--border);display:grid;place-items:center}
 .at-right img{width:100%;height:100%;object-fit:cover;display:block}
@@ -923,6 +925,14 @@ html[data-accent="pinkneon"][data-theme="light"]{--bg:#fff4f9;--bg2:#ffe6f1;--su
 .chat-meta small{color:var(--muted)}
 .chat-del{margin-left:auto;background:none;border:0;color:var(--muted);cursor:pointer;font-size:12px;padding:0 4px}
 .chat-del:hover{color:var(--err)}
+.chat-img{display:block;max-width:100%;max-height:280px;border-radius:12px;object-fit:cover}
+.chat-fmeta{margin-top:4px;font-size:12px;color:var(--muted);word-break:break-all}
+.chat-file{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--border);border-radius:12px;background:var(--surface-solid);color:inherit;text-decoration:none;max-width:100%}
+.chat-file:hover{border-color:rgba(var(--vr),.6)}
+.chat-fic{font-size:26px;line-height:1}
+.chat-fi{display:grid;min-width:0}
+.chat-fi b{font-size:14px;word-break:break-all}
+.chat-fi small{color:var(--muted);font-size:12px}
 .chat-text{white-space:pre-wrap;word-break:break-word;font-size:14px;line-height:1.45}
 .chat-empty{margin:auto;color:var(--muted);text-align:center;padding:24px}
 .chat-form{display:flex;gap:10px;padding:14px;border-top:1px solid var(--border)}
@@ -3223,6 +3233,8 @@ function wcAdToolsTab(){
     <textarea class="inp ta" id="wcAtDesc" maxlength="600" rows="3" placeholder="Giới thiệu tính năng...">${v('desc')}</textarea>
     <label class="lbl" for="wcAtUrl">Link truy cập</label>
     <input class="inp" id="wcAtUrl" value="${v('url')}" placeholder="https://...">
+    <label class="lbl" for="wcAtSize">Kích thước (tùy chọn)</label>
+    <input class="inp" id="wcAtSize" maxlength="24" value="${v('size')}" placeholder="Ví dụ: 25 MB, 1.2 GB">
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
       <div><label class="lbl" for="wcAtBtn">Chữ trên nút</label><input class="inp" id="wcAtBtn" maxlength="24" value="${v('btn')}"></div>
       <div><label class="lbl" for="wcAtIcon">Biểu tượng (emoji, tùy chọn)</label><input class="inp" id="wcAtIcon" maxlength="8" value="${v('icon')}" placeholder="🎬"></div>
@@ -3249,7 +3261,7 @@ document.addEventListener('click',async e=>{
     let image='';
     const f=$('wcAtImg').files[0];
     if(f){try{image=await imgToDataURL(f,1200,.85)}catch(x){return toast(x.message||'Không đọc được ảnh.',false)}}
-    const body={title,tagline:$('wcAtTag').value.trim(),desc:$('wcAtDesc').value.trim(),url,btn:$('wcAtBtn').value.trim(),icon:$('wcAtIcon').value.trim(),image};
+    const body={title,tagline:$('wcAtTag').value.trim(),desc:$('wcAtDesc').value.trim(),url,btn:$('wcAtBtn').value.trim(),icon:$('wcAtIcon').value.trim(),size:$('wcAtSize').value.trim(),image};
     const editing=WC_AT_EDIT;
     if(editing)body.removeImage=!!$('wcAtRmImg')?.checked;
     const btn=$('wcAtAdd');btn.disabled=true;
@@ -4923,10 +4935,10 @@ function codeHTML(){
 /* ===== Chat chung: mọi thành viên đã đăng nhập cùng trò chuyện, quản trị viên có thể xóa tin ===== */
 let chatTimer=null,chatKey='',chatForceBottom=false;
 function chatSectionHTML(){
-  return `<div class="comm-chat" style="margin-bottom:22px"><div class="sec" id="chatSec" style="margin-top:0"><h2>Chat chung</h2></div><p class="hint" style="margin:-4px 0 10px">Trò chuyện với mọi thành viên DarkTool. Tối đa 300 ký tự mỗi tin, mỗi người gửi tối đa 5 tin trong 10 giây.</p>
+  return `<div class="comm-chat" style="margin-bottom:22px"><div class="sec" id="chatSec" style="margin-top:0"><h2>Chat chung</h2></div><p class="hint" style="margin:-4px 0 10px">Trò chuyện với mọi thành viên DarkTool. Tối đa 300 ký tự mỗi tin, mỗi người gửi tối đa 5 tin trong 10 giây.<span id="chatLimit"></span></p>
   <section class="card chat-card">
     <div class="chat-list" id="chatList"><div class="chat-empty">Đang tải tin nhắn...</div></div>
-    <div class="chat-pick hidden" id="chatPick"></div><form class="chat-form" id="chatForm" autocomplete="off"><button class="chat-tool" id="chatEmo" type="button" title="Emoji" aria-label="Emoji">😊</button><button class="chat-tool" id="chatStk" type="button" title="Nhãn dán" aria-label="Nhãn dán">🏷️</button><input class="inp" id="chatInput" maxlength="300" placeholder="Nhập tin nhắn..."><button class="btn" type="submit">Gửi</button></form>
+    <div class="chat-pick hidden" id="chatPick"></div><form class="chat-form" id="chatForm" autocomplete="off"><button class="chat-tool" id="chatEmo" type="button" title="Emoji" aria-label="Emoji">😊</button><button class="chat-tool" id="chatStk" type="button" title="Nhãn dán" aria-label="Nhãn dán">🏷️</button><button class="chat-tool" id="chatAtt" type="button" title="Gửi file" aria-label="Gửi file">📎</button><input type="file" id="chatFileIn" hidden><input class="inp" id="chatInput" maxlength="300" placeholder="Nhập tin nhắn..."><button class="btn" type="submit">Gửi</button></form>
     <div class="msg" id="chatMsg"></div>
   </section></div>`;
 }
@@ -4935,6 +4947,41 @@ function initCommChat(){
   if(!head||$('chatList'))return;
   head.insertAdjacentHTML('afterend',chatSectionHTML());
   initChat();
+}
+let CHAT_MAXFILE=0,chatUp=false;
+function fmtSize(n){
+  n=Number(n)||0;const u=['B','KB','MB','GB','TB'];let i=0;
+  while(n>=1024&&i<u.length-1){n/=1024;i++}
+  return (i===0?String(Math.round(n)):n.toFixed(n>=100?0:1))+' '+u[i];
+}
+function chatFileBody(f){
+  const u='/api/chat/file/'+encodeURIComponent(f.id);
+  if(f.img)return `<a href="${u}" target="_blank" rel="noopener noreferrer"><img class="chat-img" src="${u}" alt="${esc(f.name)}" loading="lazy"></a><div class="chat-fmeta">${esc(f.name)} · ${fmtSize(f.size)}</div>`;
+  return `<a class="chat-file" href="${u}" download="${esc(f.name)}"><span class="chat-fic">📄</span><span class="chat-fi"><b>${esc(f.name)}</b><small>${fmtSize(f.size)} · Bấm để tải xuống</small></span></a>`;
+}
+function chatUpload(file){
+  const inp=$('chatFileIn');
+  const done=()=>{chatUp=false;if(inp)inp.value='';};
+  if(!file)return;
+  if(chatUp)return msg('chatMsg','Đang tải lên một file, hãy chờ xong rồi gửi tiếp.',false);
+  if(!file.size)return msg('chatMsg','File này trống, không gửi được.',false);
+  if(CHAT_MAXFILE&&file.size>CHAT_MAXFILE)return msg('chatMsg','File quá lớn ('+fmtSize(file.size)+'). Tối đa '+fmtSize(CHAT_MAXFILE)+' mỗi file.',false);
+  chatUp=true;
+  const tok=getTok(),xhr=new XMLHttpRequest();
+  xhr.open('POST','/api/chat/upload');
+  if(tok)xhr.setRequestHeader('Authorization','Bearer '+tok);
+  xhr.setRequestHeader('X-File-Name',encodeURIComponent(file.name));
+  xhr.setRequestHeader('Content-Type','application/octet-stream');
+  xhr.upload.onprogress=e=>{if(e.lengthComputable)msg('chatMsg','Đang tải lên '+Math.round(e.loaded/e.total*100)+'% ('+fmtSize(e.loaded)+' / '+fmtSize(e.total)+')',true)};
+  xhr.onload=()=>{
+    let d={};try{d=JSON.parse(xhr.responseText)}catch(e){}
+    done();
+    if(xhr.status>=200&&xhr.status<300){msg('chatMsg','',true);chatForceBottom=true;pollChat();return}
+    msg('chatMsg',d.error||'Không gửi được file.',false);
+  };
+  xhr.onerror=()=>{done();msg('chatMsg','Mất kết nối khi tải file lên. Hãy thử lại.',false)};
+  xhr.onabort=done;
+  xhr.send(file);
 }
 function chatTime(t){return new Date(t).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'})}
 const CHAT_EMO=['😀','😁','😂','🤣','😊','😍','😘','😎','🤔','😅','😢','😭','😡','🥳','😴','🤗','🙄','😏','🤩','😇','🥰','😜','🤯','🥺','😱','🤝','👍','👎','👏','🙏','💪','❤️','🔥','✨','🎉','🎂','🌟','💯','✅','❌','⭐','🌈','☕','🍀','🌙','🚀','🎮','💻','📌','💡','🎵','🐱','🐶','🦊','🍉','🍕','🍜'];
@@ -4986,13 +5033,18 @@ function renderChat(list){
   if(key===chatKey&&!chatForceBottom)return;
   const atBottom=box.scrollHeight-box.scrollTop-box.clientHeight<80;
   chatKey=key;
-  box.innerHTML=list.length?list.map(x=>`<div class="chat-msg${x.author===me?' mine':''}"><div class="chat-meta"><b>${uLink(x.author,x.author)}</b><small>${chatTime(x.t)}</small>${canDel?`<button class="chat-del" data-cdel="${esc(x.id)}" type="button" title="Xóa tin nhắn" aria-label="Xóa tin nhắn">✕</button>`:''}</div>${chatBody(x.text)}</div>`).join(''):'<div class="chat-empty">Chưa có tin nhắn nào. Hãy là người đầu tiên lên tiếng!</div>';
+  box.innerHTML=list.length?list.map(x=>`<div class="chat-msg${x.author===me?' mine':''}"><div class="chat-meta"><b>${uLink(x.author,x.author)}</b><small>${chatTime(x.t)}</small>${canDel?`<button class="chat-del" data-cdel="${esc(x.id)}" type="button" title="Xóa tin nhắn" aria-label="Xóa tin nhắn">✕</button>`:''}</div>${x.file?chatFileBody(x.file):chatBody(x.text)}</div>`).join(''):'<div class="chat-empty">Chưa có tin nhắn nào. Hãy là người đầu tiên lên tiếng!</div>';
   if(atBottom||chatForceBottom)box.scrollTop=box.scrollHeight;
   chatForceBottom=false;
 }
 async function pollChat(){
   const r=await api('GET','/api/chat');
-  if(r.ok)renderChat(r.data.messages||[]);
+  if(r.ok){
+    CHAT_MAXFILE=Number(r.data.maxFile)||0;
+    const lim=$('chatLimit');
+    if(lim)lim.textContent=' Bấm 📎 để gửi file ('+(CHAT_MAXFILE?'tối đa '+fmtSize(CHAT_MAXFILE)+' mỗi file':'không giới hạn dung lượng')+').';
+    renderChat(r.data.messages||[]);
+  }
 }
 function initChat(){
   const box=$('chatList');if(!box)return;
@@ -5008,6 +5060,8 @@ function initChat(){
     if(!r.ok)return msg('chatMsg',r.data.error||'Không xóa được tin nhắn.',false);
     chatKey='';pollChat();
   };
+  $('chatAtt').onclick=()=>{if(!chatUp)$('chatFileIn').click()};
+  $('chatFileIn').onchange=e=>{const f=e.target.files[0];if(f)chatUpload(f)};
   $('chatForm').onsubmit=async e=>{
     e.preventDefault();
     const inp=$('chatInput'),text=inp.value.trim();
@@ -5026,6 +5080,7 @@ function privacyHTML(){
     ['Email','Email dùng để xác nhận tài khoản, đặt lại mật khẩu khi bạn quên và gửi thông báo liên quan đến tài khoản. Thư được gửi qua nhà cung cấp dịch vụ gửi email bên thứ ba. Chúng tôi không bán hay chia sẻ email của bạn cho mục đích quảng cáo.'],
     ['Báo lỗi','Khi báo lỗi, nội dung mô tả và ảnh chụp màn hình bạn đính kèm chỉ quản trị viên xem được và dùng để tìm cách sửa. Hãy che thông tin riêng tư trong ảnh trước khi gửi.'],
     ['Liên kết đối tác','Mục Sản Phẩm có nút chuyển sang trang của đối tác. Khi đó, thanh toán và dữ liệu mua hàng do đối tác xử lý theo chính sách của họ. DARKTOOL không nhận thông tin thanh toán của bạn.'],
+    ['Chat chung','Tin nhắn và file gửi trong Chat chung được lưu trên máy chủ, mọi thành viên đã đăng nhập đều xem và tải được. Đừng gửi thông tin riêng tư hay file nhạy cảm. Quản trị viên có thể xóa tin nhắn và file, và file bị xóa cùng khi bạn xóa tài khoản.'],
     ['Hồ sơ và góp ý','Tên hiển thị, giới thiệu, website, ảnh đại diện và góp ý được lưu cùng tài khoản. Hồ sơ và góp ý có thể được người khác xem.'],
     ['Công cụ','Ảnh, PDF, văn bản và âm thanh bạn xử lý bằng công cụ đều được xử lý ngay trên máy bạn, không tải lên máy chủ.'],
     ['Ghi chú và nháp','Ghi chú, lịch sử dùng và thiết lập giao diện chỉ được lưu trên trình duyệt này.'],
@@ -6755,7 +6810,7 @@ document.addEventListener('click',async e=>{
 });
 if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('/sw.js').catch(()=>{})})}
 function atCardHTML(x){
-  const left=`<div class="at-left"><div class="at-ic">${x.icon?esc(x.icon):ic('tag',22)}</div><h3>${esc(x.title)}</h3>${x.tagline?`<p class="at-tag">${esc(x.tagline)}</p>`:''}${x.desc?`<p class="at-desc">${esc(x.desc)}</p>`:''}<a class="btn at-btn" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.btn||'Xem chi tiết')} →</a></div>`;
+  const left=`<div class="at-left"><div class="at-ic">${x.icon?esc(x.icon):ic('tag',22)}</div><h3>${esc(x.title)}</h3>${x.tagline?`<p class="at-tag">${esc(x.tagline)}</p>`:''}${x.desc?`<p class="at-desc">${esc(x.desc)}</p>`:''}${x.size?`<p class="at-size">${ic('download',14)} Kích thước: <b>${esc(x.size)}</b></p>`:''}<a class="btn at-btn" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.btn||'Xem chi tiết')} →</a></div>`;
   const right=`<div class="at-right">${x.image?`<img src="${x.image}" alt="${esc(x.title)}">`:''}</div>`;
   return `<section class="at-card">${left}${right}</section>`;
 }
