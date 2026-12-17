@@ -3021,7 +3021,7 @@ let CATS=uniq(TOOLS.map(t=>t.g));
 const WC_KEY='darktool_wc_v1',WC_UNLOCK='darktool_wc_unlock';
 const WC_DEF=()=>({ts:0,pin:'',ui:{c1:'',c2:'',c3:'',radius:'',zoom:100,brand:'',title:'',fav:'',font:'',calm:false,hideSig:false,css:''},cats:{off:[]},tools:{off:[]},pages:{off:[]},popup:{on:false,title:'',text:'',btn:'',link:'',id:1},notices:[],maint:{on:false,title:'Website đang bảo trì',msg:'Chúng tôi đang nâng cấp hệ thống. Vui lòng quay lại sau ít phút.',eta:''},ver:{current:'',history:[]},gifts:[]});
 const WC_PRESETS=[['Mặc định','#8b5cf6','#3b82f6','#22d3ee'],['Đỏ cam','#ef4444','#f97316','#facc15'],['Xanh lá','#10b981','#22c55e','#84cc16'],['Hồng tím','#ec4899','#a855f7','#f472b6'],['Xanh dương','#2563eb','#0ea5e9','#22d3ee']];
-const WC_TABS=[['overview','Tổng quan','settings'],['ui','Giao diện','palette'],['cats','Danh mục tool','layers'],['tools','Từng tool','layers'],['adtools','Tool online','tag'],['bugs','Báo lỗi tool','tag'],['faq','Câu hỏi AI','tag'],['pages','Ẩn/hiện trang','list'],['notice','Thông báo','bell'],['popup','Popup','bell'],['maint','Bảo trì','alert'],['ver','Phiên bản','list'],['gift','Giftcode','tag'],['data','Cấu hình','download'],['log','Nhật ký','list']];
+const WC_TABS=[['overview','Tổng quan','settings'],['ui','Giao diện','palette'],['cats','Danh mục tool','layers'],['tools','Từng tool','layers'],['adtools','Tool online','tag'],['shop','Shop DT','tag'],['bugs','Báo lỗi tool','tag'],['faq','Câu hỏi AI','tag'],['pages','Ẩn/hiện trang','list'],['notice','Thông báo','bell'],['popup','Popup','bell'],['maint','Bảo trì','alert'],['ver','Phiên bản','list'],['gift','Giftcode','tag'],['data','Cấu hình','download'],['log','Nhật ký','list']];
 let WC_REMOTE=null,WC_SRV_MAINT=null,WC_TAB='overview',WC_DEPLOY=null,WC_TQ='',WC_TC='';
 function wcMerge(s){
   const b=WC_DEF();s=s||{};
@@ -3344,10 +3344,49 @@ document.addEventListener('click',async e=>{
     WC_AT=r.data.items||[];if(WC_AT_EDIT===del.dataset.wcAtdel)WC_AT_EDIT=null;wcTab();toast('Đã xóa tool.');
   }
 });
+/* Quản lý Shop DT trong Website Control: thêm viền có ảnh, sửa giá, xóa viền */
+let WC_SHOP=null;
+async function wcShopLoad(){const r=await api('GET','/api/admin/shop');WC_SHOP=r.ok?(r.data.items||[]):[];if(!r.ok)toast(r.data.error||'Không tải được Shop DT.',false);wcTab()}
+function fileToDataURL(f){return new Promise((ok,bad)=>{if(!/^image\/(png|webp)$/.test(f.type)||f.size>400*1024)return bad(new Error('Ảnh phải là PNG hoặc WebP, tối đa 400 KB.'));const rd=new FileReader();rd.onload=()=>ok(rd.result);rd.onerror=()=>bad(new Error('Không đọc được ảnh.'));rd.readAsDataURL(f)})}
+function wcShopTab(){
+  const list=WC_SHOP||[];
+  const rows=list.length?list.map(x=>`<div class="wc-row"><div class="wc-row-main" style="display:flex;gap:12px;align-items:center;min-width:0"><img src="/decos/${esc(x.id)}.png" alt="" style="width:56px;height:56px;object-fit:contain;flex-shrink:0" onerror="this.remove()"><div style="min-width:0"><b>${esc(x.name)}</b><small>${x.custom?'Viền thêm mới':'Viền có sẵn'}</small></div></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;flex-shrink:0"><input class="inp" type="number" min="20" max="100000" value="${x.xu}" data-shop-xu="${esc(x.id)}" style="width:110px"><button class="btn-ghost" data-shop-saveprice="${esc(x.id)}" type="button">Lưu giá</button><button class="btn-ghost" data-shop-del="${esc(x.id)}" type="button">Xóa</button></div></div>`).join(''):'<p class="hint">Chưa có viền nào trong Shop DT.</p>';
+  return `<div class="card" style="margin-bottom:14px"><h3 style="margin:0 0 4px">Thêm viền vào Shop DT</h3><p class="hint">Ảnh PNG hoặc WebP có nền trong suốt, tối đa 400 KB. Giá tối thiểu 20 xu. Viền mới hiện ngay trong Shop DT.</p><label class="lbl" for="wcShName">Tên viền</label><input class="inp" id="wcShName" maxlength="40" placeholder="Ví dụ: Rồng lửa"><label class="lbl" for="wcShXu">Giá (xu)</label><input class="inp" id="wcShXu" type="number" min="20" max="100000" value="50"><label class="lbl" for="wcShImg">Ảnh viền</label><input type="file" id="wcShImg" accept="image/png,image/webp"><div style="margin-top:14px"><button class="btn" id="wcShAdd" type="button">Thêm viền</button></div></div><div class="card"><h3 style="margin:0 0 4px">Viền trong Shop DT (${list.length})</h3><p class="hint">Đổi giá không hoàn hay thu thêm xu của người đã mua. Xóa viền sẽ hoàn xu cho người đang sở hữu.</p>${rows}</div>`;
+}
+document.addEventListener('click',async e=>{
+  const t=e.target;
+  if(t.closest('#wcShAdd')){
+    const name=$('wcShName').value.trim(),xu=+$('wcShXu').value,f=$('wcShImg').files[0];
+    if(!name)return toast('Nhập tên viền.',false);
+    if(!(xu>=20))return toast('Giá tối thiểu 20 xu.',false);
+    if(!f)return toast('Chọn ảnh viền.',false);
+    let img='';try{img=await fileToDataURL(f)}catch(x){return toast(x.message,false)}
+    const btn=$('wcShAdd');btn.disabled=true;
+    const r=await api('POST','/api/admin/shop',{name,xu,img});
+    btn.disabled=false;
+    if(!r.ok)return toast(r.data.error||'Không thêm được viền.',false);
+    WC_SHOP=r.data.items;wcTab();toast('Đã thêm viền vào Shop DT.');return;
+  }
+  const sp=t.closest('[data-shop-saveprice]');
+  if(sp){
+    const id=sp.dataset.shopSaveprice,xu=+document.querySelector(`[data-shop-xu="${id}"]`).value;
+    const r=await api('PUT','/api/admin/shop/'+id,{xu});
+    if(!r.ok)return toast(r.data.error||'Không lưu được giá.',false);
+    WC_SHOP=r.data.items;wcTab();toast('Đã cập nhật giá.');return;
+  }
+  const dl=t.closest('[data-shop-del]');
+  if(dl){
+    if(!confirm('Xóa viền này khỏi Shop DT? Người đang sở hữu sẽ được hoàn xu.'))return;
+    const r=await api('DELETE','/api/admin/shop/'+dl.dataset.shopDel);
+    if(!r.ok)return toast(r.data.error||'Không xóa được viền.',false);
+    WC_SHOP=r.data.items;wcTab();toast('Đã xóa viền.');
+  }
+});
 function wcTab(){
   const p=$('wcPane');if(!p)return;
+  if(WC_TAB==='shop'&&WC_SHOP===null)return wcShopLoad();
   document.querySelectorAll('[data-wc-tab]').forEach(b=>b.classList.toggle('on',b.dataset.wcTab===WC_TAB));
-  p.innerHTML=wcDeployHTML()+({overview:wcOverviewTab,tools:wcToolsTab,adtools:wcAdToolsTab,bugs:wcBugsTab,faq:wcFaqTab,pages:wcPagesTab,popup:wcPopupTab,log:wcLogTab,ui:wcUiTab,cats:wcCatsTab,notice:wcNoticeTab,maint:wcMaintTab,ver:wcVerTab,gift:wcGiftTab,data:wcDataTab}[WC_TAB]||wcOverviewTab)();
+  p.innerHTML=wcDeployHTML()+({overview:wcOverviewTab,tools:wcToolsTab,adtools:wcAdToolsTab,shop:wcShopTab,bugs:wcBugsTab,faq:wcFaqTab,pages:wcPagesTab,popup:wcPopupTab,log:wcLogTab,ui:wcUiTab,cats:wcCatsTab,notice:wcNoticeTab,maint:wcMaintTab,ver:wcVerTab,gift:wcGiftTab,data:wcDataTab}[WC_TAB]||wcOverviewTab)();
 }
 const wcSw=(on,attr)=>`<button class="wc-sw ${on?'on':''}" type="button" role="switch" aria-checked="${on?'true':'false'}" ${attr}></button>`;
 function wcUiTab(){

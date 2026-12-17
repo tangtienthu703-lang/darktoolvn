@@ -529,9 +529,11 @@ const decoOf = u => (db.users[u] && db.users[u].deco) || '';
 // Phiên bản ảnh đại diện (0 = chưa có ảnh): dùng làm ?v= để trình duyệt tải lại đúng khi đổi ảnh
 const avVOf = u => (db.users[u] && db.users[u].profile && db.users[u].profile.avatar) ? (db.users[u].avatarV || 1) : 0;
 const shopOwned = u => db.shop.owned[u] || (db.shop.owned[u] = []);
+// Danh mục Shop DT lưu trong database để quản trị viên sửa được; lần đầu lấy từ danh sách mặc định
+const shopCatalog = () => db.shop.catalog || (db.shop.catalog = DECOS.map(d => ({ id: d.id, name: d.name, xu: d.xu })));
 function shopState(me) {
   const owned = shopOwned(me), cur = decoOf(me);
-  return { items: DECOS.map(d => ({ ...d, owned: owned.includes(d.id), equipped: cur === d.id })), balance: xuBalance(me), equipped: cur };
+  return { items: shopCatalog().map(d => ({ id: d.id, name: d.name, xu: d.xu, owned: owned.includes(d.id), equipped: cur === d.id })), balance: xuBalance(me), equipped: cur };
 }
 
 // ---------- API ----------
@@ -1266,14 +1268,14 @@ async function handleApi(req, res, url) {
   // Shop DT: xem danh sách, mua và trang bị viền ảnh đại diện
   if (m === 'GET' && p === '/api/shop') {
     const me = authUser(req);
-    if (!me) return send(res, 200, { items: DECOS.map(d => ({ ...d, owned: false, equipped: false })), balance: 0, equipped: '' });
+    if (!me) return send(res, 200, { items: shopCatalog().map(d => ({ id: d.id, name: d.name, xu: d.xu, owned: false, equipped: false })), balance: 0, equipped: '' });
     return send(res, 200, shopState(me));
   }
   if (m === 'POST' && p === '/api/shop/buy') {
     const me = authUser(req);
     if (!me) return fail(res, 401, 'Đăng nhập để mua hiệu ứng.');
     const b = await readBody(req);
-    const d = DECOS.find(x => x.id === String(b.id ?? ''));
+    const d = shopCatalog().find(x => x.id === String(b.id ?? ''));
     if (!d) return fail(res, 404, 'Không có hiệu ứng này.');
     if (shopOwned(me).includes(d.id)) return fail(res, 400, 'Bạn đã sở hữu hiệu ứng này.');
     if (!xuSpend(me, d.xu, 'Mua hiệu ứng: ' + d.name)) return fail(res, 402, `Không đủ xu: cần ${d.xu} xu, bạn đang có ${xuBalance(me)} xu. Nạp thêm xu để mua.`);
@@ -1301,6 +1303,49 @@ async function handleApi(req, res, url) {
     const buf = Buffer.from(mm[2], 'base64');
     res.writeHead(200, { 'Content-Type': mm[1], 'Content-Length': buf.length, 'Cache-Control': 'public, max-age=86400' });
     return res.end(buf);
+  }
+  // Quản trị Shop DT: xem, thêm viền, sửa giá, đổi ảnh và xóa viền (chỉ quản trị viên)
+  if (p === '/api/admin/shop' || p.startsWith('/api/admin/shop/')) {
+    const me = authUser(req);
+    if (!me || !isAdmin(me)) return fail(res, 403, 'Chỉ quản trị viên.');
+    const cat = shopCatalog();
+    const view = d => ({ id: d.id, name: d.name, xu: d.xu, custom: !!d.img });
+    if (m === 'GET' && p === '/api/admin/shop') return send(res, 200, { items: cat.map(view) });
+    const b = await readBody(req, 1024 * 1024);
+    const name = clean(b.name, 40), xu = Math.round(Number(b.xu));
+    const priceOk = Number.isFinite(xu) && xu >= 20 && xu <= 100000;
+    const imgOk = typeof b.img === 'string' && b.img.length <= 560 * 1024 && /^data:image\/(png|webp);base64,[A-Za-z0-9+/=]+$/.test(b.img);
+    if (m === 'POST' && p === '/api/admin/shop') {
+      if (!name) return fail(res, 400, 'Nhập tên viền.');
+      if (!priceOk) return fail(res, 400, 'Giá tối thiểu 20 xu, tối đa 100.000 xu.');
+      if (!imgOk) return fail(res, 400, 'Cần ảnh PNG hoặc WebP trong suốt, tối đa 400 KB.');
+      cat.push({ id: 'd' + crypto.randomBytes(4).toString('hex'), name, xu, img: b.img, created: Date.now() });
+      save();
+      return send(res, 201, { items: cat.map(view) });
+    }
+    const mm = p.match(/^\/api\/admin\/shop\/([a-z0-9_]{2,40})$/);
+    const it = mm && cat.find(x => x.id === mm[1]);
+    if (!it) return fail(res, 404, 'Không tìm thấy viền này.');
+    if (m === 'PUT') {
+      if (b.name !== undefined) { if (!name) return fail(res, 400, 'Nhập tên viền.'); it.name = name; }
+      if (b.xu !== undefined) { if (!priceOk) return fail(res, 400, 'Giá tối thiểu 20 xu, tối đa 100.000 xu.'); it.xu = xu; }
+      if (b.img) { if (!imgOk) return fail(res, 400, 'Cần ảnh PNG hoặc WebP trong suốt, tối đa 400 KB.'); it.img = b.img; }
+      save();
+      return send(res, 200, { items: cat.map(view) });
+    }
+    if (m === 'DELETE') {
+      Object.keys(db.users).forEach(u => {
+        const owned = db.shop.owned[u] || [];
+        if (!owned.includes(it.id)) return;
+        db.shop.owned[u] = owned.filter(x => x !== it.id);
+        xuAdd(u, it.xu, 'Hoàn xu: viền "' + it.name + '" đã được gỡ khỏi Shop DT');
+        if (db.users[u].deco === it.id) db.users[u].deco = '';
+      });
+      db.shop.catalog = cat.filter(x => x !== it);
+      save();
+      return send(res, 200, { items: db.shop.catalog.map(view) });
+    }
+    return fail(res, 405, 'Không hỗ trợ thao tác này.');
   }
   if (await handleLaunchApi(req, res, url)) return;
   return fail(res, 404, 'Không có API này.');
@@ -1929,6 +1974,10 @@ function servePwa(res, p) { const f = PWA_FILES[p]; res.writeHead(200, { 'Conten
 // Ảnh viền Shop DT: đọc từ thư mục decos/ cạnh server.js, chỉ nhận tên file dạng ten_file.png
 function serveDeco(req, res, name) {
   if (!/^[a-z0-9_]{2,40}\.png$/.test(name)) { res.writeHead(404); return res.end(); }
+  // Viền do quản trị viên thêm nằm trong database; viền có sẵn đọc từ thư mục decos/
+  const it = ((db.shop && db.shop.catalog) || []).find(x => x.id === name.slice(0, -4));
+  const dm = it && it.img ? /^data:(image\/(?:png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(it.img) : null;
+  if (dm) { const buf = Buffer.from(dm[2], 'base64'); res.writeHead(200, { 'Content-Type': dm[1], 'Content-Length': buf.length, 'Cache-Control': 'public, max-age=300' }); return res.end(buf); }
   const file = path.join(DIR, 'decos', name);
   fs.stat(file, (err, st) => {
     if (err || !st.isFile()) { res.writeHead(404); return res.end(); }
