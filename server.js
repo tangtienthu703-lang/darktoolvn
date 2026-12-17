@@ -290,6 +290,8 @@ function initDefaults() {
   db.launch = db.launch || { items: [], tx: [] };
   db.launch.comments = db.launch.comments || [];
   db.chat = db.chat || [];
+  db.shop = db.shop || {};
+  db.shop.owned = db.shop.owned || {};
   // MongoDB tự xóa các đối tượng rỗng khi lưu, nên phải dựng lại cấu trúc ví mỗi lần nạp dữ liệu
   db.xu = db.xu || {};
   db.xu.orders = db.xu.orders || [];
@@ -461,6 +463,7 @@ function publicProfile(k) {
     web: pr.web || '',
     avatar: pr.avatar || '',
     cover: pr.cover || '',
+    deco: u.deco || '',
     created: u.created,
     posts: posts.length,
     votes: posts.reduce((n, p) => n + p.votes.length, 0),
@@ -482,6 +485,28 @@ function giftBlocked(u) {
   return l.length >= 8;
 }
 function giftFailed(u) { const l = giftFails.get(u) || []; l.push(Date.now()); giftFails.set(u, l); }
+
+// ---------- Shop DT: viền ảnh đại diện kiểu Discord, mua bằng xu (đẹp hơn thì giá cao hơn, tối thiểu 20 xu) ----------
+const DECOS = [
+  { id: 'red', name: 'Viền đỏ đơn giản', xu: 20 }, { id: 'blue', name: 'Viền xanh đơn giản', xu: 20 },
+  { id: 'dash', name: 'Nét đứt xoay', xu: 25 }, { id: 'pixel', name: 'Khung pixel', xu: 30 },
+  { id: 'dotted', name: 'Chấm tròn xám', xu: 35 }, { id: 'blink', name: 'Viền nhấp nháy', xu: 40 },
+  { id: 'neon', name: 'Neon hồng', xu: 50 }, { id: 'rainbow', name: 'Cầu vồng xoay', xu: 60 },
+  { id: 'gold', name: 'Hào quang vàng', xu: 70 }, { id: 'snow', name: 'Tuyết rơi', xu: 80 },
+  { id: 'fire', name: 'Ngọn lửa', xu: 90 }, { id: 'orbit', name: 'Vệ tinh quay', xu: 100 },
+  { id: 'aurora', name: 'Cực quang', xu: 120 }, { id: 'ice', name: 'Băng giá', xu: 130 },
+  { id: 'bolt', name: 'Tia sét', xu: 140 }, { id: 'hearts', name: 'Vòng tim hồng', xu: 150 },
+  { id: 'galaxy', name: 'Thiên hà', xu: 160 }, { id: 'halo', name: 'Vòng thánh', xu: 170 },
+  { id: 'cat', name: 'Tai mèo', xu: 180 }, { id: 'crown', name: 'Vương miện', xu: 200 },
+  { id: 'wings', name: 'Đôi cánh thiên thần', xu: 250 }, { id: 'plasma', name: 'Plasma xanh tím', xu: 300 },
+  { id: 'dragon', name: 'Rồng vàng', xu: 400 }, { id: 'legend', name: 'Huyền thoại', xu: 500 },
+];
+const decoOf = u => (db.users[u] && db.users[u].deco) || '';
+const shopOwned = u => db.shop.owned[u] || (db.shop.owned[u] = []);
+function shopState(me) {
+  const owned = shopOwned(me), cur = decoOf(me);
+  return { items: DECOS.map(d => ({ ...d, owned: owned.includes(d.id), equipped: cur === d.id })), balance: xuBalance(me), equipped: cur };
+}
 
 // ---------- API ----------
 async function handleApi(req, res, url) {
@@ -875,7 +900,7 @@ async function handleApi(req, res, url) {
       posts: list.map(x => ({
         id: x.id, author: x.author, category: x.category, tool: x.tool, text: x.text,
         created: x.created, votes: x.votes.length,
-        voted: !!me && x.votes.includes(me), mine: x.author === me,
+        voted: !!me && x.votes.includes(me), mine: x.author === me, deco: decoOf(x.author),
       })),
     });
   }
@@ -1211,6 +1236,35 @@ async function handleApi(req, res, url) {
     save();
     return send(res, 200, { ok: true });
   }
+  // Shop DT: xem danh sách, mua và trang bị viền ảnh đại diện
+  if (m === 'GET' && p === '/api/shop') {
+    const me = authUser(req);
+    if (!me) return send(res, 200, { items: DECOS.map(d => ({ ...d, owned: false, equipped: false })), balance: 0, equipped: '' });
+    return send(res, 200, shopState(me));
+  }
+  if (m === 'POST' && p === '/api/shop/buy') {
+    const me = authUser(req);
+    if (!me) return fail(res, 401, 'Đăng nhập để mua hiệu ứng.');
+    const b = await readBody(req);
+    const d = DECOS.find(x => x.id === String(b.id ?? ''));
+    if (!d) return fail(res, 404, 'Không có hiệu ứng này.');
+    if (shopOwned(me).includes(d.id)) return fail(res, 400, 'Bạn đã sở hữu hiệu ứng này.');
+    if (!xuSpend(me, d.xu, 'Mua hiệu ứng: ' + d.name)) return fail(res, 402, `Không đủ xu: cần ${d.xu} xu, bạn đang có ${xuBalance(me)} xu. Nạp thêm xu để mua.`);
+    shopOwned(me).push(d.id);
+    db.users[me].deco = d.id;
+    save();
+    return send(res, 200, shopState(me));
+  }
+  if (m === 'POST' && p === '/api/shop/equip') {
+    const me = authUser(req);
+    if (!me) return fail(res, 401, 'Đăng nhập trước.');
+    const b = await readBody(req);
+    const id = String(b.id ?? '');
+    if (id && !shopOwned(me).includes(id)) return fail(res, 403, 'Bạn chưa sở hữu hiệu ứng này.');
+    db.users[me].deco = id;
+    save();
+    return send(res, 200, shopState(me));
+  }
   if (await handleLaunchApi(req, res, url)) return;
   return fail(res, 404, 'Không có API này.');
 }
@@ -1504,6 +1558,7 @@ function purgeLaunch(user) {
   db.chat.filter(x => x.author === user).forEach(removeChatFile);
   db.chat = db.chat.filter(x => x.author !== user);
   delete db.xu.wallets[user];
+  if (db.shop && db.shop.owned) delete db.shop.owned[user];
   db.xu.orders = db.xu.orders.filter(o => o.owner !== user);
 }
 
@@ -1565,7 +1620,7 @@ async function handleLaunchApi(req, res, url) {
   if (m === 'GET' && p === '/api/leaderboard') {
     const rows = {};
     const rowOf = k => rows[k] || (rows[k] = {
-      username: k, name: (db.users[k] && db.users[k].profile && db.users[k].profile.name) || k, tools: 0, votes: 0,
+      username: k, name: (db.users[k] && db.users[k].profile && db.users[k].profile.name) || k, tools: 0, votes: 0, deco: decoOf(k),
     });
     db.launch.items.filter(i => i.status === 'approved').forEach(i => { rowOf(i.owner).tools++; });
     db.posts.forEach(x => {
