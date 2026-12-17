@@ -1,5 +1,5 @@
 {
-  "ts": 1797422783983,
+  "ts": 1797503749524,
   "pin": "",
   "ui": {
     "c1": "#ff0000",
@@ -39,10 +39,10 @@
   },
   "notices": [],
   "maint": {
-    "on": false,
+    "on": true,
     "title": "Website đang bảo trì",
     "msg": "Uptime web",
-    "eta": "Sau ít phút sau"
+    "eta": "Chờ sau ít phút"
   },
   "ver": {
     "current": "36.18",
