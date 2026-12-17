@@ -623,8 +623,6 @@ html[data-theme="light"] .topnav{background:rgba(255,255,255,.92)}
 .at-left h3{font-size:clamp(22px,2.6vw,28px);letter-spacing:-.02em;margin:0 0 8px}
 .at-tag{margin:0;color:var(--muted);font-size:15px;line-height:1.6}
 .at-desc{margin:10px 0 0;color:var(--muted);font-size:14px;line-height:1.7}
-.at-size{margin:14px 0 0;display:flex;align-items:center;gap:6px;color:var(--muted);font-size:14px}
-.at-size b{color:var(--text)}
 .at-btn{margin-top:20px;display:inline-flex;align-items:center;gap:8px;text-decoration:none}
 .at-right{border-radius:18px;overflow:hidden;aspect-ratio:16/10;background:var(--bg2);border:1px solid var(--border);display:grid;place-items:center}
 .at-right img{width:100%;height:100%;object-fit:cover;display:block}
@@ -632,6 +630,23 @@ html[data-theme="light"] .topnav{background:rgba(255,255,255,.92)}
 .wc-row-main{min-width:0;display:grid;gap:2px}
 .wc-row-main small{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media (max-width:760px){.at-card{grid-template-columns:1fr;padding:20px}}
+/* Kích thước khung tool: nhỏ, vừa (mặc định), lớn, tùy chỉnh */
+.at-card.at-sm{padding:16px;gap:16px}
+.at-sm .at-ic{width:36px;height:36px;font-size:18px;margin-bottom:10px}
+.at-sm .at-left h3{font-size:clamp(17px,2vw,20px);margin-bottom:4px}
+.at-sm .at-tag{font-size:13px}
+.at-sm .at-desc{font-size:12.5px;margin-top:6px}
+.at-sm .at-btn{margin-top:12px;padding:7px 14px;font-size:13px}
+.at-sm .at-right{aspect-ratio:auto;height:140px;border-radius:12px}
+.at-card.at-lg{padding:44px;gap:44px}
+.at-lg .at-ic{width:60px;height:60px;font-size:30px;margin-bottom:20px}
+.at-lg .at-left h3{font-size:clamp(28px,3.6vw,42px)}
+.at-lg .at-tag{font-size:17px}
+.at-lg .at-desc{font-size:15.5px}
+.at-lg .at-btn{margin-top:26px;padding:14px 26px;font-size:16px}
+.at-lg .at-right{aspect-ratio:auto;min-height:340px;border-radius:22px}
+.at-card.at-custom{margin-left:auto;margin-right:auto}
+@media (max-width:760px){.at-card.at-lg{padding:22px;gap:20px}.at-lg .at-right{min-height:200px}.at-sm .at-right{height:160px}}
 
 .ol-wrap{padding:0;overflow:auto;border-radius:18px}
 .ol-table{width:100%;border-collapse:collapse;font-size:14px;min-width:860px}
@@ -3220,6 +3235,7 @@ function wcAdToolsTab(){
   const ed=WC_AT_EDIT?list.find(x=>x.id===WC_AT_EDIT):null;
   if(WC_AT_EDIT&&!ed)WC_AT_EDIT=null;
   const v=k=>esc(ed?(ed[k]||''):(k==='btn'?'Xem chi tiết':''));
+  const fr=ed&&ed.frame?ed.frame:'md';
   const rows=list.length?list.map(x=>`<div class="wc-row"><div class="wc-row-main"><b>${esc(x.icon||'')} ${esc(x.title)}</b><small>${esc(x.url)}</small></div><div style="display:flex;gap:8px;flex-shrink:0"><button class="btn-ghost" data-wc-atedit="${esc(x.id)}" type="button">Sửa</button><button class="btn-ghost" data-wc-atdel="${esc(x.id)}" type="button">Xóa</button></div></div>`).join(''):'<p class="hint">Chưa có tool nào do quản trị viên đăng.</p>';
   const cur=ed&&ed.image?`<div class="hint" style="margin-top:8px">Đang dùng ảnh hiện tại. <label style="cursor:pointer"><input type="checkbox" id="wcAtRmImg" style="vertical-align:middle"> Xóa ảnh này</label></div>`:'';
   return `<div class="card" style="margin-bottom:14px">
@@ -3233,8 +3249,12 @@ function wcAdToolsTab(){
     <textarea class="inp ta" id="wcAtDesc" maxlength="600" rows="3" placeholder="Giới thiệu tính năng...">${v('desc')}</textarea>
     <label class="lbl" for="wcAtUrl">Link truy cập</label>
     <input class="inp" id="wcAtUrl" value="${v('url')}" placeholder="https://...">
-    <label class="lbl" for="wcAtSize">Kích thước (tùy chọn)</label>
-    <input class="inp" id="wcAtSize" maxlength="24" value="${v('size')}" placeholder="Ví dụ: 25 MB, 1.2 GB">
+    <label class="lbl" for="wcAtFrame">Kích thước khung hiển thị</label>
+    <select class="inp" id="wcAtFrame">${[['sm','Nhỏ'],['md','Vừa (mặc định)'],['lg','Lớn'],['custom','Tùy chỉnh']].map(([k,l])=>`<option value="${k}" ${fr===k?'selected':''}>${l}</option>`).join('')}</select>
+    <div id="wcAtCustom" style="display:${fr==='custom'?'grid':'none'};grid-template-columns:1fr 1fr;gap:10px">
+      <div><label class="lbl" for="wcAtFw">Chiều rộng khung (px, 280 đến 1400)</label><input class="inp" id="wcAtFw" type="number" min="280" max="1400" value="${ed&&ed.fw?ed.fw:''}" placeholder="900"></div>
+      <div><label class="lbl" for="wcAtFh">Chiều cao ảnh (px, 120 đến 800)</label><input class="inp" id="wcAtFh" type="number" min="120" max="800" value="${ed&&ed.fh?ed.fh:''}" placeholder="320"></div>
+    </div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
       <div><label class="lbl" for="wcAtBtn">Chữ trên nút</label><input class="inp" id="wcAtBtn" maxlength="24" value="${v('btn')}"></div>
       <div><label class="lbl" for="wcAtIcon">Biểu tượng (emoji, tùy chọn)</label><input class="inp" id="wcAtIcon" maxlength="8" value="${v('icon')}" placeholder="🎬"></div>
@@ -3249,6 +3269,9 @@ function wcAdToolsTab(){
   </div>
   <div class="card"><h3 style="margin:0 0 4px">Tool đã đăng (${list.length})</h3>${rows}</div>`;
 }
+document.addEventListener('change',e=>{
+  if(e.target&&e.target.id==='wcAtFrame'){const c=$('wcAtCustom');if(c)c.style.display=e.target.value==='custom'?'grid':'none'}
+});
 document.addEventListener('click',async e=>{
   const t=e.target;
   if(t.closest('#wcAtCancel')){WC_AT_EDIT=null;wcTab();return}
@@ -3261,7 +3284,7 @@ document.addEventListener('click',async e=>{
     let image='';
     const f=$('wcAtImg').files[0];
     if(f){try{image=await imgToDataURL(f,1200,.85)}catch(x){return toast(x.message||'Không đọc được ảnh.',false)}}
-    const body={title,tagline:$('wcAtTag').value.trim(),desc:$('wcAtDesc').value.trim(),url,btn:$('wcAtBtn').value.trim(),icon:$('wcAtIcon').value.trim(),size:$('wcAtSize').value.trim(),image};
+    const body={title,tagline:$('wcAtTag').value.trim(),desc:$('wcAtDesc').value.trim(),url,btn:$('wcAtBtn').value.trim(),icon:$('wcAtIcon').value.trim(),frame:$('wcAtFrame').value,fw:+$('wcAtFw').value||0,fh:+$('wcAtFh').value||0,image};
     const editing=WC_AT_EDIT;
     if(editing)body.removeImage=!!$('wcAtRmImg')?.checked;
     const btn=$('wcAtAdd');btn.disabled=true;
@@ -6810,9 +6833,11 @@ document.addEventListener('click',async e=>{
 });
 if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('/sw.js').catch(()=>{})})}
 function atCardHTML(x){
-  const left=`<div class="at-left"><div class="at-ic">${x.icon?esc(x.icon):ic('tag',22)}</div><h3>${esc(x.title)}</h3>${x.tagline?`<p class="at-tag">${esc(x.tagline)}</p>`:''}${x.desc?`<p class="at-desc">${esc(x.desc)}</p>`:''}${x.size?`<p class="at-size">${ic('download',14)} Kích thước: <b>${esc(x.size)}</b></p>`:''}<a class="btn at-btn" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.btn||'Xem chi tiết')} →</a></div>`;
-  const right=`<div class="at-right">${x.image?`<img src="${x.image}" alt="${esc(x.title)}">`:''}</div>`;
-  return `<section class="at-card">${left}${right}</section>`;
+  const left=`<div class="at-left"><div class="at-ic">${x.icon?esc(x.icon):ic('tag',22)}</div><h3>${esc(x.title)}</h3>${x.tagline?`<p class="at-tag">${esc(x.tagline)}</p>`:''}${x.desc?`<p class="at-desc">${esc(x.desc)}</p>`:''}<a class="btn at-btn" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.btn||'Xem chi tiết')} →</a></div>`;
+  const fr=['sm','md','lg','custom'].includes(x.frame)?x.frame:'md';
+  const cs=fr==='custom'?` style="max-width:${(+x.fw||900)|0}px"`:'',is=fr==='custom'?` style="aspect-ratio:auto;height:${(+x.fh||320)|0}px"`:'';
+  const right=`<div class="at-right"${is}>${x.image?`<img src="${x.image}" alt="${esc(x.title)}">`:''}</div>`;
+  return `<section class="at-card at-${fr}"${cs}>${left}${right}</section>`;
 }
 async function atLoadFeatured(){
   const box=$('olFeatured');if(!box)return;

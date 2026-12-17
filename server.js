@@ -604,14 +604,14 @@ async function handleApi(req, res, url) {
     if (!me || !isAdmin(me)) return fail(res, 403, 'Chỉ quản trị viên được đăng tool.'), true;
     const b = await readBody(req, 4 * 1024 * 1024);
     const title = clean(b.title, 80), tagline = clean(b.tagline, 120), desc = clean(b.desc, 600), url = clean(b.url, 300);
-    const btn = clean(b.btn, 24) || 'Xem chi tiết', icon = clean(b.icon, 8), size = clean(b.size, 24), image = String(b.image ?? '');
+    const btn = clean(b.btn, 24) || 'Xem chi tiết', icon = clean(b.icon, 8), image = String(b.image ?? '');
     if (!title) return fail(res, 400, 'Nhập tên tool.'), true;
     if (!AT_URL_RE.test(url)) return fail(res, 400, 'Link tool phải bắt đầu bằng http:// hoặc https://'), true;
     if (image && !/^data:image\/(jpeg|png|webp);base64,/.test(image)) return fail(res, 400, 'Ảnh phải là JPG, PNG hoặc WebP.'), true;
     if (image.length > 2.8 * 1024 * 1024) return fail(res, 413, 'Ảnh quá lớn, hãy chọn ảnh nhỏ hơn.'), true;
     db.adminTools = db.adminTools || [];
     if (db.adminTools.length >= AT_MAX) return fail(res, 400, `Tối đa ${AT_MAX} tool. Xóa bớt trước khi đăng thêm.`), true;
-    db.adminTools.push({ id: crypto.randomBytes(6).toString('hex'), title, tagline, desc, url, btn, icon, size, image, created: Date.now(), by: me });
+    db.adminTools.push({ id: crypto.randomBytes(6).toString('hex'), title, tagline, desc, url, btn, icon, ...frameOf(b), image, created: Date.now(), by: me });
     save();
     return send(res, 201, { items: adminToolsOut() }), true;
   }
@@ -629,7 +629,7 @@ async function handleApi(req, res, url) {
     const image = String(b.image ?? '');
     if (image && !/^data:image\/(jpeg|png|webp);base64,/.test(image)) return fail(res, 400, 'Ảnh phải là JPG, PNG hoặc WebP.'), true;
     if (image.length > 2.8 * 1024 * 1024) return fail(res, 413, 'Ảnh quá lớn, hãy chọn ảnh nhỏ hơn.'), true;
-    Object.assign(it, { title, tagline: clean(b.tagline, 120), desc: clean(b.desc, 600), url, btn: clean(b.btn, 24) || 'Xem chi tiết', icon: clean(b.icon, 8), size: clean(b.size, 24), updated: Date.now() });
+    Object.assign(it, { title, tagline: clean(b.tagline, 120), desc: clean(b.desc, 600), url, btn: clean(b.btn, 24) || 'Xem chi tiết', icon: clean(b.icon, 8), ...frameOf(b), updated: Date.now() });
     if (b.removeImage === true) it.image = '';
     else if (image) it.image = image;
     save();
@@ -1258,7 +1258,13 @@ function notifyUser(username, subject, html) {
   sendMail(em, subject, html).catch(() => {});
 }
 function faqOut() { return (db.faqCustom || []).map(x => ({ id: x.id, keys: x.k, a: x.a })); }
-function adminToolsOut() { return (db.adminTools || []).slice().sort((a, b) => b.created - a.created).map(x => ({ id: x.id, title: x.title, tagline: x.tagline, desc: x.desc, url: x.url, btn: x.btn, icon: x.icon, size: x.size || '', image: x.image || '', created: x.created })); }
+// Kích thước khung hiển thị của tool: nhỏ, vừa, lớn hoặc tùy chỉnh (rộng 280-1400 px, cao ảnh 120-800 px)
+function frameOf(b) {
+  const frame = ['sm', 'md', 'lg', 'custom'].includes(b.frame) ? b.frame : 'md';
+  const num = (v, lo, hi, d) => { const n = Math.round(Number(v)); return Number.isFinite(n) && n > 0 ? Math.min(hi, Math.max(lo, n)) : d; };
+  return frame === 'custom' ? { frame, fw: num(b.fw, 280, 1400, 900), fh: num(b.fh, 120, 800, 320) } : { frame, fw: 0, fh: 0 };
+}
+function adminToolsOut() { return (db.adminTools || []).slice().sort((a, b) => b.created - a.created).map(x => ({ id: x.id, title: x.title, tagline: x.tagline, desc: x.desc, url: x.url, btn: x.btn, icon: x.icon, frame: x.frame || 'md', fw: x.fw || 0, fh: x.fh || 0, image: x.image || '', created: x.created })); }
 const BACKUP_DIR = path.join(path.dirname(DATA_FILE), 'backups');
 function backupNow() {
   try {
