@@ -1168,7 +1168,7 @@ const AI_FAQ = [
   { k: ['het han', '30 phut', 'huy don', 'chua thay xu', 'chua nhan xu', 'da chuyen khoan', 'chuyen roi'], a: 'Đơn chưa thanh toán sau 30 phút sẽ tự hủy, bạn tạo mã mới để nạp lại. Nếu đã chuyển khoản mà chưa thấy xu, bạn liên hệ hỗ trợ kèm ảnh giao dịch để được kiểm tra.' },
   { k: ['dang tool', 'ra mat tool', 'dang & ra mat', 'tool online', '5 xu', 'dang cong cu'], a: 'Thành viên đăng tool ở mục Đăng & Ra mắt tool, mỗi lần đăng tốn 5 xu. Đơn được quản trị viên duyệt. Nếu bị từ chối, xu sẽ được hoàn lại.' },
   { k: ['quan tri', 'admin dang', 'tool noi bat', 'dau trang tool online'], a: 'Tool do quản trị viên đăng hiện ở đầu trang Tool Online, phía trên danh sách tool của thành viên.' },
-  { k: ['chat chung', 'emoji', 'nhan dan', 'sticker', 'tin nhan'], a: 'Ở mục Chat chung, bạn bấm 😊 để chọn emoji hoặc 🏷️ để gửi nhãn dán.' },
+  { k: ['chat chung', 'emoji', 'nhan dan', 'sticker', 'tin nhan'], a: 'Chat chung nằm ở đầu trang Cộng Đồng. Bạn bấm 😊 để chọn emoji hoặc 🏷️ để gửi nhãn dán.' },
   { k: ['ho so', 'anh dai dien', 'avatar', 'banner', 'anh nen', 'anh bia', 'chinh sua ho so'], a: 'Vào Hồ sơ rồi bấm Chỉnh sửa hồ sơ để đổi ảnh đại diện. Nút Đổi banner ở góc trên bên phải ảnh bìa dùng để thêm ảnh nền.' },
   { k: ['cong cu', 'tool nao', 'bao nhieu tool', 'bao nhieu cong cu', 'tim cong cu', 'tim kiem', 'co gi'], a: 'DARKTOOL có hơn 340 công cụ. Bạn dùng ô tìm kiếm trên đầu trang để tìm nhanh công cụ mình cần.' },
   { k: ['ho tro', 'lien he', 'telegram', 'discord', 'facebook', 'bao loi', 'gop y'], a: 'Bạn liên hệ hỗ trợ qua Telegram: https://t.me/+4rKKGmf00iliYzA1 , Discord: https://discord.com/invite/4mqSXs3Gjt , hoặc Facebook: https://www.facebook.com/tien.thu.1008' },
