@@ -449,7 +449,7 @@ function readBody(req, max = MAX_BODY) {
       else chunks.push(c);
     });
     req.on('end', () => {
-      try { ok(chunks.length ? JSON.parse(Buffer.concat(chunks).toString('utf8')) : {}); }
+      try { req.rawBody = Buffer.concat(chunks); ok(chunks.length ? JSON.parse(req.rawBody.toString('utf8')) : {}); }
       catch (e) { err(new Error('BAD_JSON')); }
     });
     req.on('error', err);
@@ -1667,13 +1667,44 @@ function launchValidate(b) {
   return { name, tagline, desc, url: url.href, video, cats, model: b.model, logoImg, shotImgs };
 }
 
-// Khóa webhook: null = chưa cấu hình, true = đúng, false = sai
-function launchWebhookOk(req) {
+// Xác thực webhook: null = chưa cấu hình, true = đúng, false = sai
+// Cách 1 (ưu tiên): chữ ký HMAC. Đặt LAUNCH_WEBHOOK_SECRET (secret key của API Pay) và LAUNCH_WEBHOOK_SIG_HEADER (tên header chữ ký, mặc định x-signature)
+// Cách 2: khóa thường qua Authorization (Apikey/Bearer), X-API-Key, X-Webhook-Key hoặc ?key= trên URL (LAUNCH_WEBHOOK_KEY)
+const LAUNCH_WEBHOOK_SECRET = process.env.LAUNCH_WEBHOOK_SECRET || '';
+const LAUNCH_SIG_HEADER = (process.env.LAUNCH_WEBHOOK_SIG_HEADER || 'x-signature').toLowerCase();
+function safeEq(x, y) {
+  const a = Buffer.from(String(x)), b = Buffer.from(String(y));
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+function launchWebhookOk(req, url) {
+  if (LAUNCH_WEBHOOK_SECRET) {
+    const sig = String(req.headers[LAUNCH_SIG_HEADER] || '').trim().replace(/^(sha256|sha512)=/i, '');
+    if (!sig) { console.warn('[webhook] thiếu header chữ ký "' + LAUNCH_SIG_HEADER + '". Header nhận được:', Object.keys(req.headers).join(', ')); return false; }
+    const raw = req.rawBody || Buffer.alloc(0);
+    for (const alg of ['sha256', 'sha512']) {
+      const hex = crypto.createHmac(alg, LAUNCH_WEBHOOK_SECRET).update(raw).digest('hex');
+      const b64 = crypto.createHmac(alg, LAUNCH_WEBHOOK_SECRET).update(raw).digest('base64');
+      if (safeEq(sig.toLowerCase(), hex) || safeEq(sig, b64)) return true;
+    }
+    console.warn('[webhook] chữ ký không khớp (đã thử HMAC sha256/sha512 trên body thô).');
+    return false;
+  }
   if (!LAUNCH_WEBHOOK_KEY) return null;
   const h = String(req.headers.authorization || '');
-  const given = h.startsWith('Apikey ') ? h.slice(7) : String(req.headers['x-webhook-key'] || '');
-  const a = Buffer.from(given), b = Buffer.from(LAUNCH_WEBHOOK_KEY);
-  return a.length === b.length && crypto.timingSafeEqual(a, b);
+  const given = h.replace(/^(apikey|bearer)\s+/i, '') || String(req.headers['x-api-key'] || req.headers['x-webhook-key'] || (url && url.searchParams.get('key')) || '');
+  return safeEq(given, LAUNCH_WEBHOOK_KEY);
+}
+
+// Chuẩn hóa payload webhook (SePay, API Pay và các dịch vụ tương tự) về một dạng chung
+function normWebhook(b) {
+  const pick = (...ks) => { for (const k of ks) if (b[k] != null && b[k] !== '') return b[k]; return ''; };
+  const t = String(pick('transferType', 'type', 'transaction_type')).toLowerCase();
+  return {
+    incoming: !t || ['in', 'credit', 'income', 'receive', 'deposit'].includes(t),
+    txId: clean(String(pick('id', 'transactionId', 'transaction_id', 'tid', 'referenceCode', 'reference')), 100),
+    content: String(pick('content', 'description', 'memo', 'message', 'addInfo', 'note')).toUpperCase().replace(/\s+/g, ''),
+    amount: Number(pick('transferAmount', 'amount', 'money', 'value')) || 0,
+  };
 }
 
 async function handleLaunchApi(req, res, url) {
@@ -1782,15 +1813,16 @@ async function handleLaunchApi(req, res, url) {
 
   // Webhook từ dịch vụ báo giao dịch: tiền về đúng mã và đủ phí thì chuyển tool sang chờ duyệt
   if (m === 'POST' && p === '/api/launch/webhook') {
-    const ok = launchWebhookOk(req);
-    if (ok === null) { fail(res, 503, 'Máy chủ chưa cấu hình LAUNCH_WEBHOOK_KEY.'); return true; }
-    if (!ok) { fail(res, 401, 'Sai khóa webhook.'); return true; }
-    const b = await readBody(req);
-    if (b.transferType && b.transferType !== 'in') { send(res, 200, { ok: true, matched: false }); return true; }
-    const txId = clean(b.id != null ? b.id : b.referenceCode, 100);
+    let b;
+    try { b = await readBody(req); } catch (e) { fail(res, 400, 'Dữ liệu webhook không hợp lệ.'); return true; }
+    const ok = launchWebhookOk(req, url);
+    if (ok === null) { fail(res, 503, 'Máy chủ chưa cấu hình LAUNCH_WEBHOOK_KEY hoặc LAUNCH_WEBHOOK_SECRET.'); return true; }
+    if (!ok) { fail(res, 401, 'Sai khóa hoặc chữ ký webhook.'); return true; }
+    console.log('[webhook] payload:', JSON.stringify(b).slice(0, 500));
+    const w = normWebhook(b);
+    if (!w.incoming) { send(res, 200, { ok: true, matched: false }); return true; }
+    const txId = w.txId, content = w.content, amount = w.amount;
     if (txId && db.launch.tx.includes(txId)) { send(res, 200, { ok: true, duplicate: true }); return true; }
-    const content = String(b.content || b.description || '').toUpperCase().replace(/\s+/g, '');
-    const amount = Number(b.transferAmount != null ? b.transferAmount : (b.amount || 0));
     const xo = db.xu.orders.find(o => o.status === 'pending' && content.includes(o.code));
     if (xo) {
       if (!(amount >= xo.amountVnd)) { send(res, 200, { ok: true, matched: false, reason: 'underpaid' }); return true; }
