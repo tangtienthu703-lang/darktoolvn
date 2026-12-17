@@ -1066,6 +1066,20 @@ html[data-accent="navy"]{--grad:linear-gradient(135deg,var(--violet),var(--blue)
 .shop-item.on{outline:2px solid var(--ok)}
 .shop-prev{width:96px;height:96px;display:grid;place-items:center}
 .shop-price{font-size:13px;color:var(--muted)}
+/* Ô avatar trên thanh điều hướng: ảnh thật, bỏ nền gradient */
+.avatar.has-img{background:none!important;background-image:none!important;border-radius:50%}
+.avatar.has-img>img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
+.acct-btn .dc-av{width:72%;height:72%}
+/* Viền động: xoay, nhấp nhô, nhịp đập và phát sáng */
+.dco{animation:fxGlow 2.4s ease-in-out infinite}
+.dco.fx-spin{animation:fxSpin 14s linear infinite,fxGlow 2.4s ease-in-out infinite}
+.dco.fx-bob{animation:fxBob 2.6s ease-in-out infinite,fxGlow 2.4s ease-in-out infinite}
+.dco.fx-beat{animation:fxBeat 1.4s ease-in-out infinite,fxGlow 2.4s ease-in-out infinite}
+@keyframes fxGlow{0%,100%{filter:drop-shadow(0 0 2px rgba(167,139,250,.35))}50%{filter:drop-shadow(0 0 10px rgba(167,139,250,.9))}}
+@keyframes fxSpin{to{transform:rotate(360deg)}}
+@keyframes fxBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes fxBeat{0%,100%{transform:scale(1)}15%{transform:scale(1.05)}30%{transform:scale(1)}45%{transform:scale(1.04)}60%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.dco{animation:none!important}}
 </style>
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#8b5cf6">
@@ -3822,7 +3836,7 @@ function showAuth(){
 }
 function showApp(){
   $('auth').classList.add('hidden');$('app').classList.remove('hidden');
-  $('sbAvatar').textContent=me[0].toUpperCase();
+  sbAvatarRender();
   applyCollapse(!!store.get(COLLAPSE_KEY,false));
   loadCustomTools();buildNav();route();
 }
@@ -4683,7 +4697,7 @@ function imgToDataURL(file,max,q){
 function initProfile(){
   $('pfEditBtn').onclick=()=>$('pfEdit').classList.toggle('hidden');
   const saveImg=async(field,data)=>{
-    if(SRV.on){const r=await api('PUT','/api/'+field,{dataUrl:data});if(!r.ok)return toast(r.data.error||'Không lưu được ảnh.',false);MEP=r.data}
+    if(SRV.on){const r=await api('PUT','/api/'+field,{dataUrl:data});if(!r.ok)return toast(r.data.error||'Không lưu được ảnh.',false);MEP=r.data;sbAvatarRender()}
     else store.set('darktool_'+field+'_'+me,data);
     render({page:'profile'});
   };
@@ -5211,7 +5225,18 @@ function parseHash(){
 /* Shop DT: mua viền ảnh đại diện bằng xu */
 const SHOP={items:[],balance:0,equipped:'',err:''};
 /* Viền ảnh đại diện: mỗi mẫu là một ảnh PNG trong thư mục decos/, tên file trùng với mã viền */
-function avDeco(deco,html,size){return deco?`<span class="dc" style="--s:${size}px"><span class="dc-av">${html}</span><img class="dco" src="/decos/${esc(deco)}.png" alt="" loading="lazy" onerror="this.remove()"></span>`:html}
+/* Viền ảnh đại diện: mỗi viền là một ảnh PNG trong decos/, có hiệu ứng động theo nhóm */
+const DECO_FX={spin:['chicken_nugget','trick_skull','saw','powered_by_shimmer','the_hexcore','the_anomaly','black_mana','koi_pond'],bob:['dog_3','moomoo_hood','santa_cat_ears','inzoi_psycat','rose_bearer_pink','trick_pumpkin','dragons_smile','hood_crimson','i_love_repo','disxcore_headset'],beat:['heartbloom','lovestruck']};
+const fxOf=d=>Object.keys(DECO_FX).find(k=>DECO_FX[k].includes(d))||'glow';
+function avDeco(deco,html,size){return deco?`<span class="dc" style="--s:${size}px"><span class="dc-av">${html}</span><img class="dco fx-${fxOf(deco)}" src="/decos/${esc(deco)}.png" alt="" loading="lazy" onerror="this.remove()"></span>`:html}
+/* Ô avatar trên thanh điều hướng: hiện ảnh đại diện và viền nếu có, không thì hiện chữ cái đầu */
+function sbAvatarRender(){
+  const el=$('sbAvatar');if(!el||!me)return;
+  const av=SRV.on&&MEP?MEP.avatar:'',dc=SRV.on&&MEP?MEP.deco:'';
+  const inner=av?`<img src="${av}" alt="">`:esc(me[0].toUpperCase());
+  el.classList.toggle('has-img',!!(av||dc));
+  el.innerHTML=dc?avDeco(dc,inner,38):inner;
+}
 function shopHTML(){return `<div class="page-head"><span class="pill">${ic('tag',14)} SHOP DT</span><h1 style="margin-top:12px">Shop <span class="grad">DT</span></h1><p>Mua viền ảnh đại diện bằng xu. Hiệu ứng càng đẹp thì giá càng cao, thấp nhất 20 xu. Mua xong hiệu ứng được gắn ngay lên ảnh đại diện của bạn.</p></div><section class="card shop-bar" id="shopBar"><p class="hint">Đang tải...</p></section><div class="shop-grid" id="shopGrid"></div>`}
 function shopCardHTML(d){
   const ini=esc((me||'?')[0].toUpperCase());
@@ -5241,7 +5266,7 @@ document.addEventListener('click',async e=>{
   const r=buy?await api('POST','/api/shop/buy',{id}):await api('POST','/api/shop/equip',{id});
   if(!r.ok){SHOP.err=r.data.error||'Không thực hiện được.';toast(SHOP.err,false);return shopRender()}
   Object.assign(SHOP,{items:r.data.items,balance:r.data.balance,equipped:r.data.equipped,err:''});
-  if(MEP)MEP.deco=r.data.equipped;
+  if(MEP)MEP.deco=r.data.equipped;sbAvatarRender();
   toast(buy?'Đã mua và trang bị hiệu ứng':'Đã cập nhật ảnh đại diện');
   shopRender();
 });
