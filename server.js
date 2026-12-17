@@ -292,6 +292,21 @@ function initDefaults() {
   db.chat = db.chat || [];
   db.shop = db.shop || {};
   db.shop.owned = db.shop.owned || {};
+  // Shop DT đổi sang bộ viền ảnh mới: hoàn xu cho viền cũ đã mua rồi gỡ khỏi tài khoản (chỉ chạy một lần)
+  if (!db.shop.v2) {
+    const KEEP = ['chicken_nugget', 'i_love_repo', 'heartbloom', 'disxcore_headset', 'moomoo_hood', 'trick_pumpkin', 'dog_3', 'hood_crimson', 'trick_skull', 'rose_bearer_pink', 'saw', 'powered_by_shimmer', 'the_hexcore', 'koi_pond', 'lovestruck', 'dragons_smile', 'the_anomaly', 'black_mana', 'santa_cat_ears', 'inzoi_psycat'];
+    const OLD_XU = { red: 20, blue: 20, dash: 25, pixel: 30, dotted: 35, blink: 40, neon: 50, rainbow: 60, gold: 70, snow: 80, fire: 90, orbit: 100, aurora: 120, ice: 130, bolt: 140, hearts: 150, galaxy: 160, halo: 170, cat: 180, crown: 200, wings: 250, plasma: 300, dragon: 400, legend: 500 };
+    for (const u of Object.keys(db.shop.owned)) {
+      const list = db.shop.owned[u] || [];
+      if (db.users[u]) {
+        list.filter(id => !KEEP.includes(id)).forEach(id => { if (OLD_XU[id]) xuAdd(u, OLD_XU[id], 'Hoàn xu: viền cũ đã gỡ khỏi Shop DT'); });
+        if (!KEEP.includes(db.users[u].deco)) db.users[u].deco = '';
+      }
+      db.shop.owned[u] = list.filter(id => KEEP.includes(id));
+    }
+    db.shop.v2 = true;
+    setTimeout(save, 0);
+  }
   // MongoDB tự xóa các đối tượng rỗng khi lưu, nên phải dựng lại cấu trúc ví mỗi lần nạp dữ liệu
   db.xu = db.xu || {};
   db.xu.orders = db.xu.orders || [];
@@ -488,18 +503,26 @@ function giftFailed(u) { const l = giftFails.get(u) || []; l.push(Date.now()); g
 
 // ---------- Shop DT: viền ảnh đại diện kiểu Discord, mua bằng xu (đẹp hơn thì giá cao hơn, tối thiểu 20 xu) ----------
 const DECOS = [
-  { id: 'red', name: 'Viền đỏ đơn giản', xu: 20 }, { id: 'blue', name: 'Viền xanh đơn giản', xu: 20 },
-  { id: 'dash', name: 'Nét đứt xoay', xu: 25 }, { id: 'pixel', name: 'Khung pixel', xu: 30 },
-  { id: 'dotted', name: 'Chấm tròn xám', xu: 35 }, { id: 'blink', name: 'Viền nhấp nháy', xu: 40 },
-  { id: 'neon', name: 'Neon hồng', xu: 50 }, { id: 'rainbow', name: 'Cầu vồng xoay', xu: 60 },
-  { id: 'gold', name: 'Hào quang vàng', xu: 70 }, { id: 'snow', name: 'Tuyết rơi', xu: 80 },
-  { id: 'fire', name: 'Ngọn lửa', xu: 90 }, { id: 'orbit', name: 'Vệ tinh quay', xu: 100 },
-  { id: 'aurora', name: 'Cực quang', xu: 120 }, { id: 'ice', name: 'Băng giá', xu: 130 },
-  { id: 'bolt', name: 'Tia sét', xu: 140 }, { id: 'hearts', name: 'Vòng tim hồng', xu: 150 },
-  { id: 'galaxy', name: 'Thiên hà', xu: 160 }, { id: 'halo', name: 'Vòng thánh', xu: 170 },
-  { id: 'cat', name: 'Tai mèo', xu: 180 }, { id: 'crown', name: 'Vương miện', xu: 200 },
-  { id: 'wings', name: 'Đôi cánh thiên thần', xu: 250 }, { id: 'plasma', name: 'Plasma xanh tím', xu: 300 },
-  { id: 'dragon', name: 'Rồng vàng', xu: 400 }, { id: 'legend', name: 'Huyền thoại', xu: 500 },
+  { id: 'chicken_nugget', name: 'Vòng chiên giòn', xu: 20 },
+  { id: 'i_love_repo', name: 'Băng đô mắt lồi', xu: 25 },
+  { id: 'heartbloom', name: 'Trái tim hồng', xu: 30 },
+  { id: 'disxcore_headset', name: 'Tai nghe robot', xu: 35 },
+  { id: 'moomoo_hood', name: 'Bò sữa đeo chuông', xu: 40 },
+  { id: 'trick_pumpkin', name: 'Bí ngô Halloween', xu: 45 },
+  { id: 'dog_3', name: 'Đôi chó dễ thương', xu: 50 },
+  { id: 'hood_crimson', name: 'Mũ choàng đỏ', xu: 60 },
+  { id: 'trick_skull', name: 'Vòng đầu lâu xanh', xu: 70 },
+  { id: 'rose_bearer_pink', name: 'Gấu hồng ôm hoa', xu: 80 },
+  { id: 'saw', name: 'Lưỡi cưa tím', xu: 90 },
+  { id: 'powered_by_shimmer', name: 'Lấp lánh xanh lá', xu: 100 },
+  { id: 'the_hexcore', name: 'Vòng gỗ phát sáng', xu: 110 },
+  { id: 'koi_pond', name: 'Hồ cá koi', xu: 120 },
+  { id: 'lovestruck', name: 'Tình yêu sét đánh', xu: 130 },
+  { id: 'dragons_smile', name: 'Nụ cười rồng', xu: 140 },
+  { id: 'the_anomaly', name: 'Vòng rune xanh', xu: 150 },
+  { id: 'black_mana', name: 'Đá mana tím', xu: 160 },
+  { id: 'santa_cat_ears', name: 'Tai mèo Noel', xu: 180 },
+  { id: 'inzoi_psycat', name: 'Mèo xiêm và bướm', xu: 200 },
 ];
 const decoOf = u => (db.users[u] && db.users[u].deco) || '';
 const shopOwned = u => db.shop.owned[u] || (db.shop.owned[u] = []);
@@ -1889,9 +1912,20 @@ const PWA_FILES = {
   '/icon-512.png': { type: 'image/png', body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAgAAAAIACAIAAAB7GkOtAAAFnklEQVR42u3VMQ0AAAgEsReKI/wy44GVJlVwy6VrAHgoEgAYAAAGAIABAGAAABgAAAYAgAEAYAAAGAAABgCAAQBgAAAYAAAGAIABAGAAABgAAAYAgAEAYAAAGAAABgCAAQAYAAAGAIABAGAAABgAAAYAgAEAYAAAGAAABgCAAQBgAAAYAAAGAIABAGAAABgAAAYAgAEAYAAAGAAABgCAAQAYgAoABgCAAQBgAAAYAAAGAIABAGAAABgAAAYAgAEAYAAAGAAABgCAAQBgAAAYAAAGAIABAGAAABgAAAYAgAEAYAAABgCAAQBgAAAYAAAGAIABAGAAABgAAAYAgAEAYAAAGAAABgCAAQBgAAAYAAAGAIABAGAAABgAAAYAgAEAYAAABqACgAEAYAAAGAAABgCAAQBgAAAYAAAGAIABAGAAABgAAAYAgAEAYAAAGAAABgCAAQBgAAAYAAAGAIABAGAAABgAgAEAYAAAGAAABgCAAQBgAAAYAAAGAIABAGAAABgAAAYAgAEAYAAAGAAABgCAAQBgAAAYAAAGAIABAGAAABgAgAEAYAAAGAAABgCAAQBgAAAYAAAGAIABAGAAABgAAAYAgAEAYAAAGAAABgCAAQBgAAAYAAAGAIABAGAAABgAAAYAYAAAGAAABgCAAQBgAAAYAAAGAIABAGAAABgAAAYAgAEAYAAAGAAABgCAAQBgAAAYAAAGAIABAGAAABgAAAYAYAAAGAAABgCAAQBgAAAYAAAGAIABAGAAABgAAAYAgAEAYAAAGAAABgCAAQBgAAAYAAAGAIABAGAAABgAAAYAgAEAGAAABgCAAQBgAAAYAAAGAIABAGAAABgAAAYAgAEAYAAAGAAABgCAAQBgAAAYAAAGAIABAGAAABgAAAYAgAEAGAAABgCAAQBgAAAYAAAGAIABAGAAABgAAAYAgAEAYAAAGAAABgCAAQBgAAAYAAAGAIABAGAAABgAAAYAgAEAGIAEAAYAgAEAYAAAGAAABgCAAQBgAAAYAAAGAIABAGAAABgAAAYAgAEAYAAAGAAABgCAAQBgAAAYAAAGAIABAGAAAAYAgAEAYAAAGAAABgCAAQBgAAAYAAAGAIABAGAAABgAAAYAgAEAYAAAGAAABgCAAQBgAAAYAAAGAIABAGAAAAagAoABAGAAABgAAAYAgAEAYAAAGAAABgCAAQBgAAAYAAAGAIABAGAAABgAAAYAgAEAYAAAGAAABgCAAQBgAAAYAIABAGAAABgAAAYAgAEAYAAAGAAABgCAAQBgAAAYAAAGAIABAGAAABgAAAYAgAEAYAAAGAAABgCAAQBgAAAYAIABqABgAAAYAAAGAIABAGAAABgAAAYAgAEAYAAAGAAABgCAAQBgAAAYAAAGAIABAGAAABgAAAYAgAEAYAAAGAAABgBgAAAYAAAGAIABAGAAABgAAAYAgAEAYAAAGAAABgCAAQBgAAAYAAAGAIABAGAAABgAAAYAgAEAYAAAGAAABgBgAAAYAAAGAIABAGAAABgAAAYAgAEAYAAAGAAABgCAAQBgAAAYAAAGAIABAGAAABgAAAYAgAEAYAAAGAAABgCAAQAYAAAGAIABAGAAABgAAAYAgAEAYAAAGAAABgCAAQBgAAAYAAAGAIABAGAAABgAAAYAgAEAYAAAGAAABgCAAQAYAAAGAIABAGAAABgAAAYAgAEAYAAAGAAABgCAAQBgAAAYAAAGAIABAGAAABgAAAYAgAEAYAAAGAAABgCAAQBgAAAGAIABAGAAABgAAAYAgAEAYAAAGAAABgCAAQBgAAAYAAAGAIABAGAAABgAAAYAgAEAYAAAGAAABgCAAQBgAAAGAIABAGAAABgAAAYAgAEAYAAAGAAABgCAAQBgAAAYAAAGAIABAGAAABgAAAYAgAEAcLMMMW/NdPjzIAAAAABJRU5ErkJggg==', 'base64') },
 };
 function servePwa(res, p) { const f = PWA_FILES[p]; res.writeHead(200, { 'Content-Type': f.type, 'Cache-Control': 'public, max-age=3600' }); return res.end(f.body); }
+// Ảnh viền Shop DT: đọc từ thư mục decos/ cạnh server.js, chỉ nhận tên file dạng ten_file.png
+function serveDeco(req, res, name) {
+  if (!/^[a-z0-9_]{2,40}\.png$/.test(name)) { res.writeHead(404); return res.end(); }
+  const file = path.join(DIR, 'decos', name);
+  fs.stat(file, (err, st) => {
+    if (err || !st.isFile()) { res.writeHead(404); return res.end(); }
+    res.writeHead(200, { 'Content-Type': 'image/png', 'Content-Length': st.size, 'Cache-Control': 'public, max-age=86400' });
+    fs.createReadStream(file).pipe(res);
+  });
+}
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
   try {
+    if (url.pathname.startsWith('/decos/')) return serveDeco(req, res, url.pathname.slice(7));
     if (url.pathname.startsWith('/api/')) return await handleApi(req, res, url);
     if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); return res.end(); }
     if (PWA_FILES[url.pathname]) return servePwa(res, url.pathname);

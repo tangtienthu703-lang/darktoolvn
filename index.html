@@ -1054,20 +1054,11 @@ html[data-accent="navy"]{--grad:linear-gradient(135deg,var(--violet),var(--blue)
 :focus-visible{outline:2px solid var(--violet);outline-offset:2px}
 .dos{--bg:#070b16;--p:#0e1628;--p2:#131d33;--b:rgba(140,165,230,.14);--t:#e8edf9;--m:#8a94ad;--a:var(--violet);--c:var(--blue)}
 .dos .pal{background:rgba(0,0,0,.55)}
-/* Viền ảnh đại diện kiểu Discord: lớp SVG phủ quanh ảnh */
-@keyframes dcSpin{to{transform:rotate(360deg)}}
-@keyframes dcPulse{0%,100%{opacity:.4}50%{opacity:1}}
-@keyframes dcBlink{0%,100%{opacity:1}50%{opacity:.1}}
-@keyframes dcFlick{0%,100%{transform:scale(1)}50%{transform:scale(1.03,.97)}}
+/* Viền ảnh đại diện: ảnh viền phủ lên ảnh đại diện, ảnh đại diện nằm ở giữa */
 .dc{position:relative;display:inline-grid;place-items:center;width:var(--s);height:var(--s);flex-shrink:0;vertical-align:middle}
-.dc-av{position:relative;z-index:1;width:80%;height:80%;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:var(--grad);color:#fff;font-weight:800;font-size:calc(var(--s)*.34)}
+.dc-av{position:relative;z-index:1;width:64%;height:64%;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:var(--grad);color:#fff;font-weight:800;font-size:calc(var(--s)*.3)}
 .dc-av img{width:100%;height:100%;object-fit:cover;display:block}
-.dco{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:2}
-.dco .rs{transform-origin:50px 50px;animation:dcSpin 9s linear infinite}
-.dco .rr{transform-origin:50px 50px;animation:dcSpin 9s linear infinite reverse}
-.dco .pl{animation:dcPulse 2.2s ease-in-out infinite}
-.dco .bl{animation:dcBlink 1s steps(2) infinite}
-.dco .fl{transform-origin:50px 50px;animation:dcFlick .5s ease-in-out infinite}
+.dco{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;z-index:2}
 .prof-av.hasdeco,.up-av.hasdeco{overflow:visible;border:0;background:none}
 .shop-bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
 .shop-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px;margin-top:18px}
@@ -5219,44 +5210,8 @@ function parseHash(){
 }
 /* Shop DT: mua viền ảnh đại diện bằng xu */
 const SHOP={items:[],balance:0,equipped:'',err:''};
-/* Viền SVG kiểu Discord: mỗi mẫu là hình vẽ phủ quanh ảnh đại diện, ảnh nằm ở giữa (bán kính 40) */
-const DCDEFS=`<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="gBlue" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a5f3fc"/><stop offset=".5" stop-color="#3b82f6"/><stop offset="1" stop-color="#67e8f9"/></linearGradient><linearGradient id="gPurple" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f0abfc"/><stop offset=".5" stop-color="#7c3aed"/><stop offset="1" stop-color="#c084fc"/></linearGradient><linearGradient id="gGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fef3c7"/><stop offset=".5" stop-color="#f59e0b"/><stop offset="1" stop-color="#fde68a"/></linearGradient><linearGradient id="gRed" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fecaca"/><stop offset=".5" stop-color="#dc2626"/><stop offset="1" stop-color="#7f1d1d"/></linearGradient><linearGradient id="gPink" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1f2"/><stop offset=".5" stop-color="#f9a8d4"/><stop offset="1" stop-color="#ec4899"/></linearGradient><linearGradient id="gWhite" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#cbd5e1"/><stop offset="1" stop-color="#f8fafc"/></linearGradient><linearGradient id="gFire" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fde047"/><stop offset=".5" stop-color="#f97316"/><stop offset="1" stop-color="#b91c1c"/></linearGradient><linearGradient id="gRainbow" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f43f5e"/><stop offset=".33" stop-color="#facc15"/><stop offset=".66" stop-color="#22c55e"/><stop offset="1" stop-color="#a855f7"/></linearGradient><filter id="fGlow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs></svg>`;
-document.addEventListener('DOMContentLoaded',()=>document.body.insertAdjacentHTML('afterbegin',DCDEFS));
-const DC_HOLE='M10 50a40 40 0 1 0 80 0a40 40 0 1 0-80 0';
-const DC_CIRC=(n,r,f)=>{let s='';for(let i=0;i<n;i++){const a=2*Math.PI*i/n;s+=f(50+r*Math.cos(a),50+r*Math.sin(a),i,a)}return s};
-const dcRing=(g,w,dash,r=46)=>`<circle cx="50" cy="50" r="${r}" fill="none" stroke="url(#${g})" stroke-width="${w}" stroke-linecap="round"${dash?` stroke-dasharray="${dash}"`:''} filter="url(#fGlow)"/>`;
-const dcDot=(x,y,r,f,c='')=>`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${f}"${c}/>`;
-const dcSpikes=(n,r1,r2,g,cls='')=>{let d='';for(let i=0;i<n*2;i++){const a=Math.PI*i/n-Math.PI/2,r=i%2?r1:r1+(r2-r1)*(((i*37)%11)/10);d+=(i?'L':'M')+(50+r*Math.cos(a)).toFixed(1)+' '+(50+r*Math.sin(a)).toFixed(1)}return `<path class="${cls}" d="${d}Z${DC_HOLE}" fill="url(#${g})" fill-rule="evenodd" filter="url(#fGlow)"/>`};
-const dcSpark=(x,y,s,f)=>{const q=s*.3;return `<path d="M${x} ${y-s}L${x+q} ${y-q}L${x+s} ${y}L${x+q} ${y+q}L${x} ${y+s}L${x-q} ${y+q}L${x-s} ${y}L${x-q} ${y-q}Z" fill="${f}" filter="url(#fGlow)"/>`};
-const dcHeart=(x,y,a)=>`<path d="M0 0C-3-4-6-1-3 2L0 5L3 2C6-1 3-4 0 0Z" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(a*180/Math.PI+90).toFixed(0)}) scale(1.5)" fill="url(#gPink)" filter="url(#fGlow)"/>`;
-const DC_EAR='<path d="M12 44Q10 14 18 4Q34 12 42 24Z" fill="url(#gPink)" stroke="#fff" stroke-width="1.5"/>';
-const DCO={
- red:()=>dcRing('gRed',4),
- blue:()=>dcRing('gBlue',4),
- dash:()=>`<g class="rs">${dcRing('gGold',4,'10 6')}</g>`,
- pixel:()=>DC_CIRC(28,46,(x,y,i)=>`<rect x="${(x-2.2).toFixed(1)}" y="${(y-2.2).toFixed(1)}" width="4.4" height="4.4" fill="${i%2?'#a3e635':'#365314'}"/>`),
- dotted:()=>`<g class="rs">${DC_CIRC(24,46,(x,y)=>dcDot(x,y,1.6,'#94a3b8'))}</g>`,
- blink:()=>`<g class="bl">${dcRing('gRed',5)}</g>`,
- neon:()=>`<g class="pl">${dcRing('gPink',3)}${dcRing('gPink',1.2,'',49)}</g>`,
- rainbow:()=>`<g class="rs">${dcRing('gRainbow',5)}</g>`,
- gold:()=>`${dcRing('gGold',4)}<g class="rr">${DC_CIRC(12,49,(x,y)=>dcDot(x,y,1.8,'#fde68a'))}</g>`,
- snow:()=>`<g class="pl">${DC_CIRC(18,46,(x,y,i)=>dcDot(x,y,i%3?1.5:2.6,'#e0f2fe'))}</g>`,
- fire:()=>`<g class="fl">${dcSpikes(22,42,50,'gFire')}</g>`,
- orbit:()=>`${dcRing('gBlue',1.6)}<g class="rs">${dcDot(50,4,4,'#93c5fd',' filter="url(#fGlow)"')}</g>`,
- aurora:()=>`<g class="rs">${dcRing('gBlue',7,'30 14')}</g><g class="rr">${dcRing('gPurple',2.5)}</g>`,
- ice:()=>`<g class="pl">${dcSpikes(36,42,47,'gWhite')}</g>`,
- bolt:()=>`<g class="bl">${dcSpikes(12,43,50,'gGold')}</g>`,
- hearts:()=>DC_CIRC(10,46,(x,y,i,a)=>dcHeart(x,y,a)),
- galaxy:()=>`${dcRing('gPurple',3)}<g class="rr">${DC_CIRC(14,46,(x,y,i)=>dcDot(x,y,i%2?1:2,'#fff',' class="pl"'))}</g>`,
- halo:()=>'<g class="pl"><ellipse cx="50" cy="6" rx="22" ry="6" fill="none" stroke="url(#gGold)" stroke-width="3" filter="url(#fGlow)"/></g>',
- cat:()=>`${DC_EAR}<g transform="translate(100 0) scale(-1 1)">${DC_EAR}</g><g transform="translate(80 84)"><path d="M0 0L-9-6V6ZM0 0L9-6V6Z" fill="url(#gPink)" stroke="#fff"/><circle r="2.4" fill="#fff"/></g>`,
- crown:()=>'<path d="M26 20L34 4L50 14L66 4L74 20Z" fill="url(#gGold)" stroke="#fef3c7" stroke-width="1" filter="url(#fGlow)"/>',
- wings:()=>'<g class="pl"><path d="M14 46Q-4 30 2 8Q12 14 16 26Q4 30 14 46Z" fill="url(#gWhite)" opacity=".9"/><path d="M86 46Q104 30 98 8Q88 14 84 26Q96 30 86 46Z" fill="url(#gWhite)" opacity=".9"/></g>',
- plasma:()=>`<g class="rs">${dcRing('gBlue',6,'20 10')}</g><g class="rr">${dcRing('gPurple',2,'',49)}</g>`,
- dragon:()=>`<g class="rr">${dcRing('gGold',5,'12 6',47)}</g>${dcSpikes(30,44,48,'gGold')}`,
- legend:()=>`${dcRing('gGold',3)}<g class="rs">${DC_CIRC(8,50,(x,y)=>dcSpark(x,y,4,'#fde047'))}</g>`,
-};
-function avDeco(deco,html,size){return deco?`<span class="dc dc-${deco}" style="--s:${size}px"><span class="dc-av">${html}</span>${DCO[deco]?`<svg class="dco" viewBox="0 0 100 100" aria-hidden="true">${DCO[deco]()}</svg>`:''}</span>`:html}
+/* Viền ảnh đại diện: mỗi mẫu là một ảnh PNG trong thư mục decos/, tên file trùng với mã viền */
+function avDeco(deco,html,size){return deco?`<span class="dc" style="--s:${size}px"><span class="dc-av">${html}</span><img class="dco" src="/decos/${esc(deco)}.png" alt="" loading="lazy" onerror="this.remove()"></span>`:html}
 function shopHTML(){return `<div class="page-head"><span class="pill">${ic('tag',14)} SHOP DT</span><h1 style="margin-top:12px">Shop <span class="grad">DT</span></h1><p>Mua viền ảnh đại diện bằng xu. Hiệu ứng càng đẹp thì giá càng cao, thấp nhất 20 xu. Mua xong hiệu ứng được gắn ngay lên ảnh đại diện của bạn.</p></div><section class="card shop-bar" id="shopBar"><p class="hint">Đang tải...</p></section><div class="shop-grid" id="shopGrid"></div>`}
 function shopCardHTML(d){
   const ini=esc((me||'?')[0].toUpperCase());
