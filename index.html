@@ -143,6 +143,7 @@ label.lbl{display:block;font-size:12px;font-weight:600;letter-spacing:.05em;text
 .pp-list a{color:var(--violet)}
 .pp-price{margin-top:auto;display:flex;align-items:baseline;gap:6px;padding-top:8px}
 .pp-price b{font-size:24px;color:var(--violet)}
+.pp-price s{color:var(--faint);font-size:14px}
 .pp-price small{color:var(--muted);font-size:14px}
 .pp-buy{display:block;text-align:center;width:100%}
 .pp-buy[aria-disabled="true"]{pointer-events:none;opacity:.5}
@@ -3990,15 +3991,15 @@ const ppMoney=n=>Number(n||0).toLocaleString('vi-VN')+'đ';
 function ppLinkify(t){return esc(t).replace(/(https?:\/\/[^\s<]+)/g,u=>`<a href="${u}" target="_blank" rel="noopener noreferrer nofollow">${u}</a>`)}
 function ppCardHTML(x,buyUrl){
   const out=x.stock<=0,low=!out&&x.stock<=10;
-  const shown=x.originalPrice>0?x.originalPrice:x.price;
+  const shown=x.price>0?x.price:x.originalPrice,was=x.originalPrice>shown?x.originalPrice:0;
   const badge=out?'<span class="pp-badge no">Hết hàng</span>':low?`<span class="pp-badge low">Sắp hết · còn ${x.stock.toLocaleString('vi-VN')}</span>`:`<span class="pp-badge ok">Còn ${x.stock.toLocaleString('vi-VN')}</span>`;
   const lines=String(x.description||'').split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
   return `<div class="pp-card ${out?'out':''}">
     <div class="pp-top">${!out&&x.discountPercent>0?'<span class="pp-sale">🔥 SALE</span>':''}${badge}</div>
     <h3 class="pp-name">${esc(x.name)}</h3>
     ${lines.length?`<ul class="pp-list">${lines.map(l=>`<li>${ppLinkify(l)}</li>`).join('')}</ul>`:''}
-    <div class="pp-price"><b>${ppMoney(shown)}</b><small>/ tài khoản</small></div>
-    ${out?'<span class="btn pp-buy" aria-disabled="true">Hết hàng</span>':`<a class="btn pp-buy" href="${esc(buyUrl||'https://botocit.com/shop#muse-ai')}" target="_blank" rel="noopener noreferrer nofollow">Mua ngay</a>`}
+    <div class="pp-price"><b>${ppMoney(shown)}</b>${was?`<s>${ppMoney(was)}</s>`:''}<small>/ tài khoản</small></div>
+    ${out?'<span class="btn pp-buy" aria-disabled="true">Hết hàng</span>':`<a class="btn pp-buy" href="${esc(buyUrl||'https://botocit.com/shop?type=darktool')}" target="_blank" rel="noopener noreferrer nofollow">Mua ngay</a>`}
   </div>`;
 }
 function ppRender(){

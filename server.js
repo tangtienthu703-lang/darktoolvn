@@ -108,7 +108,7 @@ async function sendMail(to, subject, html) {
 // PARTNER_API_URL: địa chỉ API của đối tác (trả về JSON dạng { data: [...] }). Nếu chưa đặt hoặc lỗi thì dùng dữ liệu mẫu bên dưới.
 // PARTNER_BUY_URL: trang mua hàng của đối tác (https), dùng cho nút "Mua ngay".
 const PARTNER_API_URL = process.env.PARTNER_API_URL || '';
-const PARTNER_BUY_URL = /^https:\/\/[^\s]{3,300}$/i.test(process.env.PARTNER_BUY_URL || '') ? process.env.PARTNER_BUY_URL : 'https://botocit.com/shop#muse-ai';
+const PARTNER_BUY_URL = /^https:\/\/[^\s]{3,300}$/i.test(process.env.PARTNER_BUY_URL || '') ? process.env.PARTNER_BUY_URL : 'https://botocit.com/shop?type=darktool';
 const PARTNER_SNAPSHOT = [
  {
   "id": "8",
@@ -139,7 +139,7 @@ const PARTNER_SNAPSHOT = [
   "name": "Tài khoản Muse AI | Có Sẵn 1 Tỷ Token | Reg Gmail Có Cookies | Bảo hành 48H",
   "category": "Tài khoản Muse AI | Tạo Bằng Gmail",
   "price": 5600,
-  "stock": 128,
+  "stock": 32,
   "description": "Mail Domain | Cookies| NO 2FA | Bảo Hành 48 Giờ\r\nBảo Hành 1 đổi 1 trong 48 tiếng nếu account Login bị Banned\r\nKhông Giao GMAIL |  Get Code login tại https://scuniversity.us | Đã sử dụng Redeem a code\r\nTài khoản chưa dính IP Việt Nam | Xem video hướng dẫn login https://t.me/cloneus/11",
   "min": 1,
   "max": 1000000,
@@ -151,7 +151,7 @@ const PARTNER_SNAPSHOT = [
   "name": "Tài khoản Muse AI | Có Sẵn 1 Tỷ Token",
   "category": "Tài khoản Muse AI | Tạo bằng Gmail | Bảo hành Ngắn",
   "price": 3200,
-  "stock": 163,
+  "stock": 56,
   "description": "Mail | Cookie | NO 2FA | Bảo Hành 2h\r\nBảo Hành 1 đổi 1 trong 2 tiếng đầu nếu account Login bị Banned hoặc Chặn Tạo Video\r\nGet Code login tại scuniversity.us | Đã sử dụng Redeem a code\r\nTài khoản chưa dính IP Việt Nam | Xem video hướng dẫn login https://t.me/cloneus/11",
   "min": 1,
   "max": 1000000,
@@ -163,7 +163,7 @@ const PARTNER_SNAPSHOT = [
   "name": "Tài Khoản Muse AI | Zin Full | Còn 1 Lượt Buff 1 Tỷ Token Cho Người Khác",
   "category": "Tài khoản Muse AI | Tạo bằng Gmail | Bảo hành Ngắn",
   "price": 4000,
-  "stock": 17,
+  "stock": 42,
   "description": "Định Dạng: Mail | Cookie | NO 2FA | Bảo Hành 12H | Hàng còn lượt Buff 1 Tỷ Token\r\nBảo Hành 1 đổi 1 trong 12 tiếng đầu nếu account Login bị Banned hoặc Chặn Tạo Video\r\nHàng reg IP US|CA\r\nVUI LÒNG SỬ DỤNG Redeem code trong 24H nhé. | Chưa sử dụng Redeem a code ( Còn 1 lượt buff 1 tỷ token )\r\nXem video hướng dẫn  https://t.me/cloneus/51",
   "min": 1,
   "max": 1000000,
@@ -171,11 +171,23 @@ const PARTNER_SNAPSHOT = [
   "discountPercent": 20
  },
  {
+  "id": "23",
+  "name": "Tài khoản Muse AI | Có Sẵn 3 Tỷ Token | Reg Gmail Có Cookies",
+  "category": "Tài khoản Muse AI | Tạo bằng Gmail | Bảo hành Ngắn",
+  "price": 5600,
+  "stock": 89,
+  "description": "Mail Domain | Cookies| NO 2FA | Bảo Hành 24 Giờ\r\nBảo Hành 1 đổi 1 trong 24 tiếng nếu account Login bị Banned\r\nKhông Giao GMAIL |  Get Code login tại https://scuniversity.us | Đã sử dụng Redeem a code\r\nTài khoản chưa dính IP Việt Nam | Xem video hướng dẫn login https://t.me/cloneus/11",
+  "min": 1,
+  "max": 1000000,
+  "originalPrice": 7000,
+  "discountPercent": 20
+ },
+ {
   "id": "22",
   "name": "Proxy IP Canada Live 1-6 Tiếng | Dùng Reg Muse Vượt Xác Minh",
   "category": "PROXY Dân cư Socks5 LIVE 1-6 Tiếng",
   "price": 4000,
-  "stock": 5,
+  "stock": 49,
   "description": "Định dạng Proxy: HOST:PORT:USER:PASS\r\nHoạt động Http | Socks5",
   "min": 1,
   "max": 1000000,
@@ -187,7 +199,7 @@ let partnerCache = { at: 0, items: null };
 // Bỏ các câu "Xem video hướng dẫn ..." (kèm link t.me của đối tác) khỏi mô tả, và bỏ dòng trống
 function cleanPartnerDesc(d) {
   return String(d ?? '').replace(/\r\n?/g, '\n').split('\n')
-    .map(l => l.replace(/\s*(?:\|\s*)?Xem video hướng dẫn\b.*$/i, '').trim())
+    .map(l => l.replace(/\s*(?:\|\s*)?Xem video hướng dẫn\b.*$/i, '').replace(/\s*https?:\/\/t\.me\/cloneus\S*/gi, '').trim())
     .filter(Boolean).join('\n').slice(0, 1500);
 }
 function normPartner(list) {
