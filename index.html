@@ -736,6 +736,9 @@ html[data-theme="light"] .topnav{background:rgba(255,255,255,.92)}
 .sig{margin:56px 0 28px;padding-top:18px;border-top:1px dashed var(--border);color:var(--muted);font-size:13px;line-height:1.7}
 .sig b{color:var(--text);font-weight:600}
 .sig a{color:var(--violet)}
+.legal{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:0 0 28px;font-size:13px;color:var(--muted)}
+.legal a{color:var(--violet)}
+.sig+.legal{margin-top:0}
 .sig-note{font-style:italic;margin:6px 0 10px}
 .sig details{margin-top:6px}
 .sig summary{cursor:pointer;color:var(--text);font-weight:600;width:max-content}
@@ -1210,6 +1213,7 @@ html[data-accent="navy"]{--grad:linear-gradient(135deg,var(--violet),var(--blue)
 <div id="notice"></div>
     <main class="view" id="view"></main>
     <footer class="sig" id="sig"></footer>
+    <nav class="legal" id="legal" aria-label="Chính sách"><a href="#/privacy">Chính sách bảo mật</a><span>·</span><a href="#/terms">Điều khoản sử dụng</a></nav>
   </div>
 </div>
 
@@ -3001,7 +3005,7 @@ function wcApplyUI(u){
   let st=$('wcCss');if(!st){st=document.createElement('style');st.id='wcCss';document.head.appendChild(st)}
   const FONTS={sys:'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif',serif:'Georgia,"Times New Roman",serif',mono:'ui-monospace,Consolas,monospace',round:'"Trebuchet MS","Segoe UI",sans-serif'};
   const pOff=wcCfg().pages.off.map(p=>'#acctMenu a[href="#/'+p+'"]{display:none!important}').join('\n');
-  st.textContent=(u.hideSig?'#sig{display:none}\n':'')+(FONTS[u.font]?'body,body *:not(pre):not(code):not(.mono){font-family:'+FONTS[u.font]+'!important}\n':'')+(u.calm?'*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}\n':'')+pOff+'\n'+(u.css||'');
+  st.textContent=(u.hideSig?'#sig{display:none}#sig+.legal{margin-top:48px}\n':'')+(FONTS[u.font]?'body,body *:not(pre):not(code):not(.mono){font-family:'+FONTS[u.font]+'!important}\n':'')+(u.calm?'*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}\n':'')+pOff+'\n'+(u.css||'');
 }
 function wcMaintCheck(){
   const m=wcCfg().maint;let el=$('wcMaint');
@@ -4542,7 +4546,7 @@ const CHANGELOG=[
 ];
 function sigHTML(){
   return `<div>Code bởi <b>${esc(AUTHOR.name)}</b> · Phiên bản <b>${esc(wcVerCur())}</b> · Cập nhật lần cuối ${esc(wcVerList()[0].d)} · <a href="${esc(AUTHOR.github)}" target="_blank" rel="noopener">GitHub</a> · <a href="#/donate">Ủng hộ</a></div>
-  <div>Hỗ trợ: <a href="mailto:tangtienthu703@gmail.com">tangtienthu703@gmail.com</a> · <a href="https://discord.gg/4mqSXs3Gjt" target="_blank" rel="noopener">Discord hỗ trợ</a> · <a href="#/privacy">Chính sách bảo mật</a> · <a href="#/terms">Điều khoản sử dụng</a></div>
+  <div>Hỗ trợ: <a href="mailto:tangtienthu703@gmail.com">tangtienthu703@gmail.com</a> · <a href="https://discord.gg/4mqSXs3Gjt" target="_blank" rel="noopener">Discord hỗ trợ</a></div>
   <p class="sig-note">Làm trong lúc rảnh nên còn vài chỗ chưa mượt. Thấy gì lệch thì góp ý ở mục Cộng đồng nhé.</p>
   <details><summary>Nhật ký thay đổi</summary>${wcVerList().map(c=>`<div class="sig-log"><b>${esc(c.v)}</b> <small>${esc(c.d)}</small><p>${esc(c.t)}</p></div>`).join('')}</details>`;
 }
