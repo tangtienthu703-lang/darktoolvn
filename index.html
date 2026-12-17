@@ -3995,7 +3995,7 @@ function ppCardHTML(x,buyUrl){
   const badge=out?'<span class="pp-badge no">Hết hàng</span>':low?`<span class="pp-badge low">Sắp hết · còn ${x.stock.toLocaleString('vi-VN')}</span>`:`<span class="pp-badge ok">Còn ${x.stock.toLocaleString('vi-VN')}</span>`;
   const lines=String(x.description||'').split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
   return `<div class="pp-card ${out?'out':''}">
-    <div class="pp-top">${!out&&x.discountPercent>0?'<span class="pp-sale">🔥 SALE</span>':''}${badge}</div>
+    <div class="pp-top">${!out&&x.discountPercent>0?`<span class="pp-sale">🔥 SALE ${Math.round(x.discountPercent)}%</span>`:''}${badge}</div>
     <h3 class="pp-name">${esc(x.name)}</h3>
     ${lines.length?`<ul class="pp-list">${lines.map(l=>`<li>${ppLinkify(l)}</li>`).join('')}</ul>`:''}
     <div class="pp-price"><b>${ppMoney(shown)}</b>${was?`<s>${ppMoney(was)}</s>`:''}<small>/ tài khoản</small></div>
