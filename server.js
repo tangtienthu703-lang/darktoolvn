@@ -483,6 +483,9 @@ function publicProfile(k) {
     avatarV: pr.avatar ? (u.avatarV || 1) : 0,
     roles: userRoles(k),
     perms: userPerms(k),
+    nitro: nitroActive(k),
+    bannerFx: nitroActive(k) ? (pr.bannerFx || '') : '',
+    accent: nitroActive(k) ? (pr.accent || '') : '',
     created: u.created,
     posts: posts.length,
     votes: posts.reduce((n, p) => n + p.votes.length, 0),
@@ -548,9 +551,13 @@ function userRoles(u) {
 const shopOwned = u => db.shop.owned[u] || (db.shop.owned[u] = []);
 // Danh mục Shop DT lưu trong database để quản trị viên sửa được; lần đầu lấy từ danh sách mặc định
 const shopCatalog = () => db.shop.catalog || (db.shop.catalog = DECOS.map(d => ({ id: d.id, name: d.name, xu: d.xu })));
+// Nitro Booster: gói thời hạn, mặc định 300 xu / 30 ngày
+const nitroCfg = () => db.shop.nitro || (db.shop.nitro = { xu: 300, days: 30 });
+const nitroActive = u => !!(db.users[u] && (db.users[u].nitroUntil || 0) > Date.now());
+const nitroInfo = u => ({ xu: nitroCfg().xu, days: nitroCfg().days, active: nitroActive(u), until: (db.users[u] && db.users[u].nitroUntil) || 0 });
 function shopState(me) {
   const owned = shopOwned(me), cur = decoOf(me);
-  return { items: shopCatalog().map(d => ({ id: d.id, name: d.name, xu: d.xu, owned: owned.includes(d.id), equipped: cur === d.id })), balance: xuBalance(me), equipped: cur };
+  return { items: shopCatalog().map(d => ({ id: d.id, name: d.name, xu: d.xu, owned: owned.includes(d.id), equipped: cur === d.id })), balance: xuBalance(me), equipped: cur, nitro: nitroInfo(me) };
 }
 
 // ---------- API ----------
@@ -912,6 +919,10 @@ async function handleApi(req, res, url) {
     let web = clean(b.web, 120);
     if (web && !/^https?:\/\//i.test(web)) web = 'https://' + web;
     pr.web = web;
+    if (nitroActive(me)) {
+      if (b.bannerFx !== undefined) pr.bannerFx = ['', 'aurora', 'stars', 'wave', 'neon'].includes(b.bannerFx) ? b.bannerFx : '';
+      if (b.accent !== undefined) pr.accent = /^#[0-9a-fA-F]{6}$/.test(String(b.accent)) ? String(b.accent) : '';
+    }
     save();
     return send(res, 200, publicProfile(me));
   }
@@ -925,7 +936,8 @@ async function handleApi(req, res, url) {
     if (!data) {
       delete db.users[me].profile[field];
     } else {
-      if (!/^data:image\/(jpeg|png|webp);base64,/.test(data)) return fail(res, 400, 'Ảnh phải là JPG, PNG hoặc WebP.');
+      if (!/^data:image\/(jpeg|png|webp|gif);base64,/.test(data)) return fail(res, 400, 'Ảnh phải là JPG, PNG, WebP hoặc GIF.');
+      if (/^data:image\/gif/.test(data) && (field !== 'cover' || !nitroActive(me))) return fail(res, 403, 'Ảnh GIF chỉ dùng làm banner khi có Nitro Booster.');
       if (data.length > 2.8 * 1024 * 1024) return fail(res, 413, 'Ảnh quá lớn, hãy chọn ảnh nhỏ hơn.');
       db.users[me].profile[field] = data;
     }
@@ -1285,7 +1297,16 @@ async function handleApi(req, res, url) {
   // Shop DT: xem danh sách, mua và trang bị viền ảnh đại diện
   if (m === 'GET' && p === '/api/shop') {
     const me = authUser(req);
-    if (!me) return send(res, 200, { items: shopCatalog().map(d => ({ id: d.id, name: d.name, xu: d.xu, owned: false, equipped: false })), balance: 0, equipped: '' });
+    if (!me) return send(res, 200, { items: shopCatalog().map(d => ({ id: d.id, name: d.name, xu: d.xu, owned: false, equipped: false })), balance: 0, equipped: '', nitro: { xu: nitroCfg().xu, days: nitroCfg().days, active: false, until: 0 } });
+    return send(res, 200, shopState(me));
+  }
+  if (m === 'POST' && p === '/api/shop/nitro') {
+    const me = authUser(req);
+    if (!me) return fail(res, 401, 'Đăng nhập để mua Nitro Booster.');
+    const cfg = nitroCfg();
+    if (!xuSpend(me, cfg.xu, 'Mua Nitro Booster ' + cfg.days + ' ngày')) return fail(res, 402, `Không đủ xu: cần ${cfg.xu} xu, bạn đang có ${xuBalance(me)} xu.`);
+    db.users[me].nitroUntil = Math.max(Date.now(), db.users[me].nitroUntil || 0) + cfg.days * 86400000;
+    save();
     return send(res, 200, shopState(me));
   }
   if (m === 'POST' && p === '/api/shop/buy') {
@@ -1844,8 +1865,8 @@ async function handleLaunchApi(req, res, url) {
 
   if (m === 'GET' && p === '/api/launch/approved') {
     const me = authUser(req);
-    send(res, 200, { items: db.launch.items.filter(i => i.status === 'approved').sort((a, b) => b.created - a.created).slice(0, 100)
-      .map(i => ({ ...launchApproved(i), likes: (i.likes || []).length, liked: !!me && (i.likes || []).includes(me) })) });
+    send(res, 200, { items: db.launch.items.filter(i => i.status === 'approved').sort((a, b) => (nitroActive(b.owner) - nitroActive(a.owner)) || (b.created - a.created)).slice(0, 100)
+      .map(i => ({ ...launchApproved(i), likes: (i.likes || []).length, liked: !!me && (i.likes || []).includes(me), boosted: nitroActive(i.owner) })) });
     return true;
   }
 
