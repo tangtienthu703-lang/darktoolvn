@@ -294,6 +294,7 @@ function initDefaults() {
   db.shop.owned = db.shop.owned || {};
   db.roles = db.roles || [];
   db.badges = db.badges || [];
+  db.tickets = db.tickets || [];
   // Shop DT đổi sang bộ viền ảnh mới: hoàn xu cho viền cũ đã mua rồi gỡ khỏi tài khoản (chỉ chạy một lần)
   if (!db.shop.v2) {
     const KEEP = ['chicken_nugget', 'i_love_repo', 'heartbloom', 'disxcore_headset', 'moomoo_hood', 'trick_pumpkin', 'dog_3', 'hood_crimson', 'trick_skull', 'rose_bearer_pink', 'saw', 'powered_by_shimmer', 'the_hexcore', 'koi_pond', 'lovestruck', 'dragons_smile', 'the_anomaly', 'black_mana', 'santa_cat_ears', 'inzoi_psycat'];
@@ -545,6 +546,16 @@ function userPerms(u) {
   return [...new Set(roleList().filter(r => ids.includes(r.id)).flatMap(r => r.perms || []))];
 }
 const canMod = (u, perm) => !!u && (isAdmin(u) || userPerms(u).includes(perm));
+// Ticket hỗ trợ: người dùng gửi và trao đổi với quản trị viên; mỗi ticket có trạng thái open (chờ xử lý), pending (chờ người dùng), closed (đã đóng)
+const ticketList = () => db.tickets || (db.tickets = []);
+const TK_CATS = ['account', 'payment', 'bug', 'tool', 'other'];
+const TK_STATUS = ['open', 'pending', 'closed'];
+const ticketHits = new Map();
+const ticketOut = (t, adm, full) => ({
+  id: t.id, subject: t.subject, category: t.category, status: t.status, owner: t.owner, created: t.created, updated: t.updated,
+  count: t.msgs.length, unread: adm ? !!t.aa : !!t.ua,
+  ...(full ? { msgs: t.msgs.map(x => ({ admin: !!x.admin, by: x.by, text: x.text, t: x.t })) } : {}),
+});
 // Huy hiệu: do quản trị viên tạo (tên, biểu tượng, màu, mô tả) rồi gắn lên thành viên; hiện cạnh tên giống vai trò
 const badgeList = () => db.badges || (db.badges = []);
 function userRoles(u) {
@@ -1293,6 +1304,10 @@ async function handleApi(req, res, url) {
       const it = db.launch.items.find(i => i.id === c.item && i.owner === me);
       if (it) events.push({ title: 'Bình luận mới', text: `@${c.author} bình luận trên "${it.name}": ${c.text.slice(0, 80)}`, time: c.created });
     });
+    ticketList().filter(t => t.owner === me).forEach(t => {
+      const last = t.msgs.slice().reverse().find(x => x.admin);
+      if (last) events.push({ title: 'Ticket có phản hồi', text: `"${t.subject}": ${last.text.slice(0, 80)}`, time: last.t });
+    });
     const items = events.sort((a, b) => b.time - a.time).slice(0, 30).map(n => ({ ...n, read: n.time <= seen }));
     return send(res, 200, { unread: items.filter(n => !n.read).length, items });
   }
@@ -1443,6 +1458,88 @@ async function handleApi(req, res, url) {
       if (db.users[u] && db.users[u].roles) db.users[u].roles = db.users[u].roles.filter(x => x !== role.id);
       save();
       return send(res, 200, view());
+    }
+    return fail(res, 405, 'Không hỗ trợ thao tác này.');
+  }
+  // Ticket hỗ trợ: người dùng gửi, xem và trả lời ticket của mình; quản trị viên xử lý tất cả ticket
+  if (p === '/api/tickets' || p.startsWith('/api/tickets/') || p === '/api/admin/tickets' || p.startsWith('/api/admin/tickets/')) {
+    const me = authUser(req);
+    if (!me) return fail(res, 401, 'Cần đăng nhập để dùng hỗ trợ.');
+    const adminRoute = p.startsWith('/api/admin/');
+    if (adminRoute && !isAdmin(me)) return fail(res, 403, 'Chỉ quản trị viên.');
+    const tickets = ticketList();
+    const byNew = (a, b) => b.updated - a.updated;
+    if (m === 'GET' && p === '/api/admin/tickets') {
+      const all = tickets.slice().sort(byNew);
+      return send(res, 200, { tickets: all.slice(0, 300).map(t => ticketOut(t, true, true)), open: tickets.filter(t => t.status === 'open').length });
+    }
+    if (m === 'GET' && p === '/api/tickets') {
+      const mine = tickets.filter(t => t.owner === me).sort(byNew);
+      return send(res, 200, { tickets: mine.map(t => ticketOut(t, false, false)), unread: mine.filter(t => t.ua).length });
+    }
+    if (m === 'POST' && p === '/api/tickets') {
+      const b = await readBody(req);
+      const subject = clean(b.subject, 80), text = clean(b.text, 2000);
+      const category = TK_CATS.includes(b.category) ? b.category : 'other';
+      if (!subject) return fail(res, 400, 'Nhập tiêu đề ticket.');
+      if (!text) return fail(res, 400, 'Nhập nội dung cần hỗ trợ.');
+      if (tickets.filter(t => t.owner === me && t.status !== 'closed').length >= 5) return fail(res, 400, 'Bạn đang có 5 ticket chưa đóng. Hãy đóng bớt ticket cũ trước khi gửi ticket mới.');
+      if (!rateOk(ticketHits, me, 3, 600000)) return fail(res, 429, 'Bạn gửi ticket quá nhanh, chờ vài phút rồi thử lại.');
+      const now = Date.now();
+      const t = { id: crypto.randomBytes(6).toString('hex'), owner: me, subject, category, status: 'open', created: now, updated: now, ua: false, aa: true, msgs: [{ by: me, admin: false, text, t: now }] };
+      tickets.unshift(t);
+      if (tickets.length > 3000) db.tickets = tickets.filter((x, i) => i < 3000 || x.status !== 'closed').slice(0, 3000);
+      save();
+      return send(res, 201, { ticket: ticketOut(t, false, true) });
+    }
+    const mm = p.match(/^\/api\/(admin\/)?tickets\/([a-f0-9]{12})(?:\/(reply|close))?$/);
+    const t = mm && tickets.find(x => x.id === mm[2]);
+    if (!t) return fail(res, 404, 'Không tìm thấy ticket này.');
+    if (!adminRoute && t.owner !== me) return fail(res, 404, 'Không tìm thấy ticket này.');
+    if (m === 'GET' && !mm[3] && !adminRoute) {
+      if (t.ua) { t.ua = false; save(); }
+      return send(res, 200, { ticket: ticketOut(t, false, true) });
+    }
+    if (m === 'POST' && mm[3] === 'reply') {
+      const b = await readBody(req);
+      const text = clean(b.text, 2000);
+      if (!text) return fail(res, 400, 'Nhập nội dung phản hồi.');
+      if (!rateOk(ticketHits, me + ':r', 10, 60000)) return fail(res, 429, 'Bạn gửi quá nhanh, chờ vài giây rồi thử lại.');
+      if (t.msgs.length >= 200) return fail(res, 400, 'Ticket này đã quá dài, hãy đóng và mở ticket mới.');
+      const now = Date.now();
+      if (adminRoute) {
+        t.msgs.push({ by: me, admin: true, text, t: now });
+        t.status = TK_STATUS.includes(b.status) ? b.status : 'pending';
+        t.ua = true; t.aa = false;
+        notifyUser(t.owner, 'DARKTOOL: ticket của bạn có phản hồi', '<p>Quản trị viên đã phản hồi ticket <b>' + eh(t.subject) + '</b>:</p><p>' + eh(text.slice(0, 500)) + '</p><p>Mở DARKTOOL, vào Hỗ trợ · Ticket để xem và trả lời.</p>');
+      } else {
+        if (t.status === 'closed') return fail(res, 400, 'Ticket này đã đóng. Hãy gửi ticket mới nếu cần hỗ trợ thêm.');
+        t.msgs.push({ by: me, admin: false, text, t: now });
+        t.status = 'open';
+        t.aa = true;
+      }
+      t.updated = now;
+      save();
+      return send(res, 200, { ticket: ticketOut(t, adminRoute, true) });
+    }
+    if (m === 'POST' && mm[3] === 'close' && !adminRoute) {
+      if (t.status !== 'closed') { t.status = 'closed'; t.updated = Date.now(); t.aa = false; save(); }
+      return send(res, 200, { ticket: ticketOut(t, false, true) });
+    }
+    if (adminRoute && !mm[3] && m === 'PUT') {
+      const b = await readBody(req);
+      if (b.status !== undefined) {
+        if (!TK_STATUS.includes(b.status)) return fail(res, 400, 'Trạng thái không hợp lệ.');
+        if (b.status !== t.status) { t.status = b.status; t.updated = Date.now(); t.ua = true; }
+      }
+      if (b.seen) t.aa = false;
+      save();
+      return send(res, 200, { ticket: ticketOut(t, true, true) });
+    }
+    if (adminRoute && !mm[3] && m === 'DELETE') {
+      db.tickets = tickets.filter(x => x !== t);
+      save();
+      return send(res, 200, { ok: true });
     }
     return fail(res, 405, 'Không hỗ trợ thao tác này.');
   }

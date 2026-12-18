@@ -1122,6 +1122,22 @@ html[data-accent="navy"]{--grad:linear-gradient(135deg,var(--violet),var(--blue)
 .bio-text{position:relative;z-index:1;font-size:15.5px;line-height:1.8;opacity:.92;white-space:pre-wrap;word-break:break-word}
 .bio-empty{font-style:italic;opacity:.5}
 
+/* Ticket hỗ trợ */
+.tk-grid{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:860px){.tk-grid{grid-template-columns:1fr}}
+.tk-item{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--border);border-radius:14px;background:var(--surface-hi);cursor:pointer;margin-top:8px;text-align:left;width:100%;color:inherit;font:inherit}
+.tk-item:hover{border-color:var(--accent,#8b5cf6)}
+.tk-item b{display:block;font-size:14px;overflow-wrap:anywhere}
+.tk-item small{color:var(--muted)}
+.tk-st{font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;border:1px solid;white-space:nowrap}
+.tk-st.open{color:#22c55e;border-color:rgba(34,197,94,.45);background:rgba(34,197,94,.1)}
+.tk-st.pending{color:#f59e0b;border-color:rgba(245,158,11,.45);background:rgba(245,158,11,.1)}
+.tk-st.closed{color:var(--muted);border-color:var(--border)}
+.tk-dot{width:8px;height:8px;border-radius:50%;background:var(--err,#ef4444);display:inline-block;margin-right:6px}
+.tk-thread{display:grid;gap:10px;margin:14px 0;max-height:420px;overflow:auto;padding-right:4px}
+.tk-msg{max-width:88%;padding:10px 13px;border-radius:14px;border:1px solid var(--border);background:var(--surface-hi);font-size:14px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.tk-msg.me{justify-self:end;background:rgba(139,92,246,.14);border-color:rgba(139,92,246,.4)}
+.tk-msg small{display:block;color:var(--muted);font-size:11px;margin-bottom:4px}
 /* Huy hiệu chống DDoS */
 .shield-wrap{display:flex;justify-content:center;margin:12px 0 4px}
 .shield-badge{display:inline-block;font-size:12px;color:var(--muted);text-align:left}
@@ -1271,6 +1287,7 @@ html[data-accent="navy"]{--grad:linear-gradient(135deg,var(--violet),var(--blue)
             <a class="am-item" href="#/gaming"><span class="fi" data-ic="sparkle" data-s="16"></span>Dark Gaming Center</a>
             <a class="am-item" href="#/apps"><span class="fi" data-ic="layers" data-s="16"></span>Ứng dụng máy tính</a>
             <a class="am-item" href="#/donate"><span class="fi" data-ic="heart" data-s="16"></span>Ủng hộ</a>
+            <a class="am-item" href="#/support"><span class="fi" data-ic="mail" data-s="16"></span>Hỗ trợ · Ticket</a>
             <a class="am-item" href="#/contact"><span class="fi" data-ic="send" data-s="16"></span>Liên hệ &amp; MXH</a>
             <a class="am-item" href="#/giftcode"><span class="fi" data-ic="tag" data-s="16"></span>Nhập Giftcode</a>
             <a class="am-item" href="#/settings"><span class="fi" data-ic="settings" data-s="16"></span>Cài đặt</a>
@@ -3070,7 +3087,7 @@ let CATS=uniq(TOOLS.map(t=>t.g));
 const WC_KEY='darktool_wc_v1',WC_UNLOCK='darktool_wc_unlock';
 const WC_DEF=()=>({ts:0,pin:'',ui:{c1:'',c2:'',c3:'',radius:'',zoom:100,brand:'',title:'',fav:'',font:'',calm:false,hideSig:false,css:''},cats:{off:[]},tools:{off:[]},pages:{off:[]},popup:{on:false,title:'',text:'',btn:'',link:'',id:1},notices:[],maint:{on:false,title:'Website đang bảo trì',msg:'Chúng tôi đang nâng cấp hệ thống. Vui lòng quay lại sau ít phút.',eta:''},ver:{current:'',history:[]},gifts:[]});
 const WC_PRESETS=[['Mặc định','#8b5cf6','#3b82f6','#22d3ee'],['Đỏ cam','#ef4444','#f97316','#facc15'],['Xanh lá','#10b981','#22c55e','#84cc16'],['Hồng tím','#ec4899','#a855f7','#f472b6'],['Xanh dương','#2563eb','#0ea5e9','#22d3ee']];
-const WC_TABS=[['overview','Tổng quan','settings'],['ui','Giao diện','palette'],['cats','Danh mục tool','layers'],['tools','Từng tool','layers'],['adtools','Tool online','tag'],['shop','Shop DT','tag'],['roles','Vai trò','tag'],['bdgadm','Huy hiệu','star'],['bugs','Báo lỗi tool','tag'],['faq','Câu hỏi AI','tag'],['pages','Ẩn/hiện trang','list'],['notice','Thông báo','bell'],['popup','Popup','bell'],['maint','Bảo trì','alert'],['ver','Phiên bản','list'],['gift','Giftcode','tag'],['data','Cấu hình','download'],['log','Nhật ký','list']];
+const WC_TABS=[['overview','Tổng quan','settings'],['ui','Giao diện','palette'],['cats','Danh mục tool','layers'],['tools','Từng tool','layers'],['adtools','Tool online','tag'],['shop','Shop DT','tag'],['roles','Vai trò','tag'],['bdgadm','Huy hiệu','star'],['tickets','Ticket','mail'],['bugs','Báo lỗi tool','tag'],['faq','Câu hỏi AI','tag'],['pages','Ẩn/hiện trang','list'],['notice','Thông báo','bell'],['popup','Popup','bell'],['maint','Bảo trì','alert'],['ver','Phiên bản','list'],['gift','Giftcode','tag'],['data','Cấu hình','download'],['log','Nhật ký','list']];
 let WC_REMOTE=null,WC_SRV_MAINT=null,WC_TAB='overview',WC_DEPLOY=null,WC_TQ='',WC_TC='';
 function wcMerge(s){
   const b=WC_DEF();s=s||{};
@@ -3219,7 +3236,7 @@ function wcCopy(t,done){
   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done,fb);else fb();
 }
 /* ===== Website Control: mở rộng ===== */
-const WC_PAGES=['community','online','partner','badges','leaderboard','wallet','giftcode','contact','languages','gaming','os','devstudio','engine','apps','packs','video','image','pdf','builder','insights','multi','launch','donate','chat','shop'];
+const WC_PAGES=['community','online','partner','badges','leaderboard','wallet','giftcode','contact','languages','gaming','os','devstudio','engine','apps','packs','video','image','pdf','builder','insights','multi','launch','donate','chat','shop','support'];
 const WC_COMMIT={overview:'Dong bo cau hinh',ui:'Cap nhat giao dien',cats:'Cap nhat danh muc tool',tools:'Cap nhat tool',pages:'Cap nhat trang',notice:'Cap nhat thong bao',popup:'Cap nhat popup',maint:'Cap nhat bao tri',ver:'Phat hanh phien ban',gift:'Cap nhat giftcode',data:'Cap nhat cau hinh',log:'Cap nhat cau hinh'};
 const wcPageOff=p=>wcCfg().pages.off.includes(p);
 const wcPageClosed=p=>p!=='dashboard'&&p!=='tool'&&p!=='admin'&&wcPageOff(p)&&!wcAdmin();
@@ -3484,6 +3501,53 @@ document.addEventListener('click',async e=>{
     WC_ROLES=r.data.roles;wcTab();refreshMe();toast('Đã gỡ vai trò.');
   }
 });
+/* Ticket trong Website Control: xem, trả lời, đổi trạng thái và xóa ticket của người dùng */
+let WC_TK=null,WC_TKF='all',WC_TKO='';
+async function wcTkLoad(){const r=await api('GET','/api/admin/tickets');WC_TK=r.ok?(r.data.tickets||[]):[];if(!r.ok)toast(r.data.error||'Không tải được ticket.',false);wcTab()}
+function wcTkPut(t){const i=WC_TK.findIndex(x=>x.id===t.id);if(i>=0)WC_TK[i]=t;WC_TK.sort((a,b)=>b.updated-a.updated)}
+function wcTicketsTab(){
+  const all=WC_TK||[],cnt=s=>s==='all'?all.length:all.filter(t=>t.status===s).length;
+  const chips=[['all','Tất cả'],['open','Chờ xử lý'],['pending','Chờ người dùng'],['closed','Đã đóng']].map(([k,v])=>`<button class="chip${WC_TKF===k?' on':''}" type="button" data-wctk-f="${k}">${v} (${cnt(k)})</button>`).join('');
+  const list=all.filter(t=>WC_TKF==='all'||t.status===WC_TKF);
+  const cards=list.length?list.map(t=>{
+    const open=WC_TKO===t.id;
+    const body=open?`<div class="tk-thread">${tkThreadHTML(t,true)}</div><textarea class="ta" maxlength="2000" data-wctk-text="${esc(t.id)}" placeholder="Nhập phản hồi cho @${esc(t.owner)}..."></textarea><div class="btn-row" style="flex-wrap:wrap"><button class="btn" data-wctk-send="${esc(t.id)}" data-st="pending" type="button">Gửi phản hồi</button><button class="btn-ghost" data-wctk-send="${esc(t.id)}" data-st="closed" type="button">Gửi và đóng</button>${t.status==='closed'?`<button class="btn-ghost" data-wctk-st="${esc(t.id)}" data-st="open" type="button">Mở lại</button>`:`<button class="btn-ghost" data-wctk-st="${esc(t.id)}" data-st="closed" type="button">Đóng ticket</button>`}<button class="btn-ghost" data-wctk-del="${esc(t.id)}" type="button">Xóa</button></div>`:'';
+    return `<div class="card" style="margin-bottom:12px"><button class="tk-item" style="margin-top:0" type="button" data-wctk-open="${esc(t.id)}"><div style="min-width:0"><b>${t.unread?'<span class="tk-dot"></span>':''}${esc(t.subject)}</b><small>@${esc(t.owner)} · ${esc(TK_CATS[t.category]||'Khác')} · ${t.count} tin · ${tkAgo(t.updated)}</small></div><span class="tk-st ${esc(t.status)}">${TK_ST_A[t.status]||''}</span></button>${body}</div>`;
+  }).join(''):'<p class="hint">Không có ticket nào.</p>';
+  return `<div class="card" style="margin-bottom:14px"><h3 style="margin:0 0 4px">Ticket hỗ trợ</h3><p class="hint">Người dùng gửi ticket ở mục Hỗ trợ · Ticket. Khi bạn phản hồi, họ nhận thông báo trên web và qua email (nếu có).</p><div class="chips">${chips}</div></div>${cards}`;
+}
+document.addEventListener('click',async e=>{
+  const t=e.target;
+  const f=t.closest('[data-wctk-f]');if(f){WC_TKF=f.dataset.wctkF;wcTab();return}
+  const op=t.closest('[data-wctk-open]');
+  if(op){
+    const id=op.dataset.wctkOpen;WC_TKO=WC_TKO===id?'':id;
+    const tk=WC_TK.find(x=>x.id===id);
+    if(WC_TKO&&tk&&tk.unread){const r=await api('PUT','/api/admin/tickets/'+id,{seen:true});if(r.ok)wcTkPut(r.data.ticket)}
+    wcTab();return;
+  }
+  const sd=t.closest('[data-wctk-send]');
+  if(sd){
+    const id=sd.dataset.wctkSend,box=document.querySelector(`[data-wctk-text="${id}"]`),text=box?box.value.trim():'';
+    if(!text)return toast('Nhập nội dung phản hồi.',false);
+    const r=await api('POST',`/api/admin/tickets/${id}/reply`,{text,status:sd.dataset.st});
+    if(!r.ok)return toast(r.data.error||'Không gửi được phản hồi.',false);
+    wcTkPut(r.data.ticket);wcTab();toast('Đã gửi phản hồi.');return;
+  }
+  const st=t.closest('[data-wctk-st]');
+  if(st){
+    const r=await api('PUT','/api/admin/tickets/'+st.dataset.wctkSt,{status:st.dataset.st});
+    if(!r.ok)return toast(r.data.error||'Không đổi được trạng thái.',false);
+    wcTkPut(r.data.ticket);wcTab();return;
+  }
+  const dl=t.closest('[data-wctk-del]');
+  if(dl){
+    if(!confirm('Xóa hẳn ticket này?'))return;
+    const r=await api('DELETE','/api/admin/tickets/'+dl.dataset.wctkDel);
+    if(!r.ok)return toast(r.data.error||'Không xóa được ticket.',false);
+    WC_TK=WC_TK.filter(x=>x.id!==dl.dataset.wctkDel);WC_TKO='';wcTab();toast('Đã xóa ticket.');
+  }
+});
 /* Huy hiệu trong Website Control: tạo, sửa, xóa và gắn hoặc gỡ cho thành viên (hiện cạnh tên giống vai trò) */
 let WC_BADGES=null;
 async function wcBadgesLoad(){const r=await api('GET','/api/admin/badges');WC_BADGES=r.ok?(r.data.badges||[]):[];if(!r.ok)toast(r.data.error||'Không tải được huy hiệu.',false);wcTab()}
@@ -3537,8 +3601,9 @@ function wcTab(){
   if(WC_TAB==='shop'&&WC_SHOP===null)return wcShopLoad();
   if(WC_TAB==='roles'&&WC_ROLES===null)return wcRolesLoad();
   if(WC_TAB==='bdgadm'&&WC_BADGES===null)return wcBadgesLoad();
+  if(WC_TAB==='tickets'&&WC_TK===null)return wcTkLoad();
   document.querySelectorAll('[data-wc-tab]').forEach(b=>b.classList.toggle('on',b.dataset.wcTab===WC_TAB));
-  p.innerHTML=wcDeployHTML()+({overview:wcOverviewTab,tools:wcToolsTab,adtools:wcAdToolsTab,shop:wcShopTab,roles:wcRolesTab,bdgadm:wcBadgesTab,bugs:wcBugsTab,faq:wcFaqTab,pages:wcPagesTab,popup:wcPopupTab,log:wcLogTab,ui:wcUiTab,cats:wcCatsTab,notice:wcNoticeTab,maint:wcMaintTab,ver:wcVerTab,gift:wcGiftTab,data:wcDataTab}[WC_TAB]||wcOverviewTab)();
+  p.innerHTML=wcDeployHTML()+({overview:wcOverviewTab,tools:wcToolsTab,adtools:wcAdToolsTab,shop:wcShopTab,roles:wcRolesTab,bdgadm:wcBadgesTab,tickets:wcTicketsTab,bugs:wcBugsTab,faq:wcFaqTab,pages:wcPagesTab,popup:wcPopupTab,log:wcLogTab,ui:wcUiTab,cats:wcCatsTab,notice:wcNoticeTab,maint:wcMaintTab,ver:wcVerTab,gift:wcGiftTab,data:wcDataTab}[WC_TAB]||wcOverviewTab)();
 }
 const wcSw=(on,attr)=>`<button class="wc-sw ${on?'on':''}" type="button" role="switch" aria-checked="${on?'true':'false'}" ${attr}></button>`;
 function wcUiTab(){
@@ -3776,7 +3841,7 @@ const PAGES=[
 {n:'Tổng quan',h:'#/dashboard',i:'home',g:'Trang'},
 {n:'Yêu thích',h:'#/favorites',i:'star',g:'Trang'},
 {n:'Lịch sử',h:'#/history',i:'clock',g:'Trang'},
-{n:'Liên hệ & Mạng xã hội',h:'#/contact',i:'send',g:'Trang'},
+{n:'Hỗ trợ · Ticket',h:'#/support',i:'mail',g:'Trang'},{n:'Liên hệ & Mạng xã hội',h:'#/contact',i:'send',g:'Trang'},
 {n:'Nhập Giftcode',h:'#/giftcode',i:'tag',g:'Trang'},
 {n:'Hồ sơ',h:'#/profile',i:'user',g:'Trang'},
 {n:'Cài đặt',h:'#/settings',i:'settings',g:'Trang'},
@@ -5427,7 +5492,7 @@ function parseHash(){
   const um=h.match(/^\/user\/([A-Za-z0-9_.\-]{1,40})$/);
   if(um)return{page:'user',name:um[1]};
   if(h==='/music')return{page:'dashboard'};
-  if(['/insights','/image','/pdf','/builder','/launch','/online','/partner','/wallet','/leaderboard','/badges','/engine','/packs','/gaming','/devstudio','/os','/video','/donate','/apps','/privacy','/terms','/admin','/giftcode'].includes(h))return{page:h.slice(1)};
+  if(['/insights','/image','/pdf','/builder','/launch','/online','/partner','/wallet','/leaderboard','/badges','/engine','/packs','/gaming','/devstudio','/os','/video','/donate','/apps','/privacy','/terms','/admin','/giftcode','/support'].includes(h))return{page:h.slice(1)};
   const p=h.replace(/^\//,'');
   if(['favorites','history','contact','profile','settings','languages','community','shop'].includes(p))return{page:p};
   if(p==='chat')return{page:'community'};
@@ -5516,7 +5581,7 @@ function route(){
   updateActive();crumbs(r);closeMenu();
   if(wcPageClosed(r.page))$('view').innerHTML=wcClosedHTML(r.page);else render(r);window.scrollTo(0,0);
 }
-const PAGE_NAMES={shop:'Shop DT',dashboard:'Khám Phá',os:'DarkTool OS',devstudio:'Dark Dev Studio',gaming:'Dark Gaming Center',engine:'App máy tính',packs:'Gói tool',user:'Hồ sơ',wallet:'Nạp xu',leaderboard:'Bảng xếp hạng',giftcode:'Nhập Giftcode',badges:'Huy hiệu',online:'Tool online',partner:'Sản phẩm đối tác',launch:'Đăng & Ra mắt tool',favorites:'Yêu thích',history:'Lịch sử',contact:'Liên hệ & Mạng xã hội',profile:'Hồ sơ',settings:'Cài đặt',novamail:'NovaMails · Dịch vụ Mail',languages:'Ngôn ngữ thế giới',community:'Cộng đồng & Góp ý',multi:'Chế độ Đa nhiệm',insights:'Dashboard thông minh',builder:'Tạo tool của bạn',video:'Video Studio',donate:'Ủng hộ DARKTOOL',apps:'Ứng dụng máy tính',chat:'Chat chung',privacy:'Chính sách bảo mật',terms:'Điều khoản sử dụng',admin:'Quản trị',image:'Image Studio',pdf:'PDF Studio','404':'Không tìm thấy'};
+const PAGE_NAMES={shop:'Shop DT',dashboard:'Khám Phá',os:'DarkTool OS',devstudio:'Dark Dev Studio',gaming:'Dark Gaming Center',engine:'App máy tính',packs:'Gói tool',user:'Hồ sơ',wallet:'Nạp xu',leaderboard:'Bảng xếp hạng',giftcode:'Nhập Giftcode',badges:'Huy hiệu',support:'Hỗ trợ · Ticket',online:'Tool online',partner:'Sản phẩm đối tác',launch:'Đăng & Ra mắt tool',favorites:'Yêu thích',history:'Lịch sử',contact:'Liên hệ & Mạng xã hội',profile:'Hồ sơ',settings:'Cài đặt',novamail:'NovaMails · Dịch vụ Mail',languages:'Ngôn ngữ thế giới',community:'Cộng đồng & Góp ý',multi:'Chế độ Đa nhiệm',insights:'Dashboard thông minh',builder:'Tạo tool của bạn',video:'Video Studio',donate:'Ủng hộ DARKTOOL',apps:'Ứng dụng máy tính',chat:'Chat chung',privacy:'Chính sách bảo mật',terms:'Điều khoản sử dụng',admin:'Quản trị',image:'Image Studio',pdf:'PDF Studio','404':'Không tìm thấy'};
 function crumbs(r){
   const t=r.page==='tool'&&TOOLS.find(x=>x.id===r.id);
   $('crumbs').innerHTML=t?`<span>${PAGE_NAMES.dashboard}</span> / <b>${esc(t.name)}</b>`:`<b>${PAGE_NAMES[r.page]}</b>`;
@@ -5555,6 +5620,7 @@ function render(r){
   else if(r.page==='terms'){v.innerHTML=termsHTML()}
   else if(r.page==='admin'){v.innerHTML=adminHTML();initAdmin()}
   else if(r.page==='giftcode'){v.innerHTML=giftHTML()}
+  else if(r.page==='support'){v.innerHTML=supportHTML();initSupport()}
   else if(r.page==='shop'){v.innerHTML=shopHTML();initShop()}
   else if(r.page==='history')v.innerHTML=histHTML();
   else if(r.page==='contact')v.innerHTML=contactHTML();
@@ -6895,6 +6961,79 @@ function toggleBell(){
 }
 setTimeout(()=>{loadNotify()},1500);
 setInterval(()=>{loadNotify()},60000);
+
+/* ===== Hỗ trợ: ticket ===== */
+const TK_CATS={account:'Tài khoản',payment:'Nạp xu & thanh toán',bug:'Lỗi kỹ thuật',tool:'Tool & Đăng tool',other:'Khác'};
+const TK_ST_U={open:'Chờ hỗ trợ',pending:'Đã phản hồi',closed:'Đã đóng'};
+const TK_ST_A={open:'Chờ xử lý',pending:'Chờ người dùng',closed:'Đã đóng'};
+const tkAgo=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?'vừa xong':m<60?m+' phút trước':m<1440?Math.round(m/60)+' giờ trước':new Date(t).toLocaleDateString('vi-VN')};
+const TK={list:[],det:null,timer:null};
+function tkThreadHTML(t,adm){return t.msgs.map(m=>{const mine=adm?m.admin:!m.admin;const who=m.admin?'Quản trị viên':(adm?'@'+m.by:'Bạn');return `<div class="tk-msg ${mine?'me':''}"><small>${esc(who)} · ${tkAgo(m.t)}</small>${esc(m.text)}</div>`}).join('')}
+function tkItemsHTML(){return TK.list.length?TK.list.map(t=>`<button class="tk-item" type="button" data-tk-open="${esc(t.id)}"><div style="min-width:0"><b>${t.unread?'<span class="tk-dot"></span>':''}${esc(t.subject)}</b><small>${esc(TK_CATS[t.category]||'Khác')} · ${tkAgo(t.updated)}</small></div><span class="tk-st ${esc(t.status)}">${TK_ST_U[t.status]||''}</span></button>`).join(''):'<p class="hint">Bạn chưa gửi ticket nào.</p>'}
+function supportHTML(){return `<div class="page-head"><span class="pill">${ic('mail',14)} HỖ TRỢ</span><h1 style="margin-top:12px">Gửi <span class="grad">ticket</span> hỗ trợ</h1><p>Gặp lỗi, cần hỗ trợ nạp xu hay có thắc mắc? Gửi ticket và theo dõi phản hồi của quản trị viên ngay tại đây.</p></div><div id="tkBody"></div>`}
+async function initSupport(){
+  const b=$('tkBody');if(!b)return;
+  if(!SRV.on){b.innerHTML='<p class="hint">Ticket cần chạy qua máy chủ DARKTOOL.</p>';return}
+  clearInterval(TK.timer);TK.det=null;
+  await tkLoad();
+  TK.timer=setInterval(()=>{if(!$('tkBody')){clearInterval(TK.timer);return}tkPoll()},15000);
+}
+async function tkLoad(){
+  const r=await api('GET','/api/tickets');
+  if(!$('tkBody'))return;
+  if(!r.ok)return toast(r.data.error||'Không tải được ticket.',false);
+  TK.list=r.data.tickets||[];tkRender();
+}
+function tkRender(){
+  const b=$('tkBody');if(!b)return;
+  const d=TK.det;
+  if(!d){
+    b.innerHTML=`<div class="tk-grid"><section class="card"><h3 style="margin:0 0 10px">Tạo ticket mới</h3><label class="lbl" for="tkCat">Danh mục</label><select class="inp" id="tkCat">${Object.entries(TK_CATS).map(([k,v])=>`<option value="${k}">${esc(v)}</option>`).join('')}</select><label class="lbl" for="tkSub">Tiêu đề</label><input class="inp" id="tkSub" maxlength="80" placeholder="Tóm tắt vấn đề của bạn"><label class="lbl" for="tkTxt">Nội dung</label><textarea class="ta" id="tkTxt" maxlength="2000" placeholder="Mô tả chi tiết: bạn đã làm gì, thấy lỗi gì, trên thiết bị nào..."></textarea><div class="btn-row"><button class="btn" id="tkNew" type="button">Gửi ticket</button></div></section><section class="card"><h3 style="margin:0">Ticket của bạn (${TK.list.length})</h3><div id="tkItems">${tkItemsHTML()}</div></section></div>`;
+    return;
+  }
+  b.innerHTML=`<section class="card"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><button class="btn-ghost" id="tkBack" type="button">← Quay lại</button><span class="tk-st ${esc(d.status)}" id="tkStat">${TK_ST_U[d.status]||''}</span></div><h3 style="margin:14px 0 2px;overflow-wrap:anywhere">${esc(d.subject)}</h3><small class="hint">${esc(TK_CATS[d.category]||'Khác')} · mở ${tkAgo(d.created)}</small><div class="tk-thread" id="tkThread">${tkThreadHTML(d,false)}</div>${d.status==='closed'?'<p class="hint">Ticket này đã đóng. Nếu cần hỗ trợ thêm, hãy gửi ticket mới.</p>':`<textarea class="ta" id="tkReply" maxlength="2000" placeholder="Nhập phản hồi của bạn..."></textarea><div class="btn-row"><button class="btn" id="tkSend" type="button">Gửi phản hồi</button><button class="btn-ghost" id="tkClose" type="button">Đóng ticket</button></div>`}</section>`;
+  const th=$('tkThread');if(th)th.scrollTop=th.scrollHeight;
+}
+async function tkPoll(){
+  if(document.hidden)return;
+  if(TK.det){
+    const r=await api('GET','/api/tickets/'+TK.det.id);
+    if(!r.ok||!TK.det||!$('tkThread'))return;
+    const n=r.data.ticket;
+    if(n.msgs.length!==TK.det.msgs.length||n.status!==TK.det.status){TK.det=n;tkRender()}
+  }else{
+    const r=await api('GET','/api/tickets');
+    if(!r.ok||TK.det||!$('tkItems'))return;
+    const sig=a=>a.map(t=>t.id+t.updated+t.unread).join();
+    if(sig(r.data.tickets||[])!==sig(TK.list)){TK.list=r.data.tickets||[];$('tkItems').innerHTML=tkItemsHTML()}
+  }
+}
+document.addEventListener('click',async e=>{
+  const t=e.target;
+  if(t.closest('#tkNew')){
+    const subject=$('tkSub').value.trim(),text=$('tkTxt').value.trim();
+    if(!subject)return toast('Nhập tiêu đề ticket.',false);
+    if(!text)return toast('Nhập nội dung cần hỗ trợ.',false);
+    const r=await api('POST','/api/tickets',{subject,text,category:$('tkCat').value});
+    if(!r.ok)return toast(r.data.error||'Không gửi được ticket.',false);
+    toast('Đã gửi ticket. Quản trị viên sẽ phản hồi sớm.');TK.det=r.data.ticket;tkRender();return;
+  }
+  const op=t.closest('[data-tk-open]');
+  if(op){const r=await api('GET','/api/tickets/'+op.dataset.tkOpen);if(!r.ok)return toast(r.data.error||'Không mở được ticket.',false);TK.det=r.data.ticket;tkRender();return}
+  if(t.closest('#tkBack')){TK.det=null;await tkLoad();return}
+  if(t.closest('#tkSend')){
+    const text=$('tkReply').value.trim();if(!text)return toast('Nhập nội dung phản hồi.',false);
+    const r=await api('POST',`/api/tickets/${TK.det.id}/reply`,{text});
+    if(!r.ok)return toast(r.data.error||'Không gửi được phản hồi.',false);
+    TK.det=r.data.ticket;tkRender();return;
+  }
+  if(t.closest('#tkClose')){
+    if(!confirm('Đóng ticket này?'))return;
+    const r=await api('POST',`/api/tickets/${TK.det.id}/close`);
+    if(!r.ok)return toast(r.data.error||'Không đóng được ticket.',false);
+    TK.det=r.data.ticket;tkRender();toast('Đã đóng ticket.');
+  }
+});
 
 /* ===== Bảng xếp hạng ===== */
 const LB={tab:'makers',data:null};
