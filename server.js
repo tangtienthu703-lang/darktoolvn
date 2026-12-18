@@ -1675,7 +1675,7 @@ function launchValidate(b) {
 // Xác thực webhook: null = chưa cấu hình, true = đúng, false = sai
 // Cách 1 (ưu tiên): chữ ký HMAC. Đặt LAUNCH_WEBHOOK_SECRET (secret key của API Pay) và LAUNCH_WEBHOOK_SIG_HEADER (tên header chữ ký, mặc định x-signature)
 // Cách 2: khóa thường qua Authorization (Apikey/Bearer), X-API-Key, X-Webhook-Key hoặc ?key= trên URL (LAUNCH_WEBHOOK_KEY)
-const LAUNCH_WEBHOOK_SECRET = process.env.LAUNCH_WEBHOOK_SECRET || '';
+const LAUNCH_WEBHOOK_SECRET = (process.env.LAUNCH_WEBHOOK_SECRET || '').trim().replace(/^["']|["']$/g, '');
 const LAUNCH_SIG_HEADER = (process.env.LAUNCH_WEBHOOK_SIG_HEADER || 'x-signature').toLowerCase();
 function safeEq(x, y) {
   const a = Buffer.from(String(x)), b = Buffer.from(String(y));
@@ -1686,12 +1686,16 @@ function launchWebhookOk(req, url) {
     const sig = String(req.headers[LAUNCH_SIG_HEADER] || '').trim().replace(/^(sha256|sha512)=/i, '');
     if (!sig) { console.warn('[webhook] thiếu header chữ ký "' + LAUNCH_SIG_HEADER + '". Header nhận được:', Object.keys(req.headers).join(', ')); return false; }
     const raw = req.rawBody || Buffer.alloc(0);
-    for (const alg of ['sha256', 'sha512']) {
-      const hex = crypto.createHmac(alg, LAUNCH_WEBHOOK_SECRET).update(raw).digest('hex');
-      const b64 = crypto.createHmac(alg, LAUNCH_WEBHOOK_SECRET).update(raw).digest('base64');
+    // Thử secret nguyên bản và secret bỏ tiền tố kiểu whsec_ / apipay_ (nếu có)
+    const secrets = [LAUNCH_WEBHOOK_SECRET];
+    const stripped = LAUNCH_WEBHOOK_SECRET.replace(/^(whsec|apipay|wh)_/i, '');
+    if (stripped !== LAUNCH_WEBHOOK_SECRET) secrets.push(stripped);
+    for (const sec of secrets) for (const alg of ['sha256', 'sha512']) {
+      const hex = crypto.createHmac(alg, sec).update(raw).digest('hex');
+      const b64 = crypto.createHmac(alg, sec).update(raw).digest('base64');
       if (safeEq(sig.toLowerCase(), hex) || safeEq(sig, b64)) return true;
     }
-    console.warn('[webhook] chữ ký không khớp (đã thử HMAC sha256/sha512 trên body thô).');
+    console.warn('[webhook] chữ ký không khớp (đã thử HMAC sha256/sha512 trên body thô). Độ dài chữ ký nhận: ' + sig.length + ' (sha256 hex = 64) | độ dài secret trên server: ' + LAUNCH_WEBHOOK_SECRET.length + ' | độ dài body: ' + raw.length);
     return false;
   }
   if (!LAUNCH_WEBHOOK_KEY) return null;
