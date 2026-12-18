@@ -1478,11 +1478,6 @@ const XU_USD_VND = Number(process.env.XU_USD_VND) || 25000;
 const XU_VND = Number(process.env.XU_VND) || 400;
 const XU_MIN = 25, XU_MAX = 31250; // nạp tối thiểu 25 xu (10.000đ), tối đa 31.250 xu (12.500.000đ)
 const LAUNCH_COST_XU = Number(process.env.LAUNCH_COST_XU) || 5;
-// Link tĩnh của API Pay (pay.apipay.vn/APIPAYJSC...) là MỘT giao dịch cố định, không dùng lại được cho nhiều khách,
-// nên mặc định TẮT. Chỉ đặt XU_APIPAY_URL / XU_APIPAY_LINKS khi link đó thật sự tạo mới theo từng đơn.
-const XU_APIPAY_URL = process.env.XU_APIPAY_URL || '';
-const XU_APIPAY_LINKS = Object.assign({
-}, (() => { try { return JSON.parse(process.env.XU_APIPAY_LINKS || '{}'); } catch (_) { return {}; } })());
 const XU_EXPIRE_MS = 30 * 60 * 1000;   // đơn nạp hết hạn sau 30 phút
 const XU_BANKS = [
   { id: 'cake', label: 'Cake by VPBank', bin: process.env.XU_CAKE_BIN || 'VPB', account: process.env.XU_CAKE_ACCOUNT || '', holder: process.env.XU_CAKE_HOLDER || '' },
@@ -1675,7 +1670,7 @@ function launchValidate(b) {
 // Xác thực webhook: null = chưa cấu hình, true = đúng, false = sai
 // Cách 1 (ưu tiên): chữ ký HMAC. Đặt LAUNCH_WEBHOOK_SECRET (secret key của API Pay) và LAUNCH_WEBHOOK_SIG_HEADER (tên header chữ ký, mặc định x-signature)
 // Cách 2: khóa thường qua Authorization (Apikey/Bearer), X-API-Key, X-Webhook-Key hoặc ?key= trên URL (LAUNCH_WEBHOOK_KEY)
-const LAUNCH_WEBHOOK_SECRET = (process.env.LAUNCH_WEBHOOK_SECRET || '').trim().replace(/^["']|["']$/g, '');
+const LAUNCH_WEBHOOK_SECRET = process.env.LAUNCH_WEBHOOK_SECRET || '';
 const LAUNCH_SIG_HEADER = (process.env.LAUNCH_WEBHOOK_SIG_HEADER || 'x-signature').toLowerCase();
 function safeEq(x, y) {
   const a = Buffer.from(String(x)), b = Buffer.from(String(y));
@@ -1686,16 +1681,12 @@ function launchWebhookOk(req, url) {
     const sig = String(req.headers[LAUNCH_SIG_HEADER] || '').trim().replace(/^(sha256|sha512)=/i, '');
     if (!sig) { console.warn('[webhook] thiếu header chữ ký "' + LAUNCH_SIG_HEADER + '". Header nhận được:', Object.keys(req.headers).join(', ')); return false; }
     const raw = req.rawBody || Buffer.alloc(0);
-    // Thử secret nguyên bản và secret bỏ tiền tố kiểu whsec_ / apipay_ (nếu có)
-    const secrets = [LAUNCH_WEBHOOK_SECRET];
-    const stripped = LAUNCH_WEBHOOK_SECRET.replace(/^(whsec|apipay|wh)_/i, '');
-    if (stripped !== LAUNCH_WEBHOOK_SECRET) secrets.push(stripped);
-    for (const sec of secrets) for (const alg of ['sha256', 'sha512']) {
-      const hex = crypto.createHmac(alg, sec).update(raw).digest('hex');
-      const b64 = crypto.createHmac(alg, sec).update(raw).digest('base64');
+    for (const alg of ['sha256', 'sha512']) {
+      const hex = crypto.createHmac(alg, LAUNCH_WEBHOOK_SECRET).update(raw).digest('hex');
+      const b64 = crypto.createHmac(alg, LAUNCH_WEBHOOK_SECRET).update(raw).digest('base64');
       if (safeEq(sig.toLowerCase(), hex) || safeEq(sig, b64)) return true;
     }
-    console.warn('[webhook] chữ ký không khớp (đã thử HMAC sha256/sha512 trên body thô). Độ dài chữ ký nhận: ' + sig.length + ' (sha256 hex = 64) | độ dài secret trên server: ' + LAUNCH_WEBHOOK_SECRET.length + ' | độ dài body: ' + raw.length);
+    console.warn('[webhook] chữ ký không khớp (đã thử HMAC sha256/sha512 trên body thô).');
     return false;
   }
   if (!LAUNCH_WEBHOOK_KEY) return null;
@@ -1790,7 +1781,7 @@ async function handleLaunchApi(req, res, url) {
   }
   if (m === 'GET' && p === '/api/xu/config') {
     send(res, 200, {
-      xuVnd: XU_VND, minXu: XU_MIN, maxXu: XU_MAX, costXu: LAUNCH_COST_XU, expireMin: XU_EXPIRE_MS / 60000, quickVnd: [10000, 20000, 50000, 100000, 250000, 500000], apipayUrl: XU_APIPAY_URL, apipayLinks: Object.fromEntries(Object.entries(XU_APIPAY_LINKS).filter(([, v]) => v)),
+      xuVnd: XU_VND, minXu: XU_MIN, maxXu: XU_MAX, costXu: LAUNCH_COST_XU, expireMin: XU_EXPIRE_MS / 60000, quickVnd: [10000, 20000, 50000, 100000, 250000, 500000],
       banks: XU_BANKS.map(b => ({ id: b.id, label: b.label, bin: b.bin, account: b.account, holder: b.holder, ready: !!b.account })),
     });
     return true;
@@ -1833,7 +1824,6 @@ async function handleLaunchApi(req, res, url) {
     const txId = w.txId, content = w.content, amount = w.amount;
     if (txId && db.launch.tx.includes(txId)) { send(res, 200, { ok: true, duplicate: true }); return true; }
     const xo = db.xu.orders.find(o => o.status === 'pending' && content.includes(o.code));
-    if (!xo) console.warn('[webhook] không khớp đơn nạp xu nào. content=' + content.slice(0, 120) + ' | amount=' + amount + ' | mã đơn đang chờ: ' + (db.xu.orders.filter(o => o.status === 'pending' && o.expires > Date.now()).map(o => o.code + '/' + o.amountVnd).join(', ') || '(không có)'));
     if (xo) {
       if (!(amount >= xo.amountVnd)) { send(res, 200, { ok: true, matched: false, reason: 'underpaid' }); return true; }
       xo.status = 'paid'; xo.paidAt = Date.now(); xo.txId = txId; xo.paidAmount = amount;
