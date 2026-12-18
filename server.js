@@ -1478,6 +1478,7 @@ const XU_USD_VND = Number(process.env.XU_USD_VND) || 25000;
 const XU_VND = Number(process.env.XU_VND) || 400;
 const XU_MIN = 25, XU_MAX = 31250; // nạp tối thiểu 25 xu (10.000đ), tối đa 31.250 xu (12.500.000đ)
 const LAUNCH_COST_XU = Number(process.env.LAUNCH_COST_XU) || 5;
+const XU_APIPAY_URL = process.env.XU_APIPAY_URL || 'https://pay.apipay.vn/APIPAYJSCE2514YVQE6'; // trang thanh toán API Pay
 const XU_EXPIRE_MS = 30 * 60 * 1000;   // đơn nạp hết hạn sau 30 phút
 const XU_BANKS = [
   { id: 'cake', label: 'Cake by VPBank', bin: process.env.XU_CAKE_BIN || 'VPB', account: process.env.XU_CAKE_ACCOUNT || '', holder: process.env.XU_CAKE_HOLDER || '' },
@@ -1781,7 +1782,7 @@ async function handleLaunchApi(req, res, url) {
   }
   if (m === 'GET' && p === '/api/xu/config') {
     send(res, 200, {
-      xuVnd: XU_VND, minXu: XU_MIN, maxXu: XU_MAX, costXu: LAUNCH_COST_XU, expireMin: XU_EXPIRE_MS / 60000, quickVnd: [10000, 20000, 50000, 100000, 250000, 500000],
+      xuVnd: XU_VND, minXu: XU_MIN, maxXu: XU_MAX, costXu: LAUNCH_COST_XU, expireMin: XU_EXPIRE_MS / 60000, quickVnd: [10000, 20000, 50000, 100000, 250000, 500000], apipayUrl: XU_APIPAY_URL,
       banks: XU_BANKS.map(b => ({ id: b.id, label: b.label, bin: b.bin, account: b.account, holder: b.holder, ready: !!b.account })),
     });
     return true;

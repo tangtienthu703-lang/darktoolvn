@@ -5485,7 +5485,7 @@ function wlLeftHTML(){
     <p class="hint" id="wlConv">≈ ${vnd.toLocaleString('vi-VN')} VNĐ = <b>${WL.xu} xu</b></p>
     <div class="wl-quick">${c.quickVnd.map(v=>`<button class="ln-cat" data-wl-vnd="${v}" type="button">${v.toLocaleString('vi-VN')}đ</button>`).join('')}</div>
     <p class="hint">Tỷ giá: 1 xu = ${c.xuVnd.toLocaleString('vi-VN')} VNĐ · 25 xu = ${(25*c.xuVnd).toLocaleString('vi-VN')} VNĐ</p>
-    <div class="btn-row"><button class="btn" id="wlCreate" type="button" ${WL.bank?'':'disabled'}>Tạo mã VietQR thanh toán</button></div>
+    <div class="btn-row"><button class="btn" id="wlCreate" type="button" ${WL.bank?'':'disabled'}>Tạo đơn &amp; thanh toán (API Pay)</button></div>
     <p class="hint">Đơn chưa thanh toán sau ${c.expireMin} phút sẽ tự động huỷ.</p>`;
 }
 function wlRightHTML(){
@@ -5500,7 +5500,7 @@ function wlRightHTML(){
     <div class="wl-note">Quét QR hoặc chuyển khoản đúng <b>số tiền</b> và <b>nội dung chuyển khoản</b> để hệ thống cộng xu tự động.</div>
     <div class="ln-kv"><span>Ngân hàng</span><b>${esc(o.bankLabel)}</b><span>Số tài khoản</span><b>${esc(o.account)}</b><span>Chủ tài khoản</span><b>${esc(o.holder)}</b><span>Số tiền cộng ví</span><b>${o.xu} xu</b><span>Chuyển khoản</span><b>${o.amountVnd.toLocaleString('vi-VN')} VNĐ</b><span>Nội dung CK</span><b class="mono">${esc(o.code)}</b></div>
     ${st}
-    ${o.status==='pending'?'<div class="btn-row"><button class="btn-ok" id="wlCheck" type="button">Tôi đã chuyển khoản - Kiểm tra ngay</button></div>':''}`;
+    ${o.status==='pending'?`<div class="btn-row">${WL.cfg&&WL.cfg.apipayUrl?`<a class="btn" href="${esc(WL.cfg.apipayUrl)}" target="_blank" rel="noopener">Mở trang thanh toán API Pay</a>`:''}<button class="btn-ok" id="wlCheck" type="button">Tôi đã chuyển khoản - Kiểm tra ngay</button></div>`:''}`;
 }
 function wlLeft(){
   if(!WL.order||WL.order.status!=='pending')return '--:--';
@@ -5563,10 +5563,12 @@ document.addEventListener('click',async e=>{
     const xu=Math.round(+$('wlXu').value);
     if(!xu||xu<WL.cfg.minXu||xu>WL.cfg.maxXu)return toast('Nhập số xu từ '+WL.cfg.minXu+' đến '+WL.cfg.maxXu+'.',false);
     WL.xu=xu;
+    const pw=WL.cfg.apipayUrl?window.open('','_blank'):null;
     const r=await api('POST','/api/xu/orders',{bank:WL.bank,xu});
-    if(!r.ok)return toast(r.data.error||'Không tạo được đơn nạp.',false);
+    if(!r.ok){if(pw)pw.close();return toast(r.data.error||'Không tạo được đơn nạp.',false)}
     WL.order=r.data;wlStartPoll();wlRender();
-    toast('Đã tạo mã thanh toán. Chuyển khoản đúng số tiền và nội dung.');
+    if(pw){try{pw.location.href=WL.cfg.apipayUrl}catch(_){pw.close()}}
+    toast('Đã tạo mã thanh toán. Chuyển khoản đúng số tiền và nội dung '+r.data.code+'.');
     return;
   }
   if(e.target.closest('#wlCheck'))return wlCheck();
