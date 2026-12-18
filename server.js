@@ -460,7 +460,7 @@ function readBody(req, max = MAX_BODY) {
 // Giới hạn đăng nhập và đăng ký: tối đa 15 lần mỗi phút cho mỗi địa chỉ
 const hits = new Map();
 function limited(req, res) {
-  const ip = req.socket.remoteAddress, now = Date.now();
+  const ip = clientIP(req), now = Date.now();
   const list = (hits.get(ip) || []).filter(t => now - t < 60000);
   list.push(now);
   hits.set(ip, list);
@@ -563,6 +563,9 @@ function shopState(me) {
 // ---------- API ----------
 async function handleApi(req, res, url) {
   const p = url.pathname, m = req.method;
+
+  // Thông tin công khai về lớp chống DDoS (hiển thị huy hiệu trên trang)
+  if (m === 'GET' && p === '/api/shield') return send(res, 200, shieldInfo()), true;
 
   if (m === 'POST' && p === '/api/register') {
     if (limited(req, res)) return;
@@ -2075,7 +2078,104 @@ function serveDeco(req, res, name) {
     fs.createReadStream(file).pipe(res);
   });
 }
+// ---------- Chống DDoS cơ bản (DARKTOOL Shield) ----------
+// Giới hạn theo địa chỉ IP: số yêu cầu mỗi cửa sổ thời gian, số kết nối đồng thời, tự khóa tạm IP vi phạm nhiều lần.
+// Cấu hình bằng biến môi trường (đều có giá trị mặc định):
+//   SHIELD=off            tắt hoàn toàn (không nên)
+//   SHIELD_MAX_REQ=100    số yêu cầu tối đa mỗi IP trong mỗi cửa sổ
+//   SHIELD_WINDOW_SEC=10  độ dài cửa sổ, tính bằng giây
+//   SHIELD_MAX_CONN=40    số yêu cầu đang xử lý cùng lúc tối đa của một IP
+//   SHIELD_STRIKES=3      số lần vượt giới hạn trước khi bị khóa tạm
+//   SHIELD_BAN_MIN=10     thời gian khóa tạm, tính bằng phút
+//   TRUST_CLOUDFLARE=1    lấy IP thật từ header CF-Connecting-IP (khi web chạy sau Cloudflare)
+//   TRUST_PROXY_HOPS=1    số lớp proxy tin cậy phía trước (Render, Railway... là 1; chạy trực tiếp thì đặt 0)
+const envNum = (name, def, min = 1) => { const n = Number(process.env[name]); return Number.isFinite(n) && n >= min ? n : def; };
+const SHIELD_ON = process.env.SHIELD !== 'off';
+const SHIELD_MAX_REQ = envNum('SHIELD_MAX_REQ', 100);
+const SHIELD_WINDOW_MS = envNum('SHIELD_WINDOW_SEC', 10) * 1000;
+const SHIELD_MAX_CONN = envNum('SHIELD_MAX_CONN', 40);
+const SHIELD_STRIKES = envNum('SHIELD_STRIKES', 3);
+const SHIELD_BAN_MS = envNum('SHIELD_BAN_MIN', 10) * 60000;
+const SHIELD_MAX_TRACKED = 100000; // số IP theo dõi tối đa, tránh tốn RAM khi bị tấn công bằng nhiều IP
+const TRUST_CF = process.env.TRUST_CLOUDFLARE === '1';
+const PROXY_HOPS = envNum('TRUST_PROXY_HOPS', 1, 0);
+const shield = { ips: new Map(), blocked: 0, banned: 0, since: Date.now() };
+
+// IP thật của người dùng. Nếu không lấy đúng IP thì mọi người sẽ bị tính chung một IP của proxy.
+function clientIP(req) {
+  if (TRUST_CF) {
+    const cf = String(req.headers['cf-connecting-ip'] || '').trim();
+    if (cf) return cf;
+  }
+  if (PROXY_HOPS > 0) {
+    const xff = String(req.headers['x-forwarded-for'] || '').split(',').map(x => x.trim()).filter(Boolean);
+    if (xff.length) return xff[Math.max(0, xff.length - PROXY_HOPS)];
+  }
+  return req.socket.remoteAddress || 'unknown';
+}
+function tooMany(res, retrySec) {
+  res.writeHead(429, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Retry-After': String(Math.max(1, retrySec)),
+    'Cache-Control': 'no-store',
+    Connection: 'close',
+  });
+  res.end(JSON.stringify({ error: 'Bạn gửi yêu cầu quá nhanh. Vui lòng thử lại sau vài giây.' }));
+  return true;
+}
+// Trả về true nếu yêu cầu đã bị chặn (đã trả lời xong, không xử lý tiếp)
+function shieldGate(req, res) {
+  const ip = clientIP(req), now = Date.now();
+  let r = shield.ips.get(ip);
+  if (!r) {
+    if (shield.ips.size >= SHIELD_MAX_TRACKED) shield.ips.delete(shield.ips.keys().next().value);
+    r = { start: now, n: 0, strikes: 0, lastStrike: 0, banUntil: 0, active: 0 };
+    shield.ips.set(ip, r);
+  }
+  if (r.banUntil) {
+    if (r.banUntil > now) { shield.blocked++; req.socket.destroy(); return true; } // IP đang bị khóa: ngắt kết nối luôn cho đỡ tốn băng thông
+    r.banUntil = 0; r.strikes = 0;
+  }
+  if (now - r.start >= SHIELD_WINDOW_MS) { r.start = now; r.n = 0; }
+  if (r.strikes && now - r.lastStrike > SHIELD_BAN_MS) r.strikes = 0;
+  r.n++;
+  if (r.n > SHIELD_MAX_REQ) {
+    if (r.n === SHIELD_MAX_REQ + 1) { // chỉ tính một lần vi phạm cho mỗi cửa sổ
+      r.strikes++; r.lastStrike = now;
+      if (r.strikes >= SHIELD_STRIKES) {
+        r.banUntil = now + SHIELD_BAN_MS;
+        console.warn('[Shield] Khóa tạm ' + ip + ' trong ' + SHIELD_BAN_MS / 60000 + ' phút do gửi quá nhiều yêu cầu.');
+      }
+    }
+    shield.blocked++;
+    return tooMany(res, Math.ceil((r.start + SHIELD_WINDOW_MS - now) / 1000));
+  }
+  if (r.active >= SHIELD_MAX_CONN) { shield.blocked++; return tooMany(res, 5); }
+  r.active++;
+  let released = false;
+  res.on('close', () => { if (!released) { released = true; r.active--; } }); // 'close' xảy ra cả khi xong lẫn khi ngắt giữa chừng
+  return false;
+}
+function shieldInfo() {
+  return { on: SHIELD_ON, blocked: shield.blocked, banned: shield.banned, limit: SHIELD_MAX_REQ, windowSec: SHIELD_WINDOW_MS / 1000, since: shield.since };
+}
+// Dọn bộ nhớ mỗi phút: bỏ IP đã im lặng, đếm số IP đang bị khóa
+setInterval(() => {
+  const now = Date.now();
+  let banned = 0;
+  for (const [ip, r] of shield.ips) {
+    if (r.banUntil > now) { banned++; continue; }
+    if (r.active <= 0 && now - r.start > Math.max(SHIELD_WINDOW_MS, SHIELD_BAN_MS)) shield.ips.delete(ip);
+  }
+  shield.banned = banned;
+  for (const [ip, list] of hits) { if (!list.some(t => now - t < 60000)) hits.delete(ip); }
+}, 60000).unref();
+
 const server = http.createServer(async (req, res) => {
+  if (SHIELD_ON) {
+    res.setHeader('X-Protected-By', 'DARKTOOL-Shield');
+    if (shieldGate(req, res)) return;
+  }
   const url = new URL(req.url, 'http://localhost');
   try {
     if (url.pathname.startsWith('/decos/')) return serveDeco(req, res, url.pathname.slice(7));
@@ -2098,6 +2198,12 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.requestTimeout = 30 * 60 * 1000; // cho phép tải file lớn lên trong tối đa 30 phút
+// Chống kết nối treo (Slowloris): phải gửi xong header trong 15 giây, kết nối không hoạt động quá 60 giây sẽ bị ngắt
+server.headersTimeout = 15 * 1000;
+server.timeout = 60 * 1000;
+server.keepAliveTimeout = 5 * 1000;
+server.maxHeadersCount = 60;
+server.maxConnections = envNum('SHIELD_MAX_SOCKETS', 3000);
 
 // Sao lưu data.json khi khởi động và mỗi 24 giờ, giữ 14 bản gần nhất
 backupNow();
