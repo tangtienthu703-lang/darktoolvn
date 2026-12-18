@@ -1836,6 +1836,7 @@ async function handleLaunchApi(req, res, url) {
     const txId = w.txId, content = w.content, amount = w.amount;
     if (txId && db.launch.tx.includes(txId)) { send(res, 200, { ok: true, duplicate: true }); return true; }
     const xo = db.xu.orders.find(o => o.status === 'pending' && content.includes(o.code));
+    if (!xo) console.warn('[webhook] không khớp đơn nạp xu nào. content=' + content.slice(0, 120) + ' | amount=' + amount + ' | mã đơn đang chờ: ' + (db.xu.orders.filter(o => o.status === 'pending' && o.expires > Date.now()).map(o => o.code + '/' + o.amountVnd).join(', ') || '(không có)'));
     if (xo) {
       if (!(amount >= xo.amountVnd)) { send(res, 200, { ok: true, matched: false, reason: 'underpaid' }); return true; }
       xo.status = 'paid'; xo.paidAt = Date.now(); xo.txId = txId; xo.paidAmount = amount;
