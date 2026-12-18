@@ -1095,6 +1095,10 @@ html[data-accent="navy"]{--grad:linear-gradient(135deg,var(--violet),var(--blue)
 .dsh{position:absolute;inset:0;z-index:3;pointer-events:none;background:linear-gradient(105deg,transparent 38%,rgba(255,255,255,.95) 50%,transparent 62%) 0 0/300% 100%;-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat;mix-blend-mode:screen;animation:dshine 1.4s linear infinite}
 @keyframes dshine{from{background-position:150% 0}to{background-position:-150% 0}}
 @media (prefers-reduced-motion:reduce){.dco,.dsh{animation:none!important}}
+/* Vai trò: huy hiệu có màu và biểu tượng */
+.role-badge{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700;color:var(--rc);border:1px solid var(--rc);background:rgba(255,255,255,.04);white-space:nowrap}
+.role-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.role-row:empty{display:none}
 </style>
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#8b5cf6">
@@ -3021,7 +3025,7 @@ let CATS=uniq(TOOLS.map(t=>t.g));
 const WC_KEY='darktool_wc_v1',WC_UNLOCK='darktool_wc_unlock';
 const WC_DEF=()=>({ts:0,pin:'',ui:{c1:'',c2:'',c3:'',radius:'',zoom:100,brand:'',title:'',fav:'',font:'',calm:false,hideSig:false,css:''},cats:{off:[]},tools:{off:[]},pages:{off:[]},popup:{on:false,title:'',text:'',btn:'',link:'',id:1},notices:[],maint:{on:false,title:'Website đang bảo trì',msg:'Chúng tôi đang nâng cấp hệ thống. Vui lòng quay lại sau ít phút.',eta:''},ver:{current:'',history:[]},gifts:[]});
 const WC_PRESETS=[['Mặc định','#8b5cf6','#3b82f6','#22d3ee'],['Đỏ cam','#ef4444','#f97316','#facc15'],['Xanh lá','#10b981','#22c55e','#84cc16'],['Hồng tím','#ec4899','#a855f7','#f472b6'],['Xanh dương','#2563eb','#0ea5e9','#22d3ee']];
-const WC_TABS=[['overview','Tổng quan','settings'],['ui','Giao diện','palette'],['cats','Danh mục tool','layers'],['tools','Từng tool','layers'],['adtools','Tool online','tag'],['shop','Shop DT','tag'],['bugs','Báo lỗi tool','tag'],['faq','Câu hỏi AI','tag'],['pages','Ẩn/hiện trang','list'],['notice','Thông báo','bell'],['popup','Popup','bell'],['maint','Bảo trì','alert'],['ver','Phiên bản','list'],['gift','Giftcode','tag'],['data','Cấu hình','download'],['log','Nhật ký','list']];
+const WC_TABS=[['overview','Tổng quan','settings'],['ui','Giao diện','palette'],['cats','Danh mục tool','layers'],['tools','Từng tool','layers'],['adtools','Tool online','tag'],['shop','Shop DT','tag'],['roles','Vai trò','tag'],['bugs','Báo lỗi tool','tag'],['faq','Câu hỏi AI','tag'],['pages','Ẩn/hiện trang','list'],['notice','Thông báo','bell'],['popup','Popup','bell'],['maint','Bảo trì','alert'],['ver','Phiên bản','list'],['gift','Giftcode','tag'],['data','Cấu hình','download'],['log','Nhật ký','list']];
 let WC_REMOTE=null,WC_SRV_MAINT=null,WC_TAB='overview',WC_DEPLOY=null,WC_TQ='',WC_TC='';
 function wcMerge(s){
   const b=WC_DEF();s=s||{};
@@ -3382,11 +3386,59 @@ document.addEventListener('click',async e=>{
     WC_SHOP=r.data.items;wcTab();toast('Đã xóa viền.');
   }
 });
+/* Vai trò trong Website Control: tạo, sửa, xóa và gắn hoặc gỡ cho thành viên */
+let WC_ROLES=null;
+async function wcRolesLoad(){const r=await api('GET','/api/admin/roles');WC_ROLES=r.ok?(r.data.roles||[]):[];if(!r.ok)toast(r.data.error||'Không tải được vai trò.',false);wcTab()}
+function roleBadges(list){return (list||[]).map(r=>`<span class="role-badge" style="--rc:${esc(r.color)}">${esc(r.icon||'')} ${esc(r.name)}</span>`).join('')}
+function wcRolesTab(){
+  const list=WC_ROLES||[];
+  const cards=list.length?list.map(x=>`<div class="card" style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><span class="role-badge" style="--rc:${esc(x.color)}">${esc(x.icon||'')} ${esc(x.name)}</span><small class="hint">${x.members.length} thành viên</small></div><div style="display:grid;grid-template-columns:1fr 110px 110px;gap:10px;margin-top:12px"><input class="inp" maxlength="30" value="${esc(x.name)}" data-role-name="${esc(x.id)}"><input class="inp" type="color" value="${esc(x.color)}" data-role-color="${esc(x.id)}"><input class="inp" maxlength="4" value="${esc(x.icon||'')}" data-role-icon="${esc(x.id)}" placeholder="Biểu tượng"></div><div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn-ghost" data-role-save="${esc(x.id)}" type="button">Lưu vai trò</button><button class="btn-ghost" data-role-del="${esc(x.id)}" type="button">Xóa vai trò</button></div><div style="margin-top:14px;display:flex;flex-wrap:wrap;gap:8px">${x.members.map(u=>`<span class="chip" style="cursor:default">@${esc(u)} <button class="btn-ghost" style="padding:0 6px" data-role-rm="${esc(x.id)}" data-role-u="${esc(u)}" type="button">×</button></span>`).join('')||'<small class="hint">Chưa gắn cho thành viên nào.</small>'}</div><div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><input class="inp" style="max-width:260px" placeholder="Tên đăng nhập thành viên" data-role-user="${esc(x.id)}"><button class="btn" data-role-add="${esc(x.id)}" type="button">Gắn cho thành viên</button></div></div>`).join(''):'<p class="hint">Chưa có vai trò nào.</p>';
+  return `<div class="card" style="margin-bottom:14px"><h3 style="margin:0 0 4px">Tạo vai trò mới</h3><p class="hint">Vai trò hiện huy hiệu bên cạnh tên thành viên trên hồ sơ và bài viết Cộng đồng.</p><div style="display:grid;grid-template-columns:1fr 110px 110px;gap:10px"><input class="inp" id="wcRoleName" maxlength="30" placeholder="Tên vai trò, ví dụ: Biên tập viên"><input class="inp" id="wcRoleColor" type="color" value="#8b5cf6"><input class="inp" id="wcRoleIcon" maxlength="4" placeholder="Biểu tượng"></div><div style="margin-top:14px"><button class="btn" id="wcRoleNew" type="button">Tạo vai trò</button></div></div>${cards}`;
+}
+document.addEventListener('click',async e=>{
+  const t=e.target;
+  if(t.closest('#wcRoleNew')){
+    const name=$('wcRoleName').value.trim();
+    if(!name)return toast('Nhập tên vai trò.',false);
+    const r=await api('POST','/api/admin/roles',{name,color:$('wcRoleColor').value,icon:$('wcRoleIcon').value.trim()});
+    if(!r.ok)return toast(r.data.error||'Không tạo được vai trò.',false);
+    WC_ROLES=r.data.roles;wcTab();toast('Đã tạo vai trò.');return;
+  }
+  const sv=t.closest('[data-role-save]');
+  if(sv){
+    const id=sv.dataset.roleSave;
+    const r=await api('PUT','/api/admin/roles/'+id,{name:document.querySelector(`[data-role-name="${id}"]`).value.trim(),color:document.querySelector(`[data-role-color="${id}"]`).value,icon:document.querySelector(`[data-role-icon="${id}"]`).value.trim()});
+    if(!r.ok)return toast(r.data.error||'Không lưu được vai trò.',false);
+    WC_ROLES=r.data.roles;wcTab();toast('Đã lưu vai trò.');return;
+  }
+  const dl=t.closest('[data-role-del]');
+  if(dl){
+    if(!confirm('Xóa vai trò này khỏi tất cả thành viên?'))return;
+    const r=await api('DELETE','/api/admin/roles/'+dl.dataset.roleDel);
+    if(!r.ok)return toast(r.data.error||'Không xóa được vai trò.',false);
+    WC_ROLES=r.data.roles;wcTab();toast('Đã xóa vai trò.');return;
+  }
+  const ad=t.closest('[data-role-add]');
+  if(ad){
+    const id=ad.dataset.roleAdd,u=document.querySelector(`[data-role-user="${id}"]`).value.trim();
+    if(!u)return toast('Nhập tên đăng nhập của thành viên.',false);
+    const r=await api('POST',`/api/admin/roles/${id}/members`,{username:u});
+    if(!r.ok)return toast(r.data.error||'Không gắn được vai trò.',false);
+    WC_ROLES=r.data.roles;wcTab();toast('Đã gắn vai trò cho @'+u+'.');return;
+  }
+  const rm=t.closest('[data-role-rm]');
+  if(rm){
+    const r=await api('DELETE',`/api/admin/roles/${rm.dataset.roleRm}/members/${encodeURIComponent(rm.dataset.roleU)}`);
+    if(!r.ok)return toast(r.data.error||'Không gỡ được vai trò.',false);
+    WC_ROLES=r.data.roles;wcTab();toast('Đã gỡ vai trò.');
+  }
+});
 function wcTab(){
   const p=$('wcPane');if(!p)return;
   if(WC_TAB==='shop'&&WC_SHOP===null)return wcShopLoad();
+  if(WC_TAB==='roles'&&WC_ROLES===null)return wcRolesLoad();
   document.querySelectorAll('[data-wc-tab]').forEach(b=>b.classList.toggle('on',b.dataset.wcTab===WC_TAB));
-  p.innerHTML=wcDeployHTML()+({overview:wcOverviewTab,tools:wcToolsTab,adtools:wcAdToolsTab,shop:wcShopTab,bugs:wcBugsTab,faq:wcFaqTab,pages:wcPagesTab,popup:wcPopupTab,log:wcLogTab,ui:wcUiTab,cats:wcCatsTab,notice:wcNoticeTab,maint:wcMaintTab,ver:wcVerTab,gift:wcGiftTab,data:wcDataTab}[WC_TAB]||wcOverviewTab)();
+  p.innerHTML=wcDeployHTML()+({overview:wcOverviewTab,tools:wcToolsTab,adtools:wcAdToolsTab,shop:wcShopTab,roles:wcRolesTab,bugs:wcBugsTab,faq:wcFaqTab,pages:wcPagesTab,popup:wcPopupTab,log:wcLogTab,ui:wcUiTab,cats:wcCatsTab,notice:wcNoticeTab,maint:wcMaintTab,ver:wcVerTab,gift:wcGiftTab,data:wcDataTab}[WC_TAB]||wcOverviewTab)();
 }
 const wcSw=(on,attr)=>`<button class="wc-sw ${on?'on':''}" type="button" role="switch" aria-checked="${on?'true':'false'}" ${attr}></button>`;
 function wcUiTab(){
@@ -4051,7 +4103,7 @@ function renderComm(){
     <div style="display:flex;gap:14px;align-items:flex-start">
       ${avWrap(p.a,p.av,p.d,40)}
       <div style="flex:1;min-width:0">
-        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><b>${uLink(p.a,p.a)}</b><span class="pill">${esc(commLabel(p.c))}</span>${p.tl?`<span class="chip" style="cursor:default">${esc(p.tl)}</span>`:''}<small style="color:var(--faint)">${new Date(p.t).toLocaleDateString('vi-VN')}</small></div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><b>${uLink(p.a,p.a)}</b>${roleBadges(p.ro)}<span class="pill">${esc(commLabel(p.c))}</span>${p.tl?`<span class="chip" style="cursor:default">${esc(p.tl)}</span>`:''}<small style="color:var(--faint)">${new Date(p.t).toLocaleDateString('vi-VN')}</small></div>
         <p style="margin:10px 0 0;line-height:1.65;white-space:pre-wrap;word-break:break-word">${esc(p.x)}</p>
       </div>
     </div>
@@ -4786,7 +4838,7 @@ async function loadMe(){const r=await api('GET','/api/me');if(r.ok)MEP=r.data;re
 async function refreshComm(){
   const r=await api('GET','/api/community?sort=top');
   if(!r.ok)return;
-  COMMC=r.data.posts.map(p=>({id:p.id,a:p.author,d:p.deco||'',av:p.av||0,c:p.category,tl:p.tool,x:p.text,t:p.created,mine:p.mine,v:p.voted?[me,...Array(Math.max(0,p.votes-1)).fill('')]:Array(p.votes).fill('')}));
+  COMMC=r.data.posts.map(p=>({id:p.id,a:p.author,d:p.deco||'',av:p.av||0,ro:p.roles||[],c:p.category,tl:p.tool,x:p.text,t:p.created,mine:p.mine,v:p.voted?[me,...Array(Math.max(0,p.votes-1)).fill('')]:Array(p.votes).fill('')}));
   if(commRedraw)commRedraw();
 }
 const profData=()=>SRV.on?(MEP||{}):{...store.get('darktool_profile_'+me,{}),cover:store.get('darktool_cover_'+me,''),avatar:store.get('darktool_avatar_'+me,''),created:(getRec(me)||{}).created};
@@ -5636,7 +5688,7 @@ async function initUser(name){
     <div style="padding:0 22px 22px;margin-top:-44px;display:grid;gap:10px">
       <div class="up-av${u.deco?' hasdeco':''}">${avDeco(u.deco,av,96)}</div>
       <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-        <h2 style="margin:0">${esc(u.name||u.username)}${vTag(u.username)}</h2>
+        <h2 style="margin:0">${esc(u.name||u.username)}${vTag(u.username)}</h2><div class="role-row">${roleBadges(u.roles)}</div>
         ${own?'<a class="btn-ghost" href="#/profile">Chỉnh sửa hồ sơ</a>':''}
       </div>
       <div class="hint">@${esc(u.username)} · Tham gia ${new Date(u.created).toLocaleDateString('vi-VN')}</div>
@@ -7516,7 +7568,7 @@ function initPdFb(t){
     if(!$('pdFbList'))return;
     const ps=commAll().filter(p=>p.tl===t.name);
     document.querySelector('[data-pdt="fb"] small').textContent=ps.length;
-    $('pdFbList').innerHTML=ps.length?ps.map(p=>`<div class="card" style="margin-bottom:10px"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>${uLink(p.a,p.a)}</b><span class="pill">${esc(commLabel(p.c))}</span><small style="color:var(--faint)">${new Date(p.t).toLocaleDateString('vi-VN')}</small></div><p style="margin:8px 0 0;line-height:1.6;white-space:pre-wrap">${esc(p.x)}</p></div>`).join(''):empty('Chưa có góp ý nào cho công cụ này.');
+    $('pdFbList').innerHTML=ps.length?ps.map(p=>`<div class="card" style="margin-bottom:10px"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>${uLink(p.a,p.a)}</b>${roleBadges(p.ro)}<span class="pill">${esc(commLabel(p.c))}</span><small style="color:var(--faint)">${new Date(p.t).toLocaleDateString('vi-VN')}</small></div><p style="margin:8px 0 0;line-height:1.6;white-space:pre-wrap">${esc(p.x)}</p></div>`).join(''):empty('Chưa có góp ý nào cho công cụ này.');
   };
   commRedraw=draw;
   draw();
@@ -7573,7 +7625,7 @@ function profHTML(){
   <div class="prof-body">
     <div class="prof-av${deco?' hasdeco':''}">${avDeco(deco,avatar?`<img src="${avatar}" alt="">`:esc(me[0].toUpperCase()),116)}</div>
     <div class="prof-actions"><button class="btn-ghost" id="pfEditBtn" type="button">${ic('pen',15)} Chỉnh sửa hồ sơ</button><a class="btn-ghost" href="#/settings">${ic('settings',15)} Cài đặt</a></div>
-    <h2 class="prof-name">${esc(name)}${vTag(me)}</h2>
+    <h2 class="prof-name">${esc(name)}${vTag(me)}</h2><div class="role-row">${roleBadges(P.roles)}</div>
     <p class="prof-handle">@${esc(me)}</p>
     <div class="prof-meta"><span>${ic('calendar',14)} Tham gia ${esc(joined)}</span>${p.web?`<a href="${esc(p.web)}" target="_blank" rel="noopener">${ic('globe',14)} ${esc(p.web.replace(/^https?:\/\//,''))}</a>`:''}</div>
     ${p.bio?`<p class="prof-bio">${esc(p.bio)}</p>`:''}
