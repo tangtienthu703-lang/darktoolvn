@@ -293,6 +293,7 @@ function initDefaults() {
   db.shop = db.shop || {};
   db.shop.owned = db.shop.owned || {};
   db.roles = db.roles || [];
+  db.badges = db.badges || [];
   // Shop DT đổi sang bộ viền ảnh mới: hoàn xu cho viền cũ đã mua rồi gỡ khỏi tài khoản (chỉ chạy một lần)
   if (!db.shop.v2) {
     const KEEP = ['chicken_nugget', 'i_love_repo', 'heartbloom', 'disxcore_headset', 'moomoo_hood', 'trick_pumpkin', 'dog_3', 'hood_crimson', 'trick_skull', 'rose_bearer_pink', 'saw', 'powered_by_shimmer', 'the_hexcore', 'koi_pond', 'lovestruck', 'dragons_smile', 'the_anomaly', 'black_mana', 'santa_cat_ears', 'inzoi_psycat'];
@@ -544,9 +545,14 @@ function userPerms(u) {
   return [...new Set(roleList().filter(r => ids.includes(r.id)).flatMap(r => r.perms || []))];
 }
 const canMod = (u, perm) => !!u && (isAdmin(u) || userPerms(u).includes(perm));
+// Huy hiệu: do quản trị viên tạo (tên, biểu tượng, màu, mô tả) rồi gắn lên thành viên; hiện cạnh tên giống vai trò
+const badgeList = () => db.badges || (db.badges = []);
 function userRoles(u) {
   const ids = (db.users[u] && db.users[u].roles) || [];
-  return roleList().filter(r => ids.includes(r.id)).map(r => ({ id: r.id, name: r.name, color: r.color, icon: r.icon }));
+  const bids = (db.users[u] && db.users[u].badges) || [];
+  const roles = roleList().filter(r => ids.includes(r.id)).map(r => ({ id: r.id, name: r.name, color: r.color, icon: r.icon }));
+  const badges = badgeList().filter(b => bids.includes(b.id)).map(b => ({ id: b.id, name: b.name, color: b.color, icon: b.icon, badge: true }));
+  return roles.concat(badges);
 }
 const shopOwned = u => db.shop.owned[u] || (db.shop.owned[u] = []);
 // Danh mục Shop DT lưu trong database để quản trị viên sửa được; lần đầu lấy từ danh sách mặc định
@@ -1435,6 +1441,59 @@ async function handleApi(req, res, url) {
     if (m === 'DELETE' && mm[3]) {
       const u = key(mm[3]);
       if (db.users[u] && db.users[u].roles) db.users[u].roles = db.users[u].roles.filter(x => x !== role.id);
+      save();
+      return send(res, 200, view());
+    }
+    return fail(res, 405, 'Không hỗ trợ thao tác này.');
+  }
+  // Quản trị huy hiệu: tạo, sửa, xóa và gắn hoặc gỡ huy hiệu cho thành viên (chỉ quản trị viên)
+  if (p === '/api/admin/badges' || p.startsWith('/api/admin/badges/')) {
+    const me = authUser(req);
+    if (!me || !isAdmin(me)) return fail(res, 403, 'Chỉ quản trị viên.');
+    const badges = badgeList();
+    const view = () => ({ badges: badges.map(x => ({ id: x.id, name: x.name, color: x.color, icon: x.icon, desc: x.desc || '', members: Object.keys(db.users).filter(u => ((db.users[u].badges) || []).includes(x.id)) })) });
+    if (m === 'GET' && p === '/api/admin/badges') return send(res, 200, view());
+    const b = await readBody(req);
+    const name = clean(b.name, 30), icon = clean(b.icon, 4), desc = clean(b.desc, 120), color = String(b.color ?? '');
+    const colorOk = /^#[0-9a-fA-F]{6}$/.test(color);
+    if (m === 'POST' && p === '/api/admin/badges') {
+      if (!name) return fail(res, 400, 'Nhập tên huy hiệu.');
+      if (!colorOk) return fail(res, 400, 'Chọn màu cho huy hiệu.');
+      if (badges.length >= 100) return fail(res, 400, 'Đã đạt tối đa 100 huy hiệu.');
+      badges.push({ id: 'b' + crypto.randomBytes(4).toString('hex'), name, color, icon, desc, created: Date.now() });
+      save();
+      return send(res, 201, view());
+    }
+    const mm = p.match(/^\/api\/admin\/badges\/([a-z0-9]{2,20})(?:\/(members)(?:\/([A-Za-z0-9_.-]{3,24}))?)?$/);
+    const badge = mm && badges.find(x => x.id === mm[1]);
+    if (!badge) return fail(res, 404, 'Không tìm thấy huy hiệu này.');
+    if (!mm[2]) {
+      if (m === 'PUT') {
+        if (!name) return fail(res, 400, 'Nhập tên huy hiệu.');
+        if (!colorOk) return fail(res, 400, 'Chọn màu cho huy hiệu.');
+        Object.assign(badge, { name, color, icon, desc });
+        save();
+        return send(res, 200, view());
+      }
+      if (m === 'DELETE') {
+        Object.values(db.users).forEach(u => { if (u.badges) u.badges = u.badges.filter(x => x !== badge.id); });
+        db.badges = badges.filter(x => x !== badge);
+        save();
+        return send(res, 200, view());
+      }
+      return fail(res, 405, 'Không hỗ trợ thao tác này.');
+    }
+    if (m === 'POST' && !mm[3]) {
+      const u = key(b.username);
+      if (!db.users[u]) return fail(res, 404, 'Không tìm thấy thành viên này.');
+      db.users[u].badges = db.users[u].badges || [];
+      if (!db.users[u].badges.includes(badge.id)) db.users[u].badges.push(badge.id);
+      save();
+      return send(res, 200, view());
+    }
+    if (m === 'DELETE' && mm[3]) {
+      const u = key(mm[3]);
+      if (db.users[u] && db.users[u].badges) db.users[u].badges = db.users[u].badges.filter(x => x !== badge.id);
       save();
       return send(res, 200, view());
     }

@@ -3070,7 +3070,7 @@ let CATS=uniq(TOOLS.map(t=>t.g));
 const WC_KEY='darktool_wc_v1',WC_UNLOCK='darktool_wc_unlock';
 const WC_DEF=()=>({ts:0,pin:'',ui:{c1:'',c2:'',c3:'',radius:'',zoom:100,brand:'',title:'',fav:'',font:'',calm:false,hideSig:false,css:''},cats:{off:[]},tools:{off:[]},pages:{off:[]},popup:{on:false,title:'',text:'',btn:'',link:'',id:1},notices:[],maint:{on:false,title:'Website đang bảo trì',msg:'Chúng tôi đang nâng cấp hệ thống. Vui lòng quay lại sau ít phút.',eta:''},ver:{current:'',history:[]},gifts:[]});
 const WC_PRESETS=[['Mặc định','#8b5cf6','#3b82f6','#22d3ee'],['Đỏ cam','#ef4444','#f97316','#facc15'],['Xanh lá','#10b981','#22c55e','#84cc16'],['Hồng tím','#ec4899','#a855f7','#f472b6'],['Xanh dương','#2563eb','#0ea5e9','#22d3ee']];
-const WC_TABS=[['overview','Tổng quan','settings'],['ui','Giao diện','palette'],['cats','Danh mục tool','layers'],['tools','Từng tool','layers'],['adtools','Tool online','tag'],['shop','Shop DT','tag'],['roles','Vai trò','tag'],['bugs','Báo lỗi tool','tag'],['faq','Câu hỏi AI','tag'],['pages','Ẩn/hiện trang','list'],['notice','Thông báo','bell'],['popup','Popup','bell'],['maint','Bảo trì','alert'],['ver','Phiên bản','list'],['gift','Giftcode','tag'],['data','Cấu hình','download'],['log','Nhật ký','list']];
+const WC_TABS=[['overview','Tổng quan','settings'],['ui','Giao diện','palette'],['cats','Danh mục tool','layers'],['tools','Từng tool','layers'],['adtools','Tool online','tag'],['shop','Shop DT','tag'],['roles','Vai trò','tag'],['bdgadm','Huy hiệu','star'],['bugs','Báo lỗi tool','tag'],['faq','Câu hỏi AI','tag'],['pages','Ẩn/hiện trang','list'],['notice','Thông báo','bell'],['popup','Popup','bell'],['maint','Bảo trì','alert'],['ver','Phiên bản','list'],['gift','Giftcode','tag'],['data','Cấu hình','download'],['log','Nhật ký','list']];
 let WC_REMOTE=null,WC_SRV_MAINT=null,WC_TAB='overview',WC_DEPLOY=null,WC_TQ='',WC_TC='';
 function wcMerge(s){
   const b=WC_DEF();s=s||{};
@@ -3484,12 +3484,61 @@ document.addEventListener('click',async e=>{
     WC_ROLES=r.data.roles;wcTab();refreshMe();toast('Đã gỡ vai trò.');
   }
 });
+/* Huy hiệu trong Website Control: tạo, sửa, xóa và gắn hoặc gỡ cho thành viên (hiện cạnh tên giống vai trò) */
+let WC_BADGES=null;
+async function wcBadgesLoad(){const r=await api('GET','/api/admin/badges');WC_BADGES=r.ok?(r.data.badges||[]):[];if(!r.ok)toast(r.data.error||'Không tải được huy hiệu.',false);wcTab()}
+function wcBadgesTab(){
+  const list=WC_BADGES||[];
+  const cards=list.length?list.map(x=>`<div class="card" style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><span class="role-badge" style="--rc:${esc(x.color)}">${esc(x.icon||'')} ${esc(x.name)}</span><small class="hint">${x.members.length} thành viên</small></div><div style="display:grid;grid-template-columns:1fr 110px 110px;gap:10px;margin-top:12px"><input class="inp" maxlength="30" value="${esc(x.name)}" data-bdg-name="${esc(x.id)}"><input class="inp" type="color" value="${esc(x.color)}" data-bdg-color="${esc(x.id)}"><input class="inp" maxlength="4" value="${esc(x.icon||'')}" data-bdg-icon="${esc(x.id)}" placeholder="Biểu tượng"></div><input class="inp" style="margin-top:10px" maxlength="120" value="${esc(x.desc||'')}" data-bdg-desc="${esc(x.id)}" placeholder="Mô tả (không bắt buộc)"><div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn-ghost" data-bdg-save="${esc(x.id)}" type="button">Lưu huy hiệu</button><button class="btn-ghost" data-bdg-del="${esc(x.id)}" type="button">Xóa huy hiệu</button></div><div style="margin-top:14px;display:flex;flex-wrap:wrap;gap:8px">${x.members.map(u=>`<span class="chip" style="cursor:default">@${esc(u)} <button class="btn-ghost" style="padding:0 6px" data-bdg-rm="${esc(x.id)}" data-bdg-u="${esc(u)}" type="button" aria-label="Gỡ huy hiệu">×</button></span>`).join('')||'<small class="hint">Chưa gắn cho thành viên nào.</small>'}</div><div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><input class="inp" style="max-width:260px" placeholder="Tên đăng nhập thành viên" data-bdg-user="${esc(x.id)}"><button class="btn" data-bdg-add="${esc(x.id)}" type="button">Gắn cho thành viên</button></div></div>`).join(''):'<p class="hint">Chưa có huy hiệu nào.</p>';
+  return `<div class="card" style="margin-bottom:14px"><h3 style="margin:0 0 4px">Tạo huy hiệu mới</h3><p class="hint">Huy hiệu hiện bên cạnh tên thành viên ở hồ sơ, chat và bình luận. Khác vai trò, huy hiệu chỉ để ghi nhận, không cấp quyền.</p><div style="display:grid;grid-template-columns:1fr 110px 110px;gap:10px"><input class="inp" id="wcBdgName" maxlength="30" placeholder="Tên huy hiệu, ví dụ: Nhà tài trợ"><input class="inp" id="wcBdgColor" type="color" value="#f59e0b"><input class="inp" id="wcBdgIcon" maxlength="4" placeholder="Biểu tượng"></div><input class="inp" style="margin-top:10px" id="wcBdgDesc" maxlength="120" placeholder="Mô tả (không bắt buộc)"><div style="margin-top:14px"><button class="btn" id="wcBdgNew" type="button">Tạo huy hiệu</button></div></div>${cards}`;
+}
+document.addEventListener('click',async e=>{
+  const t=e.target;
+  const q=(a,id)=>document.querySelector(`[data-bdg-${a}="${id}"]`);
+  const done=(r,msg)=>{WC_BADGES=r.data.badges;wcTab();refreshMe();toast(msg)};
+  if(t.closest('#wcBdgNew')){
+    const name=$('wcBdgName').value.trim();
+    if(!name)return toast('Nhập tên huy hiệu.',false);
+    const r=await api('POST','/api/admin/badges',{name,color:$('wcBdgColor').value,icon:$('wcBdgIcon').value.trim(),desc:$('wcBdgDesc').value.trim()});
+    if(!r.ok)return toast(r.data.error||'Không tạo được huy hiệu.',false);
+    return done(r,'Đã tạo huy hiệu.');
+  }
+  const sv=t.closest('[data-bdg-save]');
+  if(sv){
+    const id=sv.dataset.bdgSave;
+    const r=await api('PUT','/api/admin/badges/'+id,{name:q('name',id).value.trim(),color:q('color',id).value,icon:q('icon',id).value.trim(),desc:q('desc',id).value.trim()});
+    if(!r.ok)return toast(r.data.error||'Không lưu được huy hiệu.',false);
+    return done(r,'Đã lưu huy hiệu.');
+  }
+  const dl=t.closest('[data-bdg-del]');
+  if(dl){
+    if(!confirm('Xóa huy hiệu này khỏi tất cả thành viên?'))return;
+    const r=await api('DELETE','/api/admin/badges/'+dl.dataset.bdgDel);
+    if(!r.ok)return toast(r.data.error||'Không xóa được huy hiệu.',false);
+    return done(r,'Đã xóa huy hiệu.');
+  }
+  const ad=t.closest('[data-bdg-add]');
+  if(ad){
+    const id=ad.dataset.bdgAdd,u=q('user',id).value.trim();
+    if(!u)return toast('Nhập tên đăng nhập của thành viên.',false);
+    const r=await api('POST',`/api/admin/badges/${id}/members`,{username:u});
+    if(!r.ok)return toast(r.data.error||'Không gắn được huy hiệu.',false);
+    return done(r,'Đã gắn huy hiệu cho @'+u+'.');
+  }
+  const rm=t.closest('[data-bdg-rm]');
+  if(rm){
+    const r=await api('DELETE',`/api/admin/badges/${rm.dataset.bdgRm}/members/${encodeURIComponent(rm.dataset.bdgU)}`);
+    if(!r.ok)return toast(r.data.error||'Không gỡ được huy hiệu.',false);
+    return done(r,'Đã gỡ huy hiệu.');
+  }
+});
 function wcTab(){
   const p=$('wcPane');if(!p)return;
   if(WC_TAB==='shop'&&WC_SHOP===null)return wcShopLoad();
   if(WC_TAB==='roles'&&WC_ROLES===null)return wcRolesLoad();
+  if(WC_TAB==='bdgadm'&&WC_BADGES===null)return wcBadgesLoad();
   document.querySelectorAll('[data-wc-tab]').forEach(b=>b.classList.toggle('on',b.dataset.wcTab===WC_TAB));
-  p.innerHTML=wcDeployHTML()+({overview:wcOverviewTab,tools:wcToolsTab,adtools:wcAdToolsTab,shop:wcShopTab,roles:wcRolesTab,bugs:wcBugsTab,faq:wcFaqTab,pages:wcPagesTab,popup:wcPopupTab,log:wcLogTab,ui:wcUiTab,cats:wcCatsTab,notice:wcNoticeTab,maint:wcMaintTab,ver:wcVerTab,gift:wcGiftTab,data:wcDataTab}[WC_TAB]||wcOverviewTab)();
+  p.innerHTML=wcDeployHTML()+({overview:wcOverviewTab,tools:wcToolsTab,adtools:wcAdToolsTab,shop:wcShopTab,roles:wcRolesTab,bdgadm:wcBadgesTab,bugs:wcBugsTab,faq:wcFaqTab,pages:wcPagesTab,popup:wcPopupTab,log:wcLogTab,ui:wcUiTab,cats:wcCatsTab,notice:wcNoticeTab,maint:wcMaintTab,ver:wcVerTab,gift:wcGiftTab,data:wcDataTab}[WC_TAB]||wcOverviewTab)();
 }
 const wcSw=(on,attr)=>`<button class="wc-sw ${on?'on':''}" type="button" role="switch" aria-checked="${on?'true':'false'}" ${attr}></button>`;
 function wcUiTab(){
