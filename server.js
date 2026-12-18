@@ -1478,17 +1478,10 @@ const XU_USD_VND = Number(process.env.XU_USD_VND) || 25000;
 const XU_VND = Number(process.env.XU_VND) || 400;
 const XU_MIN = 25, XU_MAX = 31250; // nạp tối thiểu 25 xu (10.000đ), tối đa 31.250 xu (12.500.000đ)
 const LAUNCH_COST_XU = Number(process.env.LAUNCH_COST_XU) || 5;
-const XU_APIPAY_URL = process.env.XU_APIPAY_URL || 'https://pay.apipay.vn/APIPAYJSCE2514YVQE6'; // link mặc định (dùng khi mệnh giá chưa có link riêng)
-// Link API Pay riêng cho từng mệnh giá (VNĐ). Dán link tạo ở trang quản trị API Pay vào đây,
-// hoặc đặt biến môi trường XU_APIPAY_LINKS dạng JSON: {"20000":"https://pay.apipay.vn/...","50000":"..."}
+// Link tĩnh của API Pay (pay.apipay.vn/APIPAYJSC...) là MỘT giao dịch cố định, không dùng lại được cho nhiều khách,
+// nên mặc định TẮT. Chỉ đặt XU_APIPAY_URL / XU_APIPAY_LINKS khi link đó thật sự tạo mới theo từng đơn.
+const XU_APIPAY_URL = process.env.XU_APIPAY_URL || '';
 const XU_APIPAY_LINKS = Object.assign({
-  '5000': 'https://pay.apipay.vn/APIPAYJSCU8JNNCGATA',   // 12,5 xu: chưa hiện trên web (xu phải là số nguyên, tối thiểu 25 xu)
-  '10000': 'https://pay.apipay.vn/APIPAYJSCE2514YVQE6',
-  '20000': 'https://pay.apipay.vn/APIPAYJSC9J9M40WPT3',
-  '50000': 'https://pay.apipay.vn/APIPAYJSCDHS26H1B7U',
-  '100000': 'https://pay.apipay.vn/APIPAYJSCR36XF7P5KP',
-  '250000': '',
-  '500000': '',
 }, (() => { try { return JSON.parse(process.env.XU_APIPAY_LINKS || '{}'); } catch (_) { return {}; } })());
 const XU_EXPIRE_MS = 30 * 60 * 1000;   // đơn nạp hết hạn sau 30 phút
 const XU_BANKS = [
