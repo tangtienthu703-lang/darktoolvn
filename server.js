@@ -292,7 +292,6 @@ function initDefaults() {
   db.chat = db.chat || [];
   db.shop = db.shop || {};
   db.shop.owned = db.shop.owned || {};
-  db.roles = db.roles || [];
   // Shop DT đổi sang bộ viền ảnh mới: hoàn xu cho viền cũ đã mua rồi gỡ khỏi tài khoản (chỉ chạy một lần)
   if (!db.shop.v2) {
     const KEEP = ['chicken_nugget', 'i_love_repo', 'heartbloom', 'disxcore_headset', 'moomoo_hood', 'trick_pumpkin', 'dog_3', 'hood_crimson', 'trick_skull', 'rose_bearer_pink', 'saw', 'powered_by_shimmer', 'the_hexcore', 'koi_pond', 'lovestruck', 'dragons_smile', 'the_anomaly', 'black_mana', 'santa_cat_ears', 'inzoi_psycat'];
@@ -450,7 +449,7 @@ function readBody(req, max = MAX_BODY) {
       else chunks.push(c);
     });
     req.on('end', () => {
-      try { ok(chunks.length ? JSON.parse(Buffer.concat(chunks).toString('utf8')) : {}); }
+      try { req.rawBody = Buffer.concat(chunks); ok(chunks.length ? JSON.parse(req.rawBody.toString('utf8')) : {}); }
       catch (e) { err(new Error('BAD_JSON')); }
     });
     req.on('error', err);
@@ -481,8 +480,6 @@ function publicProfile(k) {
     cover: pr.cover || '',
     deco: u.deco || '',
     avatarV: pr.avatar ? (u.avatarV || 1) : 0,
-    roles: userRoles(k),
-    perms: userPerms(k),
     created: u.created,
     posts: posts.length,
     votes: posts.reduce((n, p) => n + p.votes.length, 0),
@@ -531,20 +528,6 @@ const DECOS = [
 const decoOf = u => (db.users[u] && db.users[u].deco) || '';
 // Phiên bản ảnh đại diện (0 = chưa có ảnh): dùng làm ?v= để trình duyệt tải lại đúng khi đổi ảnh
 const avVOf = u => (db.users[u] && db.users[u].profile && db.users[u].profile.avatar) ? (db.users[u].avatarV || 1) : 0;
-// Vai trò: tên, màu và biểu tượng do quản trị viên tạo, gắn lên thành viên
-const roleList = () => db.roles || (db.roles = []);
-// Quyền của vai trò: quyền kiểm duyệt; quản trị viên luôn có đủ quyền
-const PERMS = { chat: 'Xóa tin nhắn chat', comments: 'Xóa bình luận dưới tool' };
-const permsOf = v => (Array.isArray(v) ? v.filter(x => Object.prototype.hasOwnProperty.call(PERMS, x)) : []);
-function userPerms(u) {
-  const ids = (db.users[u] && db.users[u].roles) || [];
-  return [...new Set(roleList().filter(r => ids.includes(r.id)).flatMap(r => r.perms || []))];
-}
-const canMod = (u, perm) => !!u && (isAdmin(u) || userPerms(u).includes(perm));
-function userRoles(u) {
-  const ids = (db.users[u] && db.users[u].roles) || [];
-  return roleList().filter(r => ids.includes(r.id)).map(r => ({ id: r.id, name: r.name, color: r.color, icon: r.icon }));
-}
 const shopOwned = u => db.shop.owned[u] || (db.shop.owned[u] = []);
 // Danh mục Shop DT lưu trong database để quản trị viên sửa được; lần đầu lấy từ danh sách mặc định
 const shopCatalog = () => db.shop.catalog || (db.shop.catalog = DECOS.map(d => ({ id: d.id, name: d.name, xu: d.xu })));
@@ -946,7 +929,7 @@ async function handleApi(req, res, url) {
       posts: list.map(x => ({
         id: x.id, author: x.author, category: x.category, tool: x.tool, text: x.text,
         created: x.created, votes: x.votes.length,
-        voted: !!me && x.votes.includes(me), mine: x.author === me, deco: decoOf(x.author), av: avVOf(x.author), roles: userRoles(x.author),
+        voted: !!me && x.votes.includes(me), mine: x.author === me, deco: decoOf(x.author), av: avVOf(x.author),
       })),
     });
   }
@@ -1248,7 +1231,7 @@ async function handleApi(req, res, url) {
   const chatDel = p.match(/^\/api\/admin\/chat\/([a-f0-9]{12})$/);
   if (m === 'DELETE' && chatDel) {
     const me = authUser(req);
-    if (!me || !canMod(me, 'chat')) return fail(res, 403, 'Bạn không có quyền xóa tin nhắn.');
+    if (!me || !isAdmin(me)) return fail(res, 403, 'Chỉ quản trị viên được xóa tin nhắn.');
     const before = db.chat.length;
     db.chat.filter(x => x.id === chatDel[1]).forEach(removeChatFile);
     db.chat = db.chat.filter(x => x.id !== chatDel[1]);
@@ -1361,58 +1344,6 @@ async function handleApi(req, res, url) {
       db.shop.catalog = cat.filter(x => x !== it);
       save();
       return send(res, 200, { items: db.shop.catalog.map(view) });
-    }
-    return fail(res, 405, 'Không hỗ trợ thao tác này.');
-  }
-  // Quản trị vai trò: tạo, sửa, xóa và gắn hoặc gỡ vai trò cho thành viên (chỉ quản trị viên)
-  if (p === '/api/admin/roles' || p.startsWith('/api/admin/roles/')) {
-    const me = authUser(req);
-    if (!me || !isAdmin(me)) return fail(res, 403, 'Chỉ quản trị viên.');
-    const roles = roleList();
-    const view = () => ({ roles: roles.map(r => ({ id: r.id, name: r.name, color: r.color, icon: r.icon, perms: r.perms || [], members: Object.keys(db.users).filter(u => ((db.users[u].roles) || []).includes(r.id)) })) });
-    if (m === 'GET' && p === '/api/admin/roles') return send(res, 200, view());
-    const b = await readBody(req);
-    const name = clean(b.name, 30), icon = clean(b.icon, 4), color = String(b.color ?? '');
-    const colorOk = /^#[0-9a-fA-F]{6}$/.test(color);
-    if (m === 'POST' && p === '/api/admin/roles') {
-      if (!name) return fail(res, 400, 'Nhập tên vai trò.');
-      if (!colorOk) return fail(res, 400, 'Chọn màu cho vai trò.');
-      roles.push({ id: 'r' + crypto.randomBytes(4).toString('hex'), name, color, icon, perms: permsOf(b.perms), created: Date.now() });
-      save();
-      return send(res, 201, view());
-    }
-    const mm = p.match(/^\/api\/admin\/roles\/([a-z0-9]{2,20})(?:\/(members)(?:\/([A-Za-z0-9_.-]{3,24}))?)?$/);
-    const role = mm && roles.find(r => r.id === mm[1]);
-    if (!role) return fail(res, 404, 'Không tìm thấy vai trò này.');
-    if (!mm[2]) {
-      if (m === 'PUT') {
-        if (!name) return fail(res, 400, 'Nhập tên vai trò.');
-        if (!colorOk) return fail(res, 400, 'Chọn màu cho vai trò.');
-        Object.assign(role, { name, color, icon, perms: permsOf(b.perms) });
-        save();
-        return send(res, 200, view());
-      }
-      if (m === 'DELETE') {
-        Object.values(db.users).forEach(u => { if (u.roles) u.roles = u.roles.filter(x => x !== role.id); });
-        db.roles = roles.filter(r => r !== role);
-        save();
-        return send(res, 200, view());
-      }
-      return fail(res, 405, 'Không hỗ trợ thao tác này.');
-    }
-    if (m === 'POST' && !mm[3]) {
-      const u = key(b.username);
-      if (!db.users[u]) return fail(res, 404, 'Không tìm thấy thành viên này.');
-      db.users[u].roles = db.users[u].roles || [];
-      if (!db.users[u].roles.includes(role.id)) db.users[u].roles.push(role.id);
-      save();
-      return send(res, 200, view());
-    }
-    if (m === 'DELETE' && mm[3]) {
-      const u = key(mm[3]);
-      if (db.users[u] && db.users[u].roles) db.users[u].roles = db.users[u].roles.filter(x => x !== role.id);
-      save();
-      return send(res, 200, view());
     }
     return fail(res, 405, 'Không hỗ trợ thao tác này.');
   }
@@ -1736,13 +1667,44 @@ function launchValidate(b) {
   return { name, tagline, desc, url: url.href, video, cats, model: b.model, logoImg, shotImgs };
 }
 
-// Khóa webhook: null = chưa cấu hình, true = đúng, false = sai
-function launchWebhookOk(req) {
+// Xác thực webhook: null = chưa cấu hình, true = đúng, false = sai
+// Cách 1 (ưu tiên): chữ ký HMAC. Đặt LAUNCH_WEBHOOK_SECRET (secret key của API Pay) và LAUNCH_WEBHOOK_SIG_HEADER (tên header chữ ký, mặc định x-signature)
+// Cách 2: khóa thường qua Authorization (Apikey/Bearer), X-API-Key, X-Webhook-Key hoặc ?key= trên URL (LAUNCH_WEBHOOK_KEY)
+const LAUNCH_WEBHOOK_SECRET = process.env.LAUNCH_WEBHOOK_SECRET || '';
+const LAUNCH_SIG_HEADER = (process.env.LAUNCH_WEBHOOK_SIG_HEADER || 'x-signature').toLowerCase();
+function safeEq(x, y) {
+  const a = Buffer.from(String(x)), b = Buffer.from(String(y));
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+function launchWebhookOk(req, url) {
+  if (LAUNCH_WEBHOOK_SECRET) {
+    const sig = String(req.headers[LAUNCH_SIG_HEADER] || '').trim().replace(/^(sha256|sha512)=/i, '');
+    if (!sig) { console.warn('[webhook] thiếu header chữ ký "' + LAUNCH_SIG_HEADER + '". Header nhận được:', Object.keys(req.headers).join(', ')); return false; }
+    const raw = req.rawBody || Buffer.alloc(0);
+    for (const alg of ['sha256', 'sha512']) {
+      const hex = crypto.createHmac(alg, LAUNCH_WEBHOOK_SECRET).update(raw).digest('hex');
+      const b64 = crypto.createHmac(alg, LAUNCH_WEBHOOK_SECRET).update(raw).digest('base64');
+      if (safeEq(sig.toLowerCase(), hex) || safeEq(sig, b64)) return true;
+    }
+    console.warn('[webhook] chữ ký không khớp (đã thử HMAC sha256/sha512 trên body thô).');
+    return false;
+  }
   if (!LAUNCH_WEBHOOK_KEY) return null;
   const h = String(req.headers.authorization || '');
-  const given = h.startsWith('Apikey ') ? h.slice(7) : String(req.headers['x-webhook-key'] || '');
-  const a = Buffer.from(given), b = Buffer.from(LAUNCH_WEBHOOK_KEY);
-  return a.length === b.length && crypto.timingSafeEqual(a, b);
+  const given = h.replace(/^(apikey|bearer)\s+/i, '') || String(req.headers['x-api-key'] || req.headers['x-webhook-key'] || (url && url.searchParams.get('key')) || '');
+  return safeEq(given, LAUNCH_WEBHOOK_KEY);
+}
+
+// Chuẩn hóa payload webhook (SePay, API Pay và các dịch vụ tương tự) về một dạng chung
+function normWebhook(b) {
+  const pick = (...ks) => { for (const k of ks) if (b[k] != null && b[k] !== '') return b[k]; return ''; };
+  const t = String(pick('transferType', 'type', 'transaction_type')).toLowerCase();
+  return {
+    incoming: !t || ['in', 'credit', 'income', 'receive', 'deposit'].includes(t),
+    txId: clean(String(pick('id', 'transactionId', 'transaction_id', 'tid', 'referenceCode', 'reference')), 100),
+    content: String(pick('content', 'description', 'memo', 'message', 'addInfo', 'note')).toUpperCase().replace(/\s+/g, ''),
+    amount: Number(pick('transferAmount', 'amount', 'money', 'value')) || 0,
+  };
 }
 
 async function handleLaunchApi(req, res, url) {
@@ -1812,7 +1774,7 @@ async function handleLaunchApi(req, res, url) {
     const item = db.launch.items.find(i => i.id === cmList[1] && i.status === 'approved');
     if (!item) return send(res, 404, { error: 'Không tìm thấy tool.' }), true;
     const me = authUser(req);
-    const canDelete = c => !!me && (c.author === me || item.owner === me || canMod(me, 'comments'));
+    const canDelete = c => !!me && (c.author === me || item.owner === me || isAdmin(me));
     const items = db.launch.comments.filter(c => c.item === item.id).sort((a, b) => a.created - b.created).slice(-200)
       .map(c => ({ id: c.id, author: c.author, text: c.text, created: c.created, canDelete: canDelete(c) }));
     return send(res, 200, { items }), true;
@@ -1851,15 +1813,16 @@ async function handleLaunchApi(req, res, url) {
 
   // Webhook từ dịch vụ báo giao dịch: tiền về đúng mã và đủ phí thì chuyển tool sang chờ duyệt
   if (m === 'POST' && p === '/api/launch/webhook') {
-    const ok = launchWebhookOk(req);
-    if (ok === null) { fail(res, 503, 'Máy chủ chưa cấu hình LAUNCH_WEBHOOK_KEY.'); return true; }
-    if (!ok) { fail(res, 401, 'Sai khóa webhook.'); return true; }
-    const b = await readBody(req);
-    if (b.transferType && b.transferType !== 'in') { send(res, 200, { ok: true, matched: false }); return true; }
-    const txId = clean(b.id != null ? b.id : b.referenceCode, 100);
+    let b;
+    try { b = await readBody(req); } catch (e) { fail(res, 400, 'Dữ liệu webhook không hợp lệ.'); return true; }
+    const ok = launchWebhookOk(req, url);
+    if (ok === null) { fail(res, 503, 'Máy chủ chưa cấu hình LAUNCH_WEBHOOK_KEY hoặc LAUNCH_WEBHOOK_SECRET.'); return true; }
+    if (!ok) { fail(res, 401, 'Sai khóa hoặc chữ ký webhook.'); return true; }
+    console.log('[webhook] payload:', JSON.stringify(b).slice(0, 500));
+    const w = normWebhook(b);
+    if (!w.incoming) { send(res, 200, { ok: true, matched: false }); return true; }
+    const txId = w.txId, content = w.content, amount = w.amount;
     if (txId && db.launch.tx.includes(txId)) { send(res, 200, { ok: true, duplicate: true }); return true; }
-    const content = String(b.content || b.description || '').toUpperCase().replace(/\s+/g, '');
-    const amount = Number(b.transferAmount != null ? b.transferAmount : (b.amount || 0));
     const xo = db.xu.orders.find(o => o.status === 'pending' && content.includes(o.code));
     if (xo) {
       if (!(amount >= xo.amountVnd)) { send(res, 200, { ok: true, matched: false, reason: 'underpaid' }); return true; }
@@ -1927,7 +1890,7 @@ async function handleLaunchApi(req, res, url) {
     const c = db.launch.comments.find(x => x.id === cmDel[1]);
     if (!c) { fail(res, 404, 'Không tìm thấy bình luận.'); return true; }
     const item = db.launch.items.find(i => i.id === c.item);
-    if (!(c.author === me || (item && item.owner === me) || canMod(me, 'comments'))) { fail(res, 403, 'Bạn không có quyền xóa bình luận này.'); return true; }
+    if (!(c.author === me || (item && item.owner === me) || isAdmin(me))) { fail(res, 403, 'Bạn không có quyền xóa bình luận này.'); return true; }
     db.launch.comments = db.launch.comments.filter(x => x !== c);
     save();
     send(res, 200, { ok: true });
