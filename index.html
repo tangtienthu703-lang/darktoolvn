@@ -1562,45 +1562,84 @@ fillTpl();
 if($('tcFont'))go();else{const l=document.createElement('link');l.id='tcFont';l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600&family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&display=swap';l.onload=go;l.onerror=render;document.head.appendChild(l)}
 }},
 {id:'webfree',name:'Tạo website miễn phí',g:'Web & Thiết kế',icon:'globe',
-desc:'Tạo trang giới thiệu cá nhân hoặc doanh nghiệp nhỏ trong vài phút, xem trước và tải về file HTML miễn phí.',
-guide:'Chọn kiểu giao diện và màu chủ đạo, nhập tên, giới thiệu, dịch vụ (mỗi dòng: Tên | Mô tả | Giá) và thông tin liên hệ. Xem trước ngay bên dưới, rồi tải file .html và đưa lên GitHub Pages, Cloudflare Pages hoặc Netlify để có link công khai.',
+desc:'Tạo trang giới thiệu đầy đủ: thư viện ảnh, đánh giá, hỏi đáp, giờ mở cửa, nút kêu gọi, SEO và biểu tượng tab. Xem trước máy tính hoặc điện thoại, tự lưu nháp, tải về file HTML miễn phí.',
+guide:'Điền thông tin ở các ô, bật hoặc tắt từng mục bằng ô tích. Mỗi dòng trong ô nhiều dòng là một mục, dùng dấu | để ngăn các cột. Trang xem trước ngay bên dưới. Bấm Tải website để lấy file .html rồi đưa lên GitHub Pages, Cloudflare Pages hoặc Netlify.',
 ui:`<div id="wbRoot">
 <div class="two"><div><label class="lbl" for="wbStyle">Kiểu giao diện</label><select class="inp" id="wbStyle"><option value="modern">Hiện đại</option><option value="elegant">Trang nhã</option><option value="minimal">Tối giản</option><option value="bold">Nổi bật (tối)</option></select></div><div><label class="lbl" for="wbColor">Màu chủ đạo</label><input class="inp" type="color" id="wbColor" value="#2563eb" style="height:44px;padding:4px"></div></div>
-<label class="lbl" for="wbName">Tên thương hiệu hoặc tên bạn</label><input class="inp" id="wbName" value="Tên của bạn">
-<label class="lbl" for="wbSlogan">Slogan</label><input class="inp" id="wbSlogan" value="Một câu giới thiệu ngắn gọn về bạn">
+<label class="lbl" for="wbBg">Ảnh nền đầu trang (link https, không bắt buộc)</label><input class="inp" id="wbBg" placeholder="https://...">
+<div class="two"><div><label class="lbl" for="wbName">Tên thương hiệu hoặc tên bạn</label><input class="inp" id="wbName" value="Tên của bạn"></div><div><label class="lbl" for="wbSlogan">Slogan</label><input class="inp" id="wbSlogan" value="Một câu giới thiệu ngắn gọn"></div></div>
 <label class="lbl" for="wbAbout">Giới thiệu</label><textarea class="ta" id="wbAbout">Mô tả ngắn về bạn hoặc doanh nghiệp.</textarea>
-<label class="lbl" for="wbSvc">Dịch vụ hoặc sản phẩm (mỗi dòng: Tên | Mô tả | Giá)</label><textarea class="ta" id="wbSvc">Gói cơ bản | Phù hợp cho cá nhân | 500.000đ
+<div class="btn-row" style="flex-wrap:wrap;gap:10px 18px;margin:10px 0">
+<label class="check"><input type="checkbox" id="wbS_about" checked> Giới thiệu</label>
+<label class="check"><input type="checkbox" id="wbS_svc" checked> Dịch vụ</label>
+<label class="check"><input type="checkbox" id="wbS_gal"> Thư viện ảnh</label>
+<label class="check"><input type="checkbox" id="wbS_rev"> Đánh giá</label>
+<label class="check"><input type="checkbox" id="wbS_faq"> Hỏi đáp</label>
+<label class="check"><input type="checkbox" id="wbS_hrs" checked> Giờ mở cửa</label>
+</div>
+<label class="lbl" for="wbSvc">Dịch vụ (mỗi dòng: Tên | Mô tả | Giá)</label><textarea class="ta" id="wbSvc">Gói cơ bản | Phù hợp cho cá nhân | 500.000đ
 Gói nâng cao | Đầy đủ tính năng | 1.200.000đ</textarea>
+<label class="lbl" for="wbGal">Thư viện ảnh (mỗi dòng một link https)</label><textarea class="ta" id="wbGal"></textarea>
+<label class="lbl" for="wbRev">Đánh giá (mỗi dòng: Tên | Nội dung)</label><textarea class="ta" id="wbRev"></textarea>
+<label class="lbl" for="wbFaq">Hỏi đáp (mỗi dòng: Câu hỏi | Trả lời)</label><textarea class="ta" id="wbFaq"></textarea>
+<label class="lbl" for="wbHrs">Giờ mở cửa (mỗi dòng: Ngày | Giờ)</label><textarea class="ta" id="wbHrs">Thứ 2 - Thứ 6 | 8:00 - 21:00</textarea>
+<div class="two"><div><label class="lbl" for="wbCta">Chữ nút kêu gọi</label><input class="inp" id="wbCta" value="Liên hệ ngay"></div><div><label class="lbl" for="wbCtaUrl">Link nút (để trống nếu không cần)</label><input class="inp" id="wbCtaUrl" placeholder="https://..."></div></div>
 <div class="two"><div><label class="lbl" for="wbPhone">Điện thoại</label><input class="inp" id="wbPhone"></div><div><label class="lbl" for="wbZalo">Số Zalo</label><input class="inp" id="wbZalo"></div></div>
 <div class="two"><div><label class="lbl" for="wbTg">Telegram</label><input class="inp" id="wbTg" placeholder="@username"></div><div><label class="lbl" for="wbFb">Facebook</label><input class="inp" id="wbFb" placeholder="facebook.com/..."></div></div>
 <div class="two"><div><label class="lbl" for="wbEmail">Email</label><input class="inp" id="wbEmail"></div><div><label class="lbl" for="wbAddr">Địa chỉ</label><input class="inp" id="wbAddr"></div></div>
-<iframe id="wbFrame" title="Xem trước website" sandbox="" style="width:100%;height:520px;border:1px solid #0002;border-radius:10px;background:#fff"></iframe>
-<div class="btn-row center"><button class="btn" id="wbDl" type="button">Tải website (.html)</button></div>
+<div class="two"><div><label class="lbl" for="wbDesc">Mô tả cho Google (SEO)</label><input class="inp" id="wbDesc" value="Trang giới thiệu của tôi"></div><div><label class="lbl" for="wbEmoji">Biểu tượng tab (emoji)</label><input class="inp" id="wbEmoji" value="🌟" maxlength="4"></div></div>
+<div class="btn-row center" style="margin-top:14px"><select class="inp" id="wbDev" style="width:auto"><option value="desk">Xem trên máy tính</option><option value="mob">Xem trên điện thoại</option></select></div>
+<div class="qr-stage"><iframe id="wbFrame" title="Xem trước website" sandbox="" style="width:100%;height:560px;border:1px solid #0002;border-radius:10px;background:#fff"></iframe></div>
+<div class="btn-row center"><button class="btn" id="wbDl" type="button">Tải website (.html)</button><button class="btn" id="wbCopy" type="button">Sao chép HTML</button><button class="btn" id="wbReset" type="button">Đặt lại mặc định</button></div>
 <div class="msg" id="wbOut"></div>
 </div>`,
 init:function(){
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const url=s=>{s=String(s||'').trim();return /^https?:\/\//i.test(s)?s:'https://'+s};
+const safeUrl=s=>{s=String(s||'').trim();return /^https:\/\/[^\s"'()<>\\]+$/i.test(s)?s:''};
+const lines=s=>String(s||'').split('\n').map(l=>l.split('|').map(x=>x.trim())).filter(a=>a[0]);
 const SK={modern:{f:'system-ui,"Segoe UI",Arial,sans-serif',bg:'#f6f7fb',fg:'#1d2330',card:'#fff',r:'14px',sh:'0 6px 20px #0001',hero:'linear-gradient(135deg,var(--c),#1d2330)',hfg:'#fff',ht:'none'},
 elegant:{f:'Georgia,"Times New Roman",serif',bg:'#fdfaf5',fg:'#2b2620',card:'#fff',r:'2px',sh:'0 0 0 1px #0001',hero:'#fdfaf5',hfg:'#2b2620',ht:'uppercase'},
 minimal:{f:'system-ui,Arial,sans-serif',bg:'#fff',fg:'#111',card:'#fff',r:'0',sh:'none',hero:'#fff',hfg:'#111',ht:'none'},
 bold:{f:'system-ui,Arial,sans-serif',bg:'#0f0f14',fg:'#f4f4f6',card:'#1a1a22',r:'12px',sh:'none',hero:'linear-gradient(135deg,#0f0f14,#2a1520)',hfg:'#fff',ht:'uppercase'}};
-const css=(s,c)=>`:root{--c:${c};--bg:${s.bg};--fg:${s.fg};--card:${s.card}}*{box-sizing:border-box}body{margin:0;font-family:${s.f};background:var(--bg);color:var(--fg);line-height:1.6}header{padding:18px 24px;border-bottom:1px solid #0001}header b{color:var(--c);font-size:20px;text-transform:${s.ht}}.hero{padding:90px 24px;text-align:center;background:${s.hero};color:${s.hfg}}.hero h1{font-size:clamp(34px,6vw,60px);margin:0 0 12px;line-height:1.15;text-transform:${s.ht}}.hero p{font-size:20px;opacity:.9;max-width:680px;margin:0 auto}section{max-width:960px;margin:0 auto;padding:56px 24px}h2{color:var(--c);text-transform:${s.ht};font-size:28px;margin:0 0 16px}p{white-space:pre-line}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px}.card{background:var(--card);padding:22px;border-radius:${s.r};box-shadow:${s.sh}}.card h3{margin:0 0 6px}.price{color:var(--c);font-weight:700;margin-top:8px}.contact a{display:inline-block;margin:6px 16px 6px 0;color:var(--c);font-weight:600;text-decoration:none}footer{text-align:center;padding:28px;opacity:.7;font-size:14px}`;
-const doc=f=>{const S=SK[f.style]||SK.modern;const cards=f.svc.split('\n').map(l=>l.split('|').map(x=>x.trim())).filter(a=>a[0]).map(([n,d,p])=>'<div class="card"><h3>'+esc(n)+'</h3>'+(d?'<p>'+esc(d)+'</p>':'')+(p?'<div class="price">'+esc(p)+'</div>':'')+'</div>').join('');
+const css=(s,c,bg)=>`:root{--c:${c};--bg:${s.bg};--fg:${s.fg};--card:${s.card}}*{box-sizing:border-box}body{margin:0;font-family:${s.f};background:var(--bg);color:var(--fg);line-height:1.6}header{padding:18px 24px;border-bottom:1px solid #0001}header b{color:var(--c);font-size:20px;text-transform:${s.ht}}.hero{padding:90px 24px;text-align:center;background:${bg?'linear-gradient(rgba(0,0,0,.45),rgba(0,0,0,.45)),url("'+bg+'") center/cover':s.hero};color:${bg?'#fff':s.hfg}}.hero h1{font-size:clamp(34px,6vw,60px);margin:0 0 12px;line-height:1.15;text-transform:${s.ht}}.hero p{font-size:20px;opacity:.9;max-width:680px;margin:0 auto}.btn{display:inline-block;margin-top:24px;padding:12px 26px;background:var(--c);color:#fff;text-decoration:none;border-radius:${s.r}}section{max-width:960px;margin:0 auto;padding:56px 24px}h2{color:var(--c);text-transform:${s.ht};font-size:28px;margin:0 0 16px}p{white-space:pre-line}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px}.card,.rev{background:var(--card);padding:22px;border-radius:${s.r};box-shadow:${s.sh}}.card h3{margin:0 0 6px}.price{color:var(--c);font-weight:700;margin-top:8px}.rev b{color:var(--c)}.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}.gal img{width:100%;height:180px;object-fit:cover;border-radius:${s.r}}details{background:var(--card);padding:14px 18px;border-radius:${s.r};margin:8px 0;box-shadow:${s.sh}}summary{cursor:pointer;font-weight:600}details p{margin:8px 0 0}.hrs div{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #0001}.contact a{display:inline-block;margin:6px 16px 6px 0;color:var(--c);font-weight:600;text-decoration:none}footer{text-align:center;padding:28px;opacity:.7;font-size:14px}@media(max-width:600px){.hero{padding:60px 18px}section{padding:40px 18px}}`;
+const sec=(on,id,t,inner)=>on&&inner?'<section id="'+id+'"><h2>'+t+'</h2>'+inner+'</section>':'';
+const doc=f=>{const S=SK[f.style]||SK.modern,bg=safeUrl(f.bg),col=/^#[0-9a-f]{6}$/i.test(f.color)?f.color:'#2563eb',ctaHref=f.ctaUrl?esc(url(f.ctaUrl)):'';
+const svc=lines(f.svc).map(([n,d,p])=>'<div class="card"><h3>'+esc(n)+'</h3>'+(d?'<p>'+esc(d)+'</p>':'')+(p?'<div class="price">'+esc(p)+'</div>':'')+'</div>').join('');
+const gal=f.gal.split('\n').map(x=>safeUrl(x)).filter(Boolean).map(u=>'<img src="'+esc(u)+'" alt="" loading="lazy">').join('');
+const rev=lines(f.rev).map(([n,t])=>'<div class="rev"><p>'+esc(t)+'</p><b>— '+esc(n)+'</b></div>').join('');
+const faq=lines(f.faq).map(([q,a])=>'<details><summary>'+esc(q)+'</summary><p>'+esc(a)+'</p></details>').join('');
+const hrs=lines(f.hrs).map(([d,h])=>'<div><span>'+esc(d)+'</span><span>'+esc(h)+'</span></div>').join('');
 const links=[f.phone&&'<a href="tel:'+esc(f.phone.replace(/\s/g,''))+'">Gọi '+esc(f.phone)+'</a>',f.zalo&&'<a href="https://zalo.me/'+esc(f.zalo.replace(/\D/g,''))+'">Zalo</a>',f.tg&&'<a href="https://t.me/'+esc(f.tg.replace(/^@|https?:\/\/t\.me\//g,''))+'">Telegram</a>',f.fb&&'<a href="'+esc(url(f.fb))+'">Facebook</a>',f.email&&'<a href="mailto:'+esc(f.email)+'">Email</a>'].filter(Boolean).join('');
-return '<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(f.name)+'</title><style>'+css(S,f.color)+'</style></head><body>'
+const fav='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y=".9em" font-size="90">'+esc(Array.from(f.emoji)[0]||'🌟')+'</text></svg>');
+const cta=f.cta&&ctaHref?'<a class="btn" href="'+ctaHref+'">'+esc(f.cta)+'</a>':'';
+return '<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(f.name)+'</title><meta name="description" content="'+esc(f.desc)+'"><link rel="icon" href="'+fav+'"><style>'+css(S,col,bg)+'</style></head><body>'
 +'<header><b>'+esc(f.name)+'</b></header>'
-+'<div class="hero"><h1>'+esc(f.name)+'</h1><p>'+esc(f.slogan)+'</p></div>'
-+(f.about?'<section><h2>Giới thiệu</h2><p>'+esc(f.about)+'</p></section>':'')
-+(cards?'<section><h2>Dịch vụ và sản phẩm</h2><div class="grid">'+cards+'</div></section>':'')
-+'<section class="contact"><h2>Liên hệ</h2>'+(f.addr?'<p>'+esc(f.addr)+'</p>':'')+links+'</section>'
++'<div class="hero"><h1>'+esc(f.name)+'</h1><p>'+esc(f.slogan)+'</p>'+cta+'</div>'
++sec(f.s_about,'about','Giới thiệu',f.about?'<p>'+esc(f.about)+'</p>':'')
++sec(f.s_svc,'svc','Dịch vụ và sản phẩm',svc?'<div class="grid">'+svc+'</div>':'')
++sec(f.s_gal,'gal','Thư viện ảnh',gal?'<div class="gal">'+gal+'</div>':'')
++sec(f.s_rev,'rev','Khách hàng nói gì',rev?'<div class="grid">'+rev+'</div>':'')
++sec(f.s_faq,'faq','Câu hỏi thường gặp',faq)
++sec(f.s_hrs,'hrs','Giờ mở cửa',hrs?'<div class="hrs">'+hrs+'</div>':'')
++sec(true,'contact','Liên hệ',(f.addr?'<p>'+esc(f.addr)+'</p>':'')+links)
 +'<footer>© '+new Date().getFullYear()+' '+esc(f.name)+'</footer></body></html>'};
+const ids=['wbStyle','wbColor','wbBg','wbName','wbSlogan','wbAbout','wbS_about','wbS_svc','wbS_gal','wbS_rev','wbS_faq','wbS_hrs','wbSvc','wbGal','wbRev','wbFaq','wbHrs','wbCta','wbCtaUrl','wbPhone','wbZalo','wbTg','wbFb','wbEmail','wbAddr','wbDesc','wbEmoji'];
+const KEY='webfree-draft';
+const def={};ids.forEach(id=>{const e=$(id);def[id]=e.type==='checkbox'?e.checked:e.value});
+const put=(id,v)=>{const e=$(id);if(e.type==='checkbox')e.checked=!!v;else e.value=v};
+try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d)ids.forEach(id=>{if(d[id]!==undefined)put(id,d[id])})}catch(e){}
 const val=id=>$(id).value.trim();
-const F=()=>({style:$('wbStyle').value,color:$('wbColor').value,name:val('wbName')||'Website của tôi',slogan:val('wbSlogan'),about:val('wbAbout'),svc:$('wbSvc').value,phone:val('wbPhone'),zalo:val('wbZalo'),tg:val('wbTg'),fb:val('wbFb'),email:val('wbEmail'),addr:val('wbAddr')});
-const render=()=>{$('wbFrame').srcdoc=doc(F())};
+const on=id=>$(id).checked;
+const F=()=>({style:$('wbStyle').value,color:$('wbColor').value,bg:val('wbBg'),name:val('wbName')||'Website của tôi',slogan:val('wbSlogan'),about:val('wbAbout'),s_about:on('wbS_about'),s_svc:on('wbS_svc'),s_gal:on('wbS_gal'),s_rev:on('wbS_rev'),s_faq:on('wbS_faq'),s_hrs:on('wbS_hrs'),svc:$('wbSvc').value,gal:$('wbGal').value,rev:$('wbRev').value,faq:$('wbFaq').value,hrs:$('wbHrs').value,cta:val('wbCta'),ctaUrl:val('wbCtaUrl'),phone:val('wbPhone'),zalo:val('wbZalo'),tg:val('wbTg'),fb:val('wbFb'),email:val('wbEmail'),addr:val('wbAddr'),desc:val('wbDesc'),emoji:val('wbEmoji')});
+const say=m=>{$('wbOut').textContent=m};
+const save=()=>{try{const d={};ids.forEach(id=>{const e=$(id);d[id]=e.type==='checkbox'?e.checked:e.value});localStorage.setItem(KEY,JSON.stringify(d))}catch(e){}};
+const render=()=>{$('wbFrame').srcdoc=doc(F());$('wbFrame').style.maxWidth=$('wbDev').value==='mob'?'390px':'100%';save()};
 $('wbRoot').querySelectorAll('input,textarea,select').forEach(el=>{el.addEventListener('input',render);el.addEventListener('change',render)});
-$('wbDl').onclick=()=>{const b=new Blob([doc(F())],{type:'text/html;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='website.html';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);$('wbOut').textContent='Đã tải file website.html. Đưa file này lên GitHub Pages, Cloudflare Pages hoặc Netlify để có link công khai.'};
+$('wbDl').onclick=()=>{const b=new Blob([doc(F())],{type:'text/html;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='website.html';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);say('Đã tải website.html. Đưa file lên GitHub Pages, Cloudflare Pages hoặc Netlify để có link công khai.')};
+$('wbCopy').onclick=()=>{(navigator.clipboard?navigator.clipboard.writeText(doc(F())):Promise.reject()).then(()=>say('Đã sao chép mã HTML.'),()=>say('Trình duyệt chặn sao chép. Hãy tải file về.'))};
+$('wbReset').onclick=()=>{ids.forEach(id=>put(id,def[id]));try{localStorage.removeItem(KEY)}catch(e){}render();say('Đã đặt lại mặc định.')};
 render();
 }},
 {id:'wifi',name:'QR WiFi',g:'QR & Tạo mã',icon:'wifi',desc:'Tạo mã QR để khách kết nối WiFi mà không cần gõ mật khẩu.',guide:'Nhập tên WiFi, mật khẩu và loại bảo mật. Mã QR cập nhật ngay khi bạn gõ. Bấm Tải PNG để lưu ảnh về máy.',
