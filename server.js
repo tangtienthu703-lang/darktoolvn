@@ -2345,6 +2345,27 @@ setInterval(() => {
   for (const [ip, list] of hits) { if (!list.some(t => now - t < 60000)) hits.delete(ip); }
 }, 60000).unref();
 
+// Tải DarkTool-Engine.exe: chỉ phục vụ đúng một file cố định trong thư mục downloads/, không liệt kê thư mục.
+const ENGINE_EXE_FILE = path.join(__dirname, 'downloads', 'DarkTool-Engine.exe');
+function serveEngineExe(req, res) {
+  if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); return res.end(); }
+  let st = null;
+  try { st = fs.statSync(ENGINE_EXE_FILE); } catch (e) { st = null; }
+  if (!st || !st.isFile()) {
+    res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+    return res.end('Bản DarkTool-Engine.exe chưa được phát hành. Vui lòng quay lại sau.');
+  }
+  res.writeHead(200, {
+    'Content-Type': 'application/octet-stream',
+    'Content-Length': st.size,
+    'Content-Disposition': 'attachment; filename="DarkTool-Engine.exe"',
+    'X-Content-Type-Options': 'nosniff',
+    'Cache-Control': 'public, max-age=3600',
+  });
+  if (req.method === 'HEAD') return res.end();
+  fs.createReadStream(ENGINE_EXE_FILE).on('error', () => res.destroy()).pipe(res);
+}
+
 const server = http.createServer(async (req, res) => {
   if (SHIELD_ON) {
     res.setHeader('X-Protected-By', 'DARKTOOL-Shield');
@@ -2352,6 +2373,7 @@ const server = http.createServer(async (req, res) => {
   }
   const url = new URL(req.url, 'http://localhost');
   try {
+    if (url.pathname === '/downloads/DarkTool-Engine.exe') return serveEngineExe(req, res);
     if (url.pathname.startsWith('/decos/')) return serveDeco(req, res, url.pathname.slice(7));
     if (url.pathname.startsWith('/api/')) return await handleApi(req, res, url);
     if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); return res.end(); }

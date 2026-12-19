@@ -6266,7 +6266,7 @@ async function initUser(name){
 
 /* ===== App máy tính (Local Engine) & gói tool ===== */
 const ENGINE_WS='ws://127.0.0.1:8765/ws';
-const ENGINE_DOWNLOAD='';   // dán link tải DarkTool-Engine.exe khi đã phát hành
+const ENGINE_DOWNLOAD='/downloads/DarkTool-Engine.exe';   // file đặt trong thư mục downloads/ cạnh server.js (có thể thay bằng link GitHub Releases)
 const EN={ws:null,state:'offline',token:'',jobs:{},order:[],sel:'',retry:0,timer:null,msg:'',hello:null,pendingPin:''};
 const EN_ACT={'ffmpeg.cut':'Cắt video','ffmpeg.convert':'Chuyển định dạng','ffmpeg.compress':'Nén video','sysinfo':'Thông tin máy'};
 const EN_ST={queued:'Đang chờ',running:'Đang chạy',done:'Xong',error:'Lỗi',cancelled:'Đã hủy'};
