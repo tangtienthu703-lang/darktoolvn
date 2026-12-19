@@ -902,7 +902,14 @@ pre.code{background:var(--bg2);border:1px solid var(--border);border-radius:12px
 .hm-tab small{opacity:.7}
 .hm-close{background:none;border:none;color:var(--muted);cursor:pointer;padding:4px 8px;border-radius:8px}
 .hm-close:hover{color:var(--text);background:var(--surface-hi)}
-.hm-list{overflow-y:auto;padding:4px 8px 8px;display:flex;flex-direction:column;gap:2px;min-height:60px}
+.hm-list{overflow-y:auto;overscroll-behavior:contain;padding:4px 8px 8px;display:flex;flex-direction:column;gap:2px;min-height:60px;scrollbar-width:thin;scrollbar-color:rgba(var(--vr),.55) transparent}
+.hm-list::-webkit-scrollbar{width:6px}
+.hm-list::-webkit-scrollbar-track{background:transparent}
+.hm-list::-webkit-scrollbar-thumb{background:rgba(var(--vr),.5);border-radius:6px}
+.hm-list::-webkit-scrollbar-thumb:hover{background:var(--violet)}
+.hm-list.fade-top{-webkit-mask-image:linear-gradient(to bottom,transparent,#000 18px);mask-image:linear-gradient(to bottom,transparent,#000 18px)}
+.hm-list.fade-bot{-webkit-mask-image:linear-gradient(to top,transparent,#000 18px);mask-image:linear-gradient(to top,transparent,#000 18px)}
+.hm-list.fade-top.fade-bot{-webkit-mask-image:linear-gradient(to bottom,transparent,#000 18px,#000 calc(100% - 18px),transparent);mask-image:linear-gradient(to bottom,transparent,#000 18px,#000 calc(100% - 18px),transparent)}
 .hm-msg{font-size:12.5px;color:var(--muted);padding:16px 8px;text-align:center}
 .hm-msg button{margin-left:6px;background:rgba(var(--vr),.18);border:none;color:var(--text);padding:4px 10px;border-radius:8px;cursor:pointer}
 .hm-sec{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);padding:8px 8px 4px}
@@ -1517,7 +1524,18 @@ const CORE_TOOLS=[
 {id:'thiepcuoi',name:'Thiệp cưới & Thiệp Tết',g:'Thiết kế & Ảnh',icon:'heart',
 desc:'Tạo thiệp cưới và thiệp Tết sang trọng, xem trước ngay, tải ảnh PNG hoặc JPG chất lượng cao.',
 guide:'Chọn loại thiệp, chọn mẫu rồi nhập thông tin. Thiệp hiện ngay bên dưới, có thể đổi màu nhấn. Bấm Tải PNG để in hoặc gửi qua Zalo, Messenger.',
-ui:`<div id="tcRoot">
+ui:`<div id="tcRoot"><style>
+#tcRoot .tc-tabs{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 10px;scrollbar-width:thin;scrollbar-color:rgba(var(--vr),.55) transparent}
+#tcRoot .tc-tabs::-webkit-scrollbar{height:6px}#tcRoot .tc-tabs::-webkit-scrollbar-track{background:transparent}#tcRoot .tc-tabs::-webkit-scrollbar-thumb{background:rgba(var(--vr),.5);border-radius:6px}
+#tcRoot .tc-tab{display:inline-flex;align-items:center;gap:2px;flex-shrink:0;background:var(--surface-hi);border:1px solid var(--border);border-radius:12px;padding:2px 4px 2px 2px}
+#tcRoot .tc-tab.on{border-color:rgba(var(--vr),.8);box-shadow:0 0 0 3px rgba(var(--vr),.14)}
+#tcRoot .tc-name{background:none;border:none;color:var(--text);cursor:pointer;padding:6px 8px;text-align:left;font-size:13px;display:flex;flex-direction:column;line-height:1.25}
+#tcRoot .tc-name small{color:var(--muted);font-size:11px}
+#tcRoot .tc-x{background:none;border:none;color:var(--muted);cursor:pointer;padding:2px 6px;border-radius:6px}
+#tcRoot .tc-x:hover{color:var(--text);background:rgba(255,255,255,.08)}
+#tcRoot .tc-add{flex-shrink:0;width:38px;min-height:44px;border-radius:12px;border:1px dashed var(--border-hi);background:none;color:var(--violet);cursor:pointer;font-size:18px}
+</style><div id="tcTabs" class="tc-tabs"></div>
+<div class="btn-row" style="justify-content:flex-start;gap:8px;margin:0 0 12px"><button class="btn" id="tcDup" type="button">Nhân bản</button><button class="btn" id="tcRen" type="button">Đổi tên</button></div>
 <div class="btn-row center"><button class="btn" id="tcKindWed" type="button">Thiệp cưới</button><button class="btn" id="tcKindTet" type="button">Thiệp Tết</button></div>
 <div class="two"><div><label class="lbl" for="tcTpl">Mẫu thiệp</label><select class="inp" id="tcTpl"></select></div><div><label class="lbl" for="tcAcc">Màu nhấn</label><input class="inp" type="color" id="tcAcc" style="height:44px;padding:4px"></div></div>
 <div id="tcWed">
@@ -1586,9 +1604,31 @@ const out=m=>{$('tcOut').textContent=m};
 const plain=f=>(f.kind==='wed'?['THIỆP CƯỚI',f.groom+' & '+f.bride,f.msg,f.date+' | '+f.time,f.place,'Liên hệ: '+f.phone]:[f.title,f.year,f.msg,f.to?'Kính gửi: '+f.to:'',f.from?'Trân trọng, '+f.from:'']).filter(Boolean).join('\n\n');
 const save=(type,ext)=>{const off=document.createElement('canvas');draw(off,2,F());off.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='thiep-'+(kind==='wed'?'cuoi':'tet')+'.'+ext;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)},type,.95)};
 const fillTpl=()=>{const s=$('tcTpl');s.innerHTML=LIST[kind].map(([k,n])=>'<option value="'+k+'">'+n+'</option>').join('');$('tcAcc').value=TH[s.value].acc;$('tcWed').hidden=kind!=='wed';$('tcTet').hidden=kind!=='tet';$('tcKindWed').style.opacity=kind==='wed'?1:.6;$('tcKindTet').style.opacity=kind==='tet'?1:.6;render()};
-const setKind=k=>{const m=$('tcMsg');if(!m.value.trim()||m.value===(kind==='wed'?WM:TM))m.value=k==='wed'?WM:TM;kind=k;fillTpl()};
-$('tcRoot').querySelectorAll('input,textarea').forEach(el=>el.addEventListener('input',render));
-$('tcTpl').onchange=()=>{$('tcAcc').value=TH[$('tcTpl').value].acc;render()};
+const setKind=k=>{const m=$('tcMsg');if(!m.value.trim()||m.value===(kind==='wed'?WM:TM))m.value=k==='wed'?WM:TM;kind=k;const f=F(),t=LIST[k][0][0];write(Object.assign(f,{tpl:t,acc:TH[t].acc}));saveCur();renderTabs()};
+let cards=[],cur=0;
+const TKEY='darktool_thiep_tabs_v1';
+const defaultCard=k=>({kind:k,tpl:LIST[k][0][0],acc:TH[LIST[k][0][0]].acc,groom:'Nguyễn Văn A',bride:'Trần Thị B',date:'Thứ Bảy, 15.03.2027',time:'17:00',place:'Nhà hàng ABC, 123 Đường XYZ, TP. HCM',phone:'0900 000 000',title:'Chúc Mừng Năm Mới',year:'Xuân Đinh Mùi 2027',msg:k==='wed'?WM:TM,to:'',from:'',name:'Thiệp '+(cards.length+1)});
+const persist=()=>{try{localStorage.setItem(TKEY,JSON.stringify({cur,cards}))}catch(e){}};
+const saveCur=()=>{const old=cards[cur]||{};cards[cur]=Object.assign(F(),{name:old.name||'Thiệp '+(cur+1)});persist()};
+const loadTabs=()=>{try{const d=JSON.parse(localStorage.getItem(TKEY)||'null');if(d&&Array.isArray(d.cards)&&d.cards.length){cards=d.cards.slice(0,10).map(c=>Object.assign(defaultCard(c.kind==='tet'?'tet':'wed'),c));cur=Math.min(Math.max(0,Number(d.cur)||0),cards.length-1)}}catch(e){}if(!cards.length)cards=[defaultCard('wed')]};
+const write=c=>{kind=c.kind;const set=(id,v)=>{$(id).value=v==null?'':v};
+ set('tcGroom',c.groom);set('tcBride',c.bride);set('tcDate',c.date);set('tcTime',c.time);set('tcPlace',c.place);set('tcPhone',c.phone);set('tcTitle',c.title);set('tcYear',c.year);set('tcMsg',c.msg);set('tcTo',c.to);set('tcFrom',c.from);
+ $('tcWed').hidden=kind!=='wed';$('tcTet').hidden=kind!=='tet';
+ $('tcKindWed').style.opacity=kind==='wed'?1:.6;$('tcKindTet').style.opacity=kind==='tet'?1:.6;
+ const sel=$('tcTpl');sel.innerHTML=LIST[kind].map(([k,n])=>'<option value="'+k+'">'+n+'</option>').join('');
+ sel.value=LIST[kind].some(([k])=>k===c.tpl)?c.tpl:LIST[kind][0][0];
+ $('tcAcc').value=c.acc||TH[sel.value].acc;
+ render()};
+const renderTabs=()=>{$('tcTabs').innerHTML=cards.map((c,i)=>'<div class="tc-tab'+(i===cur?' on':'')+'" data-i="'+i+'"><button type="button" class="tc-name" data-act="go">'+esc(c.name)+'<small>'+(c.kind==='wed'?'Thiệp cưới':'Thiệp Tết')+'</small></button>'+(cards.length>1?'<button type="button" class="tc-x" data-act="del" title="Xóa thiệp" aria-label="Xóa thiệp">✕</button>':'')+'</div>').join('')+(cards.length<10?'<button type="button" class="tc-add" data-act="add" title="Thêm thiệp mới" aria-label="Thêm thiệp mới">＋</button>':'')};
+const switchTo=i=>{saveCur();cur=i;persist();write(cards[cur]);renderTabs()};
+const addCard=()=>{if(cards.length>=10)return out('Tối đa 10 thiệp.');saveCur();cards.push(defaultCard(kind));cur=cards.length-1;persist();write(cards[cur]);renderTabs();out('Đã thêm thiệp mới.')};
+const dupCard=()=>{if(cards.length>=10)return out('Tối đa 10 thiệp.');saveCur();cards.splice(cur+1,0,Object.assign({},cards[cur],{name:(cards[cur].name+' (bản sao)').slice(0,30)}));cur++;persist();write(cards[cur]);renderTabs();out('Đã nhân bản thiệp.')};
+const delCard=i=>{if(cards.length<2)return;if(!confirm('Xóa thiệp "'+cards[i].name+'"?'))return;saveCur();cards.splice(i,1);if(i<cur)cur--;cur=Math.min(cur,cards.length-1);persist();write(cards[cur]);renderTabs();out('Đã xóa thiệp.')};
+const renCard=()=>{const n=prompt('Tên thiệp:',cards[cur].name);if(n&&n.trim()){saveCur();cards[cur].name=n.trim().slice(0,30);persist();renderTabs()}};
+$('tcTabs').addEventListener('click',e=>{if(e.target.closest('[data-act="add"]'))return addCard();const row=e.target.closest('[data-i]');if(!row)return;const i=+row.dataset.i;if(e.target.closest('[data-act="del"]'))return delCard(i);if(i!==cur)switchTo(i)});
+$('tcDup').onclick=dupCard;$('tcRen').onclick=renCard;
+$('tcRoot').querySelectorAll('input,textarea').forEach(el=>el.addEventListener('input',()=>{saveCur();render()}));
+$('tcTpl').onchange=()=>{$('tcAcc').value=TH[$('tcTpl').value].acc;saveCur();render()};
 $('tcKindWed').onclick=()=>setKind('wed');
 $('tcKindTet').onclick=()=>setKind('tet');
 $('tcPng').onclick=()=>save('image/png','png');
@@ -1596,8 +1636,7 @@ $('tcJpg').onclick=()=>save('image/jpeg','jpg');
 $('tcCopy').onclick=()=>{(navigator.clipboard?navigator.clipboard.writeText(plain(F())):Promise.reject()).then(()=>out('Đã sao chép lời mời.'),()=>out('Trình duyệt chặn sao chép, hãy thử lại.'))};
 const fams=['500 60px "Cormorant Garamond"','italic 500 60px "Cormorant Garamond"','700 60px "Cormorant Garamond"','400 40px "Be Vietnam Pro"','600 40px "Be Vietnam Pro"'];
 const go=()=>{if(document.fonts)Promise.all(fams.map(x=>document.fonts.load(x))).then(render,render);else render()};
-$('tcMsg').value=WM;
-fillTpl();
+loadTabs();write(cards[cur]);renderTabs();persist();
 if($('tcFont'))go();else{const l=document.createElement('link');l.id='tcFont';l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600&family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&display=swap';l.onload=go;l.onerror=render;document.head.appendChild(l)}
 }},
 {id:'webfree',name:'Tạo website miễn phí',g:'Web & Thiết kế',icon:'globe',
@@ -8762,6 +8801,7 @@ bootSession();
   let queue = store.get(KEY.queue, []), fav = store.get(KEY.fav, []), recent = store.get(KEY.recent, []);
   let results = [], ctx = [], sugg = [], tab = 'res', hl = -1, lastQ = '', errMsg = '', loading = false, reqId = 0, debounce = null;
   let nowId = '', isPlaying = false, errStreak = 0, ytApi = null, player = null, playerReady = false;
+  let resetScroll = false;
   const notify = (m, ok = true) => toast(m, ok);
   const decode = t => { const el = document.createElement('textarea'); el.innerHTML = t || ''; return el.value; };
   const isFav = id => fav.some(x => x.id === id);
@@ -8802,7 +8842,20 @@ bootSession();
       + (tab === 'queue' && queue.length ? '<button type="button" data-act="clearq">Xóa hàng chờ</button>' : '')
       + (tab === 'recent' && recent.length ? '<button type="button" data-act="clearh">Xóa lịch sử</button>' : '') + '</div>';
   }
-  function render() { drop.innerHTML = tabsHTML() + '<div class="hm-list">' + bodyHTML() + '</div>' + footHTML(); }
+  function render() {
+    const old = drop.querySelector('.hm-list'), st = resetScroll ? 0 : (old ? old.scrollTop : 0);
+    resetScroll = false;
+    drop.innerHTML = tabsHTML() + '<div class="hm-list">' + bodyHTML() + '</div>' + footHTML();
+    const l = drop.querySelector('.hm-list');
+    if (l) l.scrollTop = st;
+    updateFade();
+  }
+  function updateFade() {
+    const l = drop.querySelector('.hm-list'); if (!l) return;
+    const room = l.scrollHeight - l.clientHeight;
+    l.classList.toggle('fade-top', l.scrollTop > 4);
+    l.classList.toggle('fade-bot', room - l.scrollTop > 4);
+  }
   function showDrop() { render(); openDrop(); }
   function moveHl() {
     drop.querySelectorAll('.hm-item').forEach(el => el.classList.toggle('hl', Number(el.dataset.i) === hl));
@@ -8820,10 +8873,10 @@ bootSession();
     else r = await api('GET', '/api/youtube/search?q=' + encodeURIComponent(q));
     if (rid !== reqId) return;
     loading = false; spin.hidden = true;
-    if (!r.ok) { results = []; errMsg = (r.data && r.data.error) || 'Không tìm được.'; return showDrop(); }
+    if (!r.ok) { results = []; errMsg = (r.data && r.data.error) || 'Không tìm được.'; resetScroll = true; return showDrop(); }
     results = ((r.data && r.data.items) || []).map(v => ({ id: String(v.id || ''), title: decode(v.title) || 'Không rõ tên bài', channel: decode(v.channel) || 'YouTube', thumb: v.thumb || '' })).filter(t => /^[\w-]{11}$/.test(t.id));
     addRecent(q);
-    showDrop();
+    resetScroll = true; showDrop();
   }
 
   function loadYtApi() {
@@ -8934,7 +8987,7 @@ bootSession();
   btnMute.addEventListener('click', toggleMute);
   volEl.addEventListener('input', () => setVolume(Number(volEl.value)));
   drop.addEventListener('click', e => {
-    const tb = e.target.closest('[data-tab]'); if (tb) { tab = tb.dataset.tab; hl = -1; return render(); }
+    const tb = e.target.closest('[data-tab]'); if (tb) { tab = tb.dataset.tab; hl = -1; resetScroll = true; return render(); }
     const ch = e.target.closest('[data-q]'); if (ch) { input.value = ch.dataset.q; clearBtn.hidden = false; return search(ch.dataset.q); }
     const act = e.target.closest('[data-act]'), name = act ? act.dataset.act : '';
     if (name === 'ext') return;
@@ -8951,6 +9004,7 @@ bootSession();
     if (name === 'rm') { queue = queue.filter(x => x.id !== t.id); store.set(KEY.queue, queue); return render(); }
     playFrom(Number(row.dataset.i));
   });
+  drop.addEventListener('scroll', updateFade, true);
   document.addEventListener('click', e => { if (!wrap.contains(e.target)) closeDrop(); });
   document.addEventListener('keydown', e => {
     const a = document.activeElement, typing = a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable);
