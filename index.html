@@ -1561,6 +1561,48 @@ $('tcMsg').value=WM;
 fillTpl();
 if($('tcFont'))go();else{const l=document.createElement('link');l.id='tcFont';l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600&family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&display=swap';l.onload=go;l.onerror=render;document.head.appendChild(l)}
 }},
+{id:'webfree',name:'Tạo website miễn phí',g:'Web & Thiết kế',icon:'globe',
+desc:'Tạo trang giới thiệu cá nhân hoặc doanh nghiệp nhỏ trong vài phút, xem trước và tải về file HTML miễn phí.',
+guide:'Chọn kiểu giao diện và màu chủ đạo, nhập tên, giới thiệu, dịch vụ (mỗi dòng: Tên | Mô tả | Giá) và thông tin liên hệ. Xem trước ngay bên dưới, rồi tải file .html và đưa lên GitHub Pages, Cloudflare Pages hoặc Netlify để có link công khai.',
+ui:`<div id="wbRoot">
+<div class="two"><div><label class="lbl" for="wbStyle">Kiểu giao diện</label><select class="inp" id="wbStyle"><option value="modern">Hiện đại</option><option value="elegant">Trang nhã</option><option value="minimal">Tối giản</option><option value="bold">Nổi bật (tối)</option></select></div><div><label class="lbl" for="wbColor">Màu chủ đạo</label><input class="inp" type="color" id="wbColor" value="#2563eb" style="height:44px;padding:4px"></div></div>
+<label class="lbl" for="wbName">Tên thương hiệu hoặc tên bạn</label><input class="inp" id="wbName" value="Tên của bạn">
+<label class="lbl" for="wbSlogan">Slogan</label><input class="inp" id="wbSlogan" value="Một câu giới thiệu ngắn gọn về bạn">
+<label class="lbl" for="wbAbout">Giới thiệu</label><textarea class="ta" id="wbAbout">Mô tả ngắn về bạn hoặc doanh nghiệp.</textarea>
+<label class="lbl" for="wbSvc">Dịch vụ hoặc sản phẩm (mỗi dòng: Tên | Mô tả | Giá)</label><textarea class="ta" id="wbSvc">Gói cơ bản | Phù hợp cho cá nhân | 500.000đ
+Gói nâng cao | Đầy đủ tính năng | 1.200.000đ</textarea>
+<div class="two"><div><label class="lbl" for="wbPhone">Điện thoại</label><input class="inp" id="wbPhone"></div><div><label class="lbl" for="wbZalo">Số Zalo</label><input class="inp" id="wbZalo"></div></div>
+<div class="two"><div><label class="lbl" for="wbTg">Telegram</label><input class="inp" id="wbTg" placeholder="@username"></div><div><label class="lbl" for="wbFb">Facebook</label><input class="inp" id="wbFb" placeholder="facebook.com/..."></div></div>
+<div class="two"><div><label class="lbl" for="wbEmail">Email</label><input class="inp" id="wbEmail"></div><div><label class="lbl" for="wbAddr">Địa chỉ</label><input class="inp" id="wbAddr"></div></div>
+<iframe id="wbFrame" title="Xem trước website" sandbox="" style="width:100%;height:520px;border:1px solid #0002;border-radius:10px;background:#fff"></iframe>
+<div class="btn-row center"><button class="btn" id="wbDl" type="button">Tải website (.html)</button></div>
+<div class="msg" id="wbOut"></div>
+</div>`,
+init:function(){
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const url=s=>{s=String(s||'').trim();return /^https?:\/\//i.test(s)?s:'https://'+s};
+const SK={modern:{f:'system-ui,"Segoe UI",Arial,sans-serif',bg:'#f6f7fb',fg:'#1d2330',card:'#fff',r:'14px',sh:'0 6px 20px #0001',hero:'linear-gradient(135deg,var(--c),#1d2330)',hfg:'#fff',ht:'none'},
+elegant:{f:'Georgia,"Times New Roman",serif',bg:'#fdfaf5',fg:'#2b2620',card:'#fff',r:'2px',sh:'0 0 0 1px #0001',hero:'#fdfaf5',hfg:'#2b2620',ht:'uppercase'},
+minimal:{f:'system-ui,Arial,sans-serif',bg:'#fff',fg:'#111',card:'#fff',r:'0',sh:'none',hero:'#fff',hfg:'#111',ht:'none'},
+bold:{f:'system-ui,Arial,sans-serif',bg:'#0f0f14',fg:'#f4f4f6',card:'#1a1a22',r:'12px',sh:'none',hero:'linear-gradient(135deg,#0f0f14,#2a1520)',hfg:'#fff',ht:'uppercase'}};
+const css=(s,c)=>`:root{--c:${c};--bg:${s.bg};--fg:${s.fg};--card:${s.card}}*{box-sizing:border-box}body{margin:0;font-family:${s.f};background:var(--bg);color:var(--fg);line-height:1.6}header{padding:18px 24px;border-bottom:1px solid #0001}header b{color:var(--c);font-size:20px;text-transform:${s.ht}}.hero{padding:90px 24px;text-align:center;background:${s.hero};color:${s.hfg}}.hero h1{font-size:clamp(34px,6vw,60px);margin:0 0 12px;line-height:1.15;text-transform:${s.ht}}.hero p{font-size:20px;opacity:.9;max-width:680px;margin:0 auto}section{max-width:960px;margin:0 auto;padding:56px 24px}h2{color:var(--c);text-transform:${s.ht};font-size:28px;margin:0 0 16px}p{white-space:pre-line}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px}.card{background:var(--card);padding:22px;border-radius:${s.r};box-shadow:${s.sh}}.card h3{margin:0 0 6px}.price{color:var(--c);font-weight:700;margin-top:8px}.contact a{display:inline-block;margin:6px 16px 6px 0;color:var(--c);font-weight:600;text-decoration:none}footer{text-align:center;padding:28px;opacity:.7;font-size:14px}`;
+const doc=f=>{const S=SK[f.style]||SK.modern;const cards=f.svc.split('\n').map(l=>l.split('|').map(x=>x.trim())).filter(a=>a[0]).map(([n,d,p])=>'<div class="card"><h3>'+esc(n)+'</h3>'+(d?'<p>'+esc(d)+'</p>':'')+(p?'<div class="price">'+esc(p)+'</div>':'')+'</div>').join('');
+const links=[f.phone&&'<a href="tel:'+esc(f.phone.replace(/\s/g,''))+'">Gọi '+esc(f.phone)+'</a>',f.zalo&&'<a href="https://zalo.me/'+esc(f.zalo.replace(/\D/g,''))+'">Zalo</a>',f.tg&&'<a href="https://t.me/'+esc(f.tg.replace(/^@|https?:\/\/t\.me\//g,''))+'">Telegram</a>',f.fb&&'<a href="'+esc(url(f.fb))+'">Facebook</a>',f.email&&'<a href="mailto:'+esc(f.email)+'">Email</a>'].filter(Boolean).join('');
+return '<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(f.name)+'</title><style>'+css(S,f.color)+'</style></head><body>'
++'<header><b>'+esc(f.name)+'</b></header>'
++'<div class="hero"><h1>'+esc(f.name)+'</h1><p>'+esc(f.slogan)+'</p></div>'
++(f.about?'<section><h2>Giới thiệu</h2><p>'+esc(f.about)+'</p></section>':'')
++(cards?'<section><h2>Dịch vụ và sản phẩm</h2><div class="grid">'+cards+'</div></section>':'')
++'<section class="contact"><h2>Liên hệ</h2>'+(f.addr?'<p>'+esc(f.addr)+'</p>':'')+links+'</section>'
++'<footer>© '+new Date().getFullYear()+' '+esc(f.name)+'</footer></body></html>'};
+const val=id=>$(id).value.trim();
+const F=()=>({style:$('wbStyle').value,color:$('wbColor').value,name:val('wbName')||'Website của tôi',slogan:val('wbSlogan'),about:val('wbAbout'),svc:$('wbSvc').value,phone:val('wbPhone'),zalo:val('wbZalo'),tg:val('wbTg'),fb:val('wbFb'),email:val('wbEmail'),addr:val('wbAddr')});
+const render=()=>{$('wbFrame').srcdoc=doc(F())};
+$('wbRoot').querySelectorAll('input,textarea,select').forEach(el=>{el.addEventListener('input',render);el.addEventListener('change',render)});
+$('wbDl').onclick=()=>{const b=new Blob([doc(F())],{type:'text/html;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='website.html';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);$('wbOut').textContent='Đã tải file website.html. Đưa file này lên GitHub Pages, Cloudflare Pages hoặc Netlify để có link công khai.'};
+render();
+}},
 {id:'wifi',name:'QR WiFi',g:'QR & Tạo mã',icon:'wifi',desc:'Tạo mã QR để khách kết nối WiFi mà không cần gõ mật khẩu.',guide:'Nhập tên WiFi, mật khẩu và loại bảo mật. Mã QR cập nhật ngay khi bạn gõ. Bấm Tải PNG để lưu ảnh về máy.',
  ui:`<h3>Thông tin WiFi</h3>
 <div class="two">
