@@ -6376,10 +6376,16 @@ function engineHTML(){
   return `<div class="page-head"><span class="pill">${ic('send',14)} APP MÁY TÍNH</span>
     <h1 style="margin-top:12px">Xử lý <span class="grad">nặng trên máy</span></h1>
     <p>Cắt, chuyển đổi và nén video bằng FFmpeg ngay trên máy của bạn. Web gửi lệnh, App máy tính làm việc và trả tiến trình về đây.</p></div>
+  <section class="card en-card en-dl">
+    <h3>Tải App máy tính (Windows)</h3>
+    <p class="hint">Tải về, chạy file trên máy để xử lý video nặng bằng FFmpeg. Tải về không cần ghép đôi.</p>
+    <div class="en-row">${dl}</div>
+    <p class="hint">Sau khi chạy, giữ cửa sổ mở. Khi cần dùng, quay lại trang này và nhập mã PIN hiện trong cửa sổ đó.</p>
+  </section>
   <section class="card en-card">
     <div class="en-row"><span id="enStatus" class="en-pill en-off">Chưa bật App PC</span><span id="enMsg" class="hint"></span></div>
     <div id="enPairRow" class="en-row" style="display:none"><input class="inp" id="enPin" inputmode="numeric" maxlength="6" placeholder="Mã PIN 6 số" style="max-width:200px"><button class="btn" id="enPairBtn" type="button">Ghép đôi</button></div>
-    <div class="en-row"><button class="btn-ghost" id="enConnBtn" type="button">Kết nối lại</button>${dl}</div>
+    <div class="en-row"><button class="btn-ghost" id="enConnBtn" type="button">Kết nối lại</button></div>
     <details class="en-guide"><summary>Cách bật App máy tính</summary>
       <ol><li>Cài Python 3.10 trở lên và FFmpeg (ví dụ: <code>winget install Gyan.FFmpeg</code>).</li>
       <li>Trong thư mục <code>engine</code>, chạy <code>pip install -r requirements.txt</code>, rồi <code>python server.py</code>.</li>
