@@ -1661,7 +1661,7 @@ $('wbCopy').onclick=()=>{(navigator.clipboard?navigator.clipboard.writeText(doc(
 const snap=()=>{const d={};ids.forEach(id=>{const e=$(id);d[id]=e.type==='checkbox'?e.checked:e.value});return d};
 $('wbExp').onclick=()=>{const b=new Blob([JSON.stringify(snap(),null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='webfree-cau-hinh.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);say('Đã xuất cấu hình. Dùng "Nạp cấu hình" để khôi phục lần sau.')};
 $('wbImp').onchange=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;if(f.size>200000){say('File quá lớn, không phải cấu hình hợp lệ.');return}const rd=new FileReader();rd.onload=()=>{try{const d=JSON.parse(rd.result);ids.forEach(id=>{if(d[id]!==undefined)put(id,d[id])});render();say('Đã nạp cấu hình.')}catch(x){say('File cấu hình không hợp lệ.')}};rd.readAsText(f)};
-$('wbReset').onclick=()=>{ids.forEach(id=>put(id,def[id]));try{localStorage.removeItem(KEY)}catch(e){}render();say('Đã đặt lại mặc định.')};
+$('wbReset').onclick=()=>{ids.forEach(id=>put(id,def[id]));render();try{localStorage.removeItem(KEY)}catch(e){}say('Đã đặt lại mặc định.')};
 render();
 }},
 {id:'wifi',name:'QR WiFi',g:'QR & Tạo mã',icon:'wifi',desc:'Tạo mã QR để khách kết nối WiFi mà không cần gõ mật khẩu.',guide:'Nhập tên WiFi, mật khẩu và loại bảo mật. Mã QR cập nhật ngay khi bạn gõ. Bấm Tải PNG để lưu ảnh về máy.',
