@@ -1597,6 +1597,8 @@ async function handleApi(req, res, url) {
     return fail(res, 405, 'Không hỗ trợ thao tác này.');
   }
   if (await handleLaunchApi(req, res, url)) return;
+  if (p.startsWith('/api/mail-portal') && !MONGO_URI) return fail(res, 503, 'Mail Portal cần kết nối MongoDB (đặt biến MONGO_URI).');
+  if (await handleMailPortalApi(req, res, url)) return true;
   return fail(res, 404, 'Không có API này.');
 }
 
@@ -1815,6 +1817,10 @@ function xuSpend(u, amount, reason) {
   xuAdd(u, -amount, reason);
   return true;
 }
+const { createMailPortalHandler } = require('./mail-portal');
+const handleMailPortalApi = createMailPortalHandler({
+  authUser, isAdmin, readBody, send, fail, clean, xuBalance, xuSpend, xuAdd, save,
+});
 function refundLaunch(item) {
   if (item.costXu && !item.refunded) { xuAdd(item.owner, item.costXu, 'Hoàn xu: tool chưa được duyệt'); item.refunded = true; }
 }
