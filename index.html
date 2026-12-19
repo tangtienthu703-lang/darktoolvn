@@ -1475,6 +1475,92 @@ const ic=(n,s=18)=>`<svg class="ic" width="${s}" height="${s}" viewBox="0 0 24 2
    25 CÔNG CỤ GỐC & NÂNG CẤP CHI TIẾT
    ========================================================= */
 const CORE_TOOLS=[
+{id:'thiepcuoi',name:'Thiệp cưới & Thiệp Tết',g:'Thiết kế & Ảnh',icon:'heart',
+desc:'Tạo thiệp cưới và thiệp Tết sang trọng, xem trước ngay, tải ảnh PNG hoặc JPG chất lượng cao.',
+guide:'Chọn loại thiệp, chọn mẫu rồi nhập thông tin. Thiệp hiện ngay bên dưới, có thể đổi màu nhấn. Bấm Tải PNG để in hoặc gửi qua Zalo, Messenger.',
+ui:`<div id="tcRoot">
+<div class="btn-row center"><button class="btn" id="tcKindWed" type="button">Thiệp cưới</button><button class="btn" id="tcKindTet" type="button">Thiệp Tết</button></div>
+<div class="two"><div><label class="lbl" for="tcTpl">Mẫu thiệp</label><select class="inp" id="tcTpl"></select></div><div><label class="lbl" for="tcAcc">Màu nhấn</label><input class="inp" type="color" id="tcAcc" style="height:44px;padding:4px"></div></div>
+<div id="tcWed">
+<div class="two"><div><label class="lbl" for="tcGroom">Tên chú rể</label><input class="inp" id="tcGroom" value="Nguyễn Văn A"></div><div><label class="lbl" for="tcBride">Tên cô dâu</label><input class="inp" id="tcBride" value="Trần Thị B"></div></div>
+<div class="two"><div><label class="lbl" for="tcDate">Ngày cưới</label><input class="inp" id="tcDate" value="Thứ Bảy, 15.03.2027"></div><div><label class="lbl" for="tcTime">Giờ</label><input class="inp" id="tcTime" value="17:00"></div></div>
+<label class="lbl" for="tcPlace">Địa điểm</label><input class="inp" id="tcPlace" value="Nhà hàng ABC, 123 Đường XYZ, TP. HCM">
+<label class="lbl" for="tcPhone">Liên hệ</label><input class="inp" id="tcPhone" value="0900 000 000">
+</div>
+<div id="tcTet" hidden>
+<div class="two"><div><label class="lbl" for="tcTitle">Tiêu đề</label><input class="inp" id="tcTitle" value="Chúc Mừng Năm Mới"></div><div><label class="lbl" for="tcYear">Năm</label><input class="inp" id="tcYear" value="Xuân Đinh Mùi 2027"></div></div>
+</div>
+<label class="lbl" for="tcMsg">Lời chúc</label><textarea class="ta" id="tcMsg"></textarea>
+<div class="two"><div><label class="lbl" for="tcTo">Gửi đến (không bắt buộc)</label><input class="inp" id="tcTo"></div><div><label class="lbl" for="tcFrom">Người gửi (không bắt buộc)</label><input class="inp" id="tcFrom"></div></div>
+<div class="qr-stage"><canvas id="tcCv" style="max-width:340px;width:100%;height:auto;border-radius:10px;box-shadow:0 12px 32px rgba(0,0,0,.35)"></canvas></div>
+<div class="btn-row center"><button class="btn" id="tcPng" type="button">Tải PNG</button><button class="btn" id="tcJpg" type="button">Tải JPG</button><button class="btn" id="tcCopy" type="button">Sao chép lời mời</button></div>
+<div class="msg" id="tcOut"></div>
+</div>`,
+init:function(){
+const W=1080,H=1500,SANS='"Be Vietnam Pro",Arial,sans-serif',SERIF='"Cormorant Garamond",Georgia,serif';
+const $=id=>document.getElementById(id);
+const TH={c1:{bg:'#FBF7F0',ink:'#3A2E24',sub:'#8A7660',acc:'#B08D57',deco:'rings'},c2:{bg:'#FFFFFF',ink:'#2B2B2B',sub:'#8C8C8C',acc:'#A88A5C',deco:'line'},c3:{bg:'#14161F',ink:'#F4EBD9',sub:'#C9A96E',acc:'#C9A96E',deco:'stars'},t1:{bg:'#B3261E',ink:'#FFF4D6',sub:'#F7D98B',acc:'#F2C14E',deco:'lantern'},t2:{bg:'#FFF6DC',ink:'#6B1D12',sub:'#9A4A1F',acc:'#C8961E',deco:'mai',pc:'#F2C14E',pm:'#B8860B'},t3:{bg:'#FCEEF0',ink:'#5A1F33',sub:'#9B4B63',acc:'#D9708A',deco:'dao',pc:'#F4A7B9',pm:'#E0607E'}};
+const LIST={wed:[['c1','Cổ điển vàng'],['c2','Tối giản trắng'],['c3','Đêm sang trọng']],tet:[['t1','Đỏ vàng truyền thống'],['t2','Hoa mai rực rỡ'],['t3','Hoa đào thanh lịch']]};
+const WM='Trân trọng kính mời quý khách đến chung vui cùng gia đình chúng tôi trong ngày trọng đại.';
+const TM='Vạn sự như ý, an khang thịnh vượng, tiền vô như nước.';
+let kind='wed';
+const fit=(c,s,y,max,size,fam,fw,col)=>{let z=size;c.font=fw+' '+z+'px '+fam;while(z>48&&c.measureText(s).width>max){z-=4;c.font=fw+' '+z+'px '+fam}c.fillStyle=col;c.fillText(s,W/2,y)};
+const para=(c,s,y,max,size,lh,fam,fw,col)=>{c.font=fw+' '+size+'px '+fam;c.fillStyle=col;let ln='';const out=[];s.replace(/\s+/g,' ').trim().split(' ').forEach(w=>{const t=ln?ln+' '+w:w;if(c.measureText(t).width>max&&ln){out.push(ln);ln=w}else ln=t});if(ln)out.push(ln);out.slice(0,5).forEach((l,i)=>c.fillText(l,W/2,y+i*lh))};
+const spaced=(c,s,y,size,fam,fw,col)=>{c.letterSpacing='6px';c.font=fw+' '+size+'px '+fam;c.fillStyle=col;c.fillText(s,W/2,y);c.letterSpacing='0px'};
+const dia=(c,x,y,r,col)=>{c.beginPath();c.moveTo(x,y-r);c.lineTo(x+r,y);c.lineTo(x,y+r);c.lineTo(x-r,y);c.closePath();c.fillStyle=col;c.fill()};
+const rule=(c,y,col)=>{c.strokeStyle=col;c.lineWidth=2;c.beginPath();c.moveTo(W/2-170,y);c.lineTo(W/2-22,y);c.moveTo(W/2+22,y);c.lineTo(W/2+170,y);c.stroke();dia(c,W/2,y,11,col)};
+const cluster=(c,x,y,r,col,mid)=>{c.fillStyle='#5E8B3E';[-0.9,0.9].forEach(a=>{c.beginPath();c.ellipse(x+Math.cos(a)*r*1.2,y+r*1.1,r*.7,r*.28,a,0,7);c.fill()});for(let k=0;k<5;k++){const a=k*Math.PI*2/5-Math.PI/2;c.beginPath();c.ellipse(x+Math.cos(a)*r*.5,y+Math.sin(a)*r*.5,r*.5,r*.32,a,0,7);c.fillStyle=col;c.fill()}c.beginPath();c.arc(x,y,r*.2,0,7);c.fillStyle=mid;c.fill()};
+const lantern=(c,x,y,col)=>{c.strokeStyle=col;c.lineWidth=3;c.beginPath();c.moveTo(x,70);c.lineTo(x,y-150);c.stroke();c.fillStyle='#7A1510';c.fillRect(x-44,y-150,88,18);c.fillRect(x-44,y+132,88,18);c.beginPath();c.ellipse(x,y,100,130,0,0,7);c.fillStyle=col;c.fill();c.strokeStyle='#B3261E';c.lineWidth=4;[-70,-35,0,35,70].forEach(d=>{c.beginPath();c.ellipse(x,y+d,100*Math.sqrt(1-(d/130)**2)-6,9,0,0,7);c.stroke()});c.strokeStyle=col;c.lineWidth=3;c.beginPath();c.moveTo(x,y+150);c.lineTo(x,y+200);c.stroke();c.beginPath();c.arc(x,y+212,12,0,7);c.fillStyle=col;c.fill()};
+const wed=(c,t,f,ac)=>{
+ spaced(c,'TRÂN TRỌNG KÍNH MỜI',200,26,SANS,'600',t.sub);
+ if(t.deco==='rings'){c.strokeStyle=ac;c.lineWidth=9;[-58,58].forEach(d=>{c.beginPath();c.arc(W/2+d,300,78,0,7);c.stroke()});c.lineWidth=2;[-58,58].forEach(d=>{c.beginPath();c.arc(W/2+d,300,64,0,7);c.stroke()})}
+ if(t.deco==='line')rule(c,300,ac);
+ fit(c,f.groom,460,820,116,SERIF,'500',t.ink);
+ c.font='italic 500 90px '+SERIF;c.fillStyle=ac;c.fillText('&',W/2,555);
+ fit(c,f.bride,650,820,116,SERIF,'500',t.ink);
+ rule(c,745,ac);
+ para(c,f.msg,830,760,44,62,SERIF,'italic 500',t.ink);
+ fit(c,f.date,1100,840,50,SANS,'600',ac);
+ fit(c,f.time,1168,600,40,SANS,'400',t.ink);
+ para(c,f.place,1235,760,34,46,SANS,'400',t.sub);
+ fit(c,'Liên hệ: '+f.phone,1375,760,30,SANS,'400',t.sub);
+};
+const tet=(c,t,f,ac)=>{
+ if(t.deco==='lantern')lantern(c,W/2,260,ac);
+ else [[W/2-170,260,46],[W/2,230,64],[W/2+170,260,46],[170,190,60],[W-170,190,60],[170,H-170,52],[W-170,H-170,52]].forEach(([x,y,r])=>cluster(c,x,y,r,t.pc,t.pm));
+ spaced(c,f.year.toUpperCase(),520,36,SANS,'600',ac);
+ fit(c,f.title,630,880,132,SERIF,'700',t.ink);
+ rule(c,710,ac);
+ para(c,f.msg,800,800,50,74,SERIF,'italic 500',t.ink);
+ if(f.to)fit(c,'Kính gửi: '+f.to,1120,800,42,SANS,'400',t.ink);
+ if(f.from)fit(c,'Trân trọng, '+f.from,1200,800,36,SANS,'400',t.sub);
+};
+const draw=(cv,s,f)=>{const c=cv.getContext('2d');cv.width=W*s;cv.height=H*s;c.setTransform(s,0,0,s,0,0);c.textAlign='center';c.textBaseline='middle';const t=TH[f.tpl],ac=f.acc;c.fillStyle=t.bg;c.fillRect(0,0,W,H);
+ if(t.deco==='stars'){c.fillStyle=ac;for(let i=0;i<90;i++){c.globalAlpha=.2+.4*Math.abs(Math.sin(i*1.7));c.beginPath();c.arc((i*397)%W,(i*263)%H,1+(i%3)*.7,0,7);c.fill()}c.globalAlpha=1}
+ c.strokeStyle=ac;c.lineWidth=4;c.strokeRect(50,50,W-100,H-100);c.lineWidth=1.5;c.strokeRect(72,72,W-144,H-144);
+ [[50,50],[W-50,50],[50,H-50],[W-50,H-50]].forEach(([x,y])=>{c.beginPath();c.arc(x,y,10,0,7);c.fillStyle=ac;c.fill()});
+ (f.kind==='wed'?wed:tet)(c,t,f,ac)};
+const val=id=>$(id).value.trim();
+const F=()=>({kind,tpl:$('tcTpl').value,acc:$('tcAcc').value,groom:val('tcGroom'),bride:val('tcBride'),date:val('tcDate'),time:val('tcTime'),place:val('tcPlace'),phone:val('tcPhone'),title:val('tcTitle'),year:val('tcYear'),msg:val('tcMsg'),to:val('tcTo'),from:val('tcFrom')});
+const render=()=>draw($('tcCv'),1.5,F());
+const out=m=>{$('tcOut').textContent=m};
+const plain=f=>(f.kind==='wed'?['THIỆP CƯỚI',f.groom+' & '+f.bride,f.msg,f.date+' | '+f.time,f.place,'Liên hệ: '+f.phone]:[f.title,f.year,f.msg,f.to?'Kính gửi: '+f.to:'',f.from?'Trân trọng, '+f.from:'']).filter(Boolean).join('\n\n');
+const save=(type,ext)=>{const off=document.createElement('canvas');draw(off,2,F());off.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='thiep-'+(kind==='wed'?'cuoi':'tet')+'.'+ext;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)},type,.95)};
+const fillTpl=()=>{const s=$('tcTpl');s.innerHTML=LIST[kind].map(([k,n])=>'<option value="'+k+'">'+n+'</option>').join('');$('tcAcc').value=TH[s.value].acc;$('tcWed').hidden=kind!=='wed';$('tcTet').hidden=kind!=='tet';$('tcKindWed').style.opacity=kind==='wed'?1:.6;$('tcKindTet').style.opacity=kind==='tet'?1:.6;render()};
+const setKind=k=>{const m=$('tcMsg');if(!m.value.trim()||m.value===(kind==='wed'?WM:TM))m.value=k==='wed'?WM:TM;kind=k;fillTpl()};
+$('tcRoot').querySelectorAll('input,textarea').forEach(el=>el.addEventListener('input',render));
+$('tcTpl').onchange=()=>{$('tcAcc').value=TH[$('tcTpl').value].acc;render()};
+$('tcKindWed').onclick=()=>setKind('wed');
+$('tcKindTet').onclick=()=>setKind('tet');
+$('tcPng').onclick=()=>save('image/png','png');
+$('tcJpg').onclick=()=>save('image/jpeg','jpg');
+$('tcCopy').onclick=()=>{(navigator.clipboard?navigator.clipboard.writeText(plain(F())):Promise.reject()).then(()=>out('Đã sao chép lời mời.'),()=>out('Trình duyệt chặn sao chép, hãy thử lại.'))};
+const fams=['500 60px "Cormorant Garamond"','italic 500 60px "Cormorant Garamond"','700 60px "Cormorant Garamond"','400 40px "Be Vietnam Pro"','600 40px "Be Vietnam Pro"'];
+const go=()=>{if(document.fonts)Promise.all(fams.map(x=>document.fonts.load(x))).then(render,render);else render()};
+$('tcMsg').value=WM;
+fillTpl();
+if($('tcFont'))go();else{const l=document.createElement('link');l.id='tcFont';l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600&family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&display=swap';l.onload=go;l.onerror=render;document.head.appendChild(l)}
+}},
 {id:'wifi',name:'QR WiFi',g:'QR & Tạo mã',icon:'wifi',desc:'Tạo mã QR để khách kết nối WiFi mà không cần gõ mật khẩu.',guide:'Nhập tên WiFi, mật khẩu và loại bảo mật. Mã QR cập nhật ngay khi bạn gõ. Bấm Tải PNG để lưu ảnh về máy.',
  ui:`<h3>Thông tin WiFi</h3>
 <div class="two">
