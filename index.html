@@ -3590,7 +3590,7 @@ function wcOverviewTab(){
   return `<section class="card wc-form"><h3>${ic('settings',16)} Tổng quan website</h3>
     <div class="wc-stats">${st('Trạng thái website',c.maint.on?'Đang bảo trì':'Đang mở',c.maint.on?'Người dùng thường bị chặn':'Mọi người truy cập được')}${st('Tool đang hiện',(all.length-hidden)+'/'+all.length,hidden+' tool đang ẩn')}${st('Danh mục đang tắt',c.cats.off.length,'')}${st('Trang đang đóng',c.pages.off.length,'')}${st('Thông báo đang bật',nAct,'')}${st('Giftcode còn hiệu lực',gAct,'')}${st('Phiên bản',esc(wcVerCur()),'')}${st('Popup chào mừng',c.popup.on?'Đang bật':'Đang tắt','')}</div>
     <div class="wc-row"><div><b>${tag}</b><br><small style="color:var(--muted)">${esc(sy.t)}</small></div></div>
-    <div class="btn-row"><button class="btn" id="wcOvSync" type="button">Lấy khối lệnh đẩy lên GitHub</button><button class="btn-ghost" id="wcOvPull" type="button">Tải lại file trên website</button></div></section>`;
+    <div class="wc-row"><div><b>Tình trạng hệ thống</b><br><small style="color:var(--muted)">Chỉ cho biết đã cấu hình hay chưa, không hiện khóa bí mật.</small></div></div><div class="wc-stats" id="wcHealth"><span class="hint">Đang tải…</span></div><div class="btn-row"><button class="btn" id="wcOvSync" type="button">Lấy khối lệnh đẩy lên GitHub</button><button class="btn-ghost" id="wcOvPull" type="button">Tải lại file trên website</button></div></section>`;
 }
 /* Tab: Tool riêng lẻ */
 function wcToolsList(){
@@ -3957,8 +3957,17 @@ document.addEventListener('click',async e=>{
     return done(r,'Đã gỡ huy hiệu.');
   }
 });
+async function wcHealthLoad(){
+  const box=$('wcHealth');if(!box||!SRV.on)return;
+  const r=await api('GET','/api/admin/health');
+  if(!$('wcHealth'))return;
+  if(!r.ok){box.innerHTML='<span class="hint">'+esc((r.data&&r.data.error)||'Không tải được tình trạng hệ thống.')+'</span>';return}
+  const d=r.data;
+  box.innerHTML=st('Lưu dữ liệu',esc(d.storage),'')+st('Thời gian chạy',d.uptimeMin+' phút','Bộ nhớ '+d.memMB+' MB')+d.services.map(([n,ok])=>st(esc(n),ok?'Đã cấu hình':'Chưa cấu hình','')).join('');
+}
 function wcTab(){
   const p=$('wcPane');if(!p)return;
+  if(WC_TAB==='overview')setTimeout(wcHealthLoad,0);
   if(WC_TAB==='shop'&&WC_SHOP===null)return wcShopLoad();
   if(WC_TAB==='roles'&&WC_ROLES===null)return wcRolesLoad();
   if(WC_TAB==='bdgadm'&&WC_BADGES===null)return wcBadgesLoad();

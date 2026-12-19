@@ -1149,6 +1149,24 @@ async function handleApi(req, res, url) {
     return send(res, 200, { ok: true, delta: amount, username: k, balance: xuBalance(k) });
   }
 
+  if (m === 'GET' && p === '/api/admin/health') {
+    const me = authUser(req);
+    if (!me || !isAdmin(me)) return fail(res, 403, 'Chỉ quản trị viên mới xem được.');
+    const on = v => !!(v && String(v).trim());
+    return send(res, 200, {
+      uptimeMin: Math.round(process.uptime() / 60),
+      memMB: Math.round(process.memoryUsage().rss / 1048576),
+      storage: on(process.env.MONGO_URI) ? 'MongoDB' : 'File cục bộ (tạm)',
+      services: [
+        ['Gửi email (Resend)', on(process.env.RESEND_API_KEY)],
+        ['Gửi email (Brevo)', on(process.env.BREVO_API_KEY)],
+        ['Tìm nhạc YouTube', on(process.env.YOUTUBE_API_KEY)],
+        ['Đăng nhập Google', on(process.env.GOOGLE_CLIENT_ID) && on(process.env.GOOGLE_CLIENT_SECRET)],
+        ['Chống bot Turnstile', on(process.env.TURNSTILE_SECRET)],
+        ['Shield chống tấn công', typeof SHIELD_ON !== 'undefined' && !!SHIELD_ON],
+      ],
+    });
+  }
   if (m === 'GET' && p === '/api/admin/overview') {
     const me = authUser(req);
     if (!me || !isAdmin(me)) return fail(res, 403, 'Chỉ quản trị viên mới xem được.');
@@ -2366,6 +2384,14 @@ function serveEngineExe(req, res) {
   fs.createReadStream(ENGINE_EXE_FILE).on('error', () => res.destroy()).pipe(res);
 }
 
+// Trang tải App máy tính riêng: không cần vào trang chính, không cần ghép đôi.
+const TAI_APP_HTML = `<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tải DarkTool App máy tính</title><style>body{margin:0;font-family:system-ui,"Segoe UI",Arial,sans-serif;background:#0f1115;color:#e8eaf0;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:24px}main{max-width:560px;width:100%;background:#171a21;border:1px solid #2a2f3a;border-radius:16px;padding:28px}h1{font-size:24px;margin:0 0 8px}h2{font-size:17px;margin:20px 0 8px}p{line-height:1.6;color:#b9bfcc}.btn{display:inline-block;margin:12px 0;padding:12px 22px;border-radius:10px;background:#7c3aed;color:#fff;text-decoration:none;font-weight:600}ol{padding-left:20px;color:#b9bfcc;line-height:1.7}.note{font-size:13px;color:#8b93a5}a.back{color:#a78bfa}</style></head><body><main><h1>DarkTool App máy tính (Windows)</h1><p>Chạy trên máy để cắt, chuyển đổi và nén video bằng FFmpeg. Tải về không cần ghép đôi với web.</p><a class="btn" href="/downloads/DarkTool-Engine.exe" download="DarkTool-Engine.exe">Tải DarkTool-Engine.exe</a><h2>Cách dùng</h2><ol><li>Chạy file vừa tải. Nếu Windows hiện "Windows protected your PC", bấm More info rồi Run anyway.</li><li>Giữ cửa sổ mở. Cửa sổ sẽ hiện mã PIN 6 số.</li><li>Vào <a class="back" href="/">DarkTool</a>, mục App máy tính, nhập mã PIN để ghép đôi.</li></ol><p class="note">Yêu cầu: Windows 10 hoặc 11 (64-bit). Để xử lý video cần cài FFmpeg (C:\\ffmpeg\\bin\\ffmpeg.exe hoặc có trong PATH).</p></main></body></html>`;
+function serveTaiApp(req, res) {
+  if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); return res.end(); }
+  res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'public, max-age=300' });
+  return res.end(req.method === 'HEAD' ? undefined : TAI_APP_HTML);
+}
+
 const server = http.createServer(async (req, res) => {
   if (SHIELD_ON) {
     res.setHeader('X-Protected-By', 'DARKTOOL-Shield');
@@ -2374,6 +2400,7 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
   try {
     if (url.pathname === '/downloads/DarkTool-Engine.exe') return serveEngineExe(req, res);
+    if (url.pathname === '/tai-app') return serveTaiApp(req, res);
     if (url.pathname.startsWith('/decos/')) return serveDeco(req, res, url.pathname.slice(7));
     if (url.pathname.startsWith('/api/')) return await handleApi(req, res, url);
     if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); return res.end(); }
