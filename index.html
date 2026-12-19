@@ -6371,7 +6371,7 @@ async function enWebPaint(){
 }
 function enWebStart(){clearInterval(enWebTimer);enWebPaint();enWebTimer=setInterval(()=>{if($('enWeb'))enWebPaint();else clearInterval(enWebTimer)},30000)}
 function engineHTML(){
-  const dl=ENGINE_DOWNLOAD?`<a class="btn-ghost" href="${esc(ENGINE_DOWNLOAD)}" target="_blank" rel="noopener noreferrer">Tải DarkTool-Engine.exe</a>`:'<span class="hint">Bản .exe đang chuẩn bị. Hiện có thể chạy từ mã nguồn (xem hướng dẫn bên dưới).</span>';
+  const dl=ENGINE_DOWNLOAD?`<a class="btn" href="${esc(ENGINE_DOWNLOAD)}" download="DarkTool-Engine.exe">Tải DarkTool-Engine.exe (Windows)</a>`:'<span class="hint">Bản .exe đang chuẩn bị. Hiện có thể chạy từ mã nguồn (xem hướng dẫn bên dưới).</span>';
   const form=(title,body)=>`<section class="card en-card"><h3>${title}</h3>${body}</section>`;
   return `<div class="page-head"><span class="pill">${ic('send',14)} APP MÁY TÍNH</span>
     <h1 style="margin-top:12px">Xử lý <span class="grad">nặng trên máy</span></h1>
