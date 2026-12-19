@@ -1817,9 +1817,20 @@ function xuSpend(u, amount, reason) {
   xuAdd(u, -amount, reason);
   return true;
 }
-const { createMailPortalHandler } = require('./mail-portal');
+const { createMailPortalHandler, secretOk: portalSecretOk } = require('./mail-portal');
+// Mở ticket hỗ trợ từ phía server (dùng cho nút "Báo mã lỗi" của Mail Portal)
+function openTicket(user, subject, text, category) {
+  const tickets = ticketList();
+  if (tickets.filter(t => t.owner === user && t.status !== 'closed').length >= 5) return { ok: false, error: 'Bạn đang có 5 ticket chưa đóng. Hãy đóng bớt ticket cũ trước.' };
+  if (!rateOk(ticketHits, user, 3, 600000)) return { ok: false, error: 'Bạn gửi ticket quá nhanh, chờ vài phút rồi thử lại.' };
+  const now = Date.now();
+  const t = { id: crypto.randomBytes(6).toString('hex'), owner: user, subject: clean(subject, 80), category: TK_CATS.includes(category) ? category : 'other', status: 'open', created: now, updated: now, ua: false, aa: true, msgs: [{ by: user, admin: false, text: clean(text, 2000), t: now }] };
+  tickets.unshift(t);
+  save();
+  return { ok: true, id: t.id };
+}
 const handleMailPortalApi = createMailPortalHandler({
-  authUser, isAdmin, readBody, send, fail, clean, xuBalance, xuSpend, xuAdd, save,
+  authUser, isAdmin, readBody, send, fail, clean, xuBalance, xuSpend, xuAdd, save, openTicket,
 });
 function refundLaunch(item) {
   if (item.costXu && !item.refunded) { xuAdd(item.owner, item.costXu, 'Hoàn xu: tool chưa được duyệt'); item.refunded = true; }
@@ -2287,6 +2298,7 @@ function tooMany(res, retrySec) {
 }
 // Trả về true nếu yêu cầu đã bị chặn (đã trả lời xong, không xử lý tiếp)
 function shieldGate(req, res) {
+  if (portalSecretOk(req)) return false; // tool nạp kho nội bộ (header x-portal-secret đúng) không bị giới hạn theo IP
   const ip = clientIP(req), now = Date.now();
   let r = shield.ips.get(ip);
   if (!r) {

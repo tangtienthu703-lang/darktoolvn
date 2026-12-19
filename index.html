@@ -1287,6 +1287,7 @@ html[data-accent="navy"]{--grad:linear-gradient(135deg,var(--violet),var(--blue)
             <a class="am-item" href="#/gaming"><span class="fi" data-ic="sparkle" data-s="16"></span>Dark Gaming Center</a>
             <a class="am-item" href="#/apps"><span class="fi" data-ic="layers" data-s="16"></span>Ứng dụng máy tính</a>
             <a class="am-item" href="#/donate"><span class="fi" data-ic="heart" data-s="16"></span>Ủng hộ</a>
+            <a class="am-item" href="#/mail"><span class="fi" data-ic="key" data-s="16"></span>Cổng mã</a>
             <a class="am-item" href="#/support"><span class="fi" data-ic="mail" data-s="16"></span>Hỗ trợ · Ticket</a>
             <a class="am-item" href="#/contact"><span class="fi" data-ic="send" data-s="16"></span>Liên hệ &amp; MXH</a>
             <a class="am-item" href="#/giftcode"><span class="fi" data-ic="tag" data-s="16"></span>Nhập Giftcode</a>
@@ -3087,7 +3088,7 @@ let CATS=uniq(TOOLS.map(t=>t.g));
 const WC_KEY='darktool_wc_v1',WC_UNLOCK='darktool_wc_unlock';
 const WC_DEF=()=>({ts:0,pin:'',ui:{c1:'',c2:'',c3:'',radius:'',zoom:100,brand:'',title:'',fav:'',font:'',calm:false,hideSig:false,css:''},cats:{off:[]},tools:{off:[]},pages:{off:[]},popup:{on:false,title:'',text:'',btn:'',link:'',id:1},notices:[],maint:{on:false,title:'Website đang bảo trì',msg:'Chúng tôi đang nâng cấp hệ thống. Vui lòng quay lại sau ít phút.',eta:''},ver:{current:'',history:[]},gifts:[]});
 const WC_PRESETS=[['Mặc định','#8b5cf6','#3b82f6','#22d3ee'],['Đỏ cam','#ef4444','#f97316','#facc15'],['Xanh lá','#10b981','#22c55e','#84cc16'],['Hồng tím','#ec4899','#a855f7','#f472b6'],['Xanh dương','#2563eb','#0ea5e9','#22d3ee']];
-const WC_TABS=[['overview','Tổng quan','settings'],['ui','Giao diện','palette'],['cats','Danh mục tool','layers'],['tools','Từng tool','layers'],['adtools','Tool online','tag'],['shop','Shop DT','tag'],['roles','Vai trò','tag'],['bdgadm','Huy hiệu','star'],['tickets','Ticket','mail'],['bugs','Báo lỗi tool','tag'],['faq','Câu hỏi AI','tag'],['pages','Ẩn/hiện trang','list'],['notice','Thông báo','bell'],['popup','Popup','bell'],['maint','Bảo trì','alert'],['ver','Phiên bản','list'],['gift','Giftcode','tag'],['data','Cấu hình','download'],['log','Nhật ký','list']];
+const WC_TABS=[['overview','Tổng quan','settings'],['ui','Giao diện','palette'],['cats','Danh mục tool','layers'],['tools','Từng tool','layers'],['adtools','Tool online','tag'],['shop','Shop DT','tag'],['roles','Vai trò','tag'],['bdgadm','Huy hiệu','star'],['tickets','Ticket','mail'],['mailstock','Kho mã','key'],['bugs','Báo lỗi tool','tag'],['faq','Câu hỏi AI','tag'],['pages','Ẩn/hiện trang','list'],['notice','Thông báo','bell'],['popup','Popup','bell'],['maint','Bảo trì','alert'],['ver','Phiên bản','list'],['gift','Giftcode','tag'],['data','Cấu hình','download'],['log','Nhật ký','list']];
 let WC_REMOTE=null,WC_SRV_MAINT=null,WC_TAB='overview',WC_DEPLOY=null,WC_TQ='',WC_TC='';
 function wcMerge(s){
   const b=WC_DEF();s=s||{};
@@ -3236,7 +3237,7 @@ function wcCopy(t,done){
   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done,fb);else fb();
 }
 /* ===== Website Control: mở rộng ===== */
-const WC_PAGES=['community','online','partner','badges','leaderboard','wallet','giftcode','contact','languages','gaming','os','devstudio','engine','apps','packs','video','image','pdf','builder','insights','multi','launch','donate','chat','shop','support'];
+const WC_PAGES=['community','online','partner','badges','leaderboard','wallet','giftcode','contact','languages','gaming','os','devstudio','engine','apps','packs','video','image','pdf','builder','insights','multi','launch','donate','chat','shop','support','mail'];
 const WC_COMMIT={overview:'Dong bo cau hinh',ui:'Cap nhat giao dien',cats:'Cap nhat danh muc tool',tools:'Cap nhat tool',pages:'Cap nhat trang',notice:'Cap nhat thong bao',popup:'Cap nhat popup',maint:'Cap nhat bao tri',ver:'Phat hanh phien ban',gift:'Cap nhat giftcode',data:'Cap nhat cau hinh',log:'Cap nhat cau hinh'};
 const wcPageOff=p=>wcCfg().pages.off.includes(p);
 const wcPageClosed=p=>p!=='dashboard'&&p!=='tool'&&p!=='admin'&&wcPageOff(p)&&!wcAdmin();
@@ -3501,6 +3502,65 @@ document.addEventListener('click',async e=>{
     WC_ROLES=r.data.roles;wcTab();refreshMe();toast('Đã gỡ vai trò.');
   }
 });
+/* Kho mã trong Website Control: tồn kho, nạp mã, thu hồi, tra đơn, đổi mã, hoàn xu, nhật ký */
+const WC_MS={stock:null,orders:null,q:'',log:null};
+async function wcMsLoad(){const r=await api('GET','/api/mail-portal/admin/stock');WC_MS.stock=r.ok?(r.data.items||[]):[];if(!r.ok)toast(r.data.error||'Không tải được kho mã.',false);wcTab()}
+const MS_ST={sold:'Đã bán',revoked:'Đã thu hồi',available:'Trong kho',reserved:'Đang giữ'};
+function wcMailStockTab(){
+  const st=WC_MS.stock||[];
+  const rows=st.length?st.map(x=>`<div class="wc-row" style="flex-wrap:wrap"><div style="min-width:0"><b>${esc(x.title)}</b><div class="hint">${esc(x.sku)} · ${x.priceXu} xu · trong kho ${x.available} · đã bán ${x.sold} · giữ ${x.reserved} · thu hồi ${x.revoked}</div></div><div style="display:flex;gap:8px;align-items:center"><input class="inp" type="number" min="1" placeholder="Tất cả" style="width:90px" data-ms-rqty="${esc(x.sku)}" aria-label="Số mã cần thu hồi"><button class="btn-ghost" type="button" data-ms-revoke="${esc(x.sku)}"${x.available?'':' disabled'}>Thu hồi mã trong kho</button></div></div>`).join(''):'<p class="hint">Kho chưa có mã nào.</p>';
+  const ord=WC_MS.orders===null?'':(WC_MS.orders.length?WC_MS.orders.map(x=>`<div class="wc-row" style="flex-wrap:wrap"><div style="min-width:0"><b style="font-family:monospace">${esc(x.code)}</b> <span class="tk-st ${x.status==='sold'?'open':'closed'}">${MS_ST[x.status]||esc(x.status)}</span><div class="hint">${esc(x.title)} · ${esc(x.orderId)} · @${esc(x.buyer)} · ${x.priceXu} xu${x.note?' · '+esc(x.note):''}</div></div>${x.status==='sold'?`<div style="display:flex;gap:8px"><button class="btn-ghost" type="button" data-ms-replace="${esc(x.id)}">Đổi mã</button><button class="btn-ghost" type="button" data-ms-refund="${esc(x.id)}">Hoàn xu</button></div>`:''}</div>`).join(''):'<p class="hint">Không tìm thấy đơn nào.</p>');
+  const log=WC_MS.log===null?'':(WC_MS.log.length?WC_MS.log.map(x=>`<div class="wc-row"><span><b>${esc(x.action)}</b> · @${esc(x.user)} · ${esc(x.detail)}</span><small class="hint">${tkAgo(x.t)}</small></div>`).join(''):'<p class="hint">Chưa có thao tác nào.</p>');
+  return `<div class="card" style="margin-bottom:14px"><h3 style="margin:0 0 4px">Tồn kho</h3><p class="hint">Mã được mã hóa khi lưu. Tool nạp kho tự động có thể gọi POST /api/mail-portal/admin/import kèm header x-portal-secret.</p>${rows}</div>
+  <div class="card" style="margin-bottom:14px"><h3 style="margin:0 0 4px">Nạp mã vào kho</h3><div style="display:grid;grid-template-columns:130px 1fr 110px;gap:10px"><input class="inp" id="msSku" maxlength="40" placeholder="SKU, vd: mail-a"><input class="inp" id="msTitle" maxlength="120" placeholder="Tên gói"><input class="inp" id="msPrice" type="number" min="1" placeholder="Giá (xu)"></div><textarea class="ta" id="msCodes" style="margin-top:10px;min-height:110px;font-family:monospace" placeholder="Mỗi dòng một mã (tối đa 500 mã mỗi lần)"></textarea><div class="btn-row"><button class="btn" id="msImport" type="button">Nạp vào kho</button></div></div>
+  <div class="card" style="margin-bottom:14px"><h3 style="margin:0 0 4px">Tra đơn, đổi mã, hoàn xu</h3><div style="display:flex;gap:8px;flex-wrap:wrap"><input class="inp" id="msQ" style="max-width:280px" maxlength="40" placeholder="Mã đơn MP-... hoặc tên người mua" value="${esc(WC_MS.q)}"><button class="btn" id="msFind" type="button">Tra cứu</button></div>${ord}</div>
+  <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h3 style="margin:0">Nhật ký</h3><button class="btn-ghost" id="msLog" type="button">${WC_MS.log===null?'Xem nhật ký':'Tải lại'}</button></div>${log}</div>`;
+}
+document.addEventListener('click',async e=>{
+  const t=e.target,A='/api/mail-portal/admin/';
+  const reload=async()=>{const r=await api('GET',A+'stock');if(r.ok)WC_MS.stock=r.data.items||[]};
+  const refind=async()=>{if(!WC_MS.q)return;const r=await api('GET',A+'orders?q='+encodeURIComponent(WC_MS.q));if(r.ok)WC_MS.orders=r.data.items||[]};
+  if(t.closest('#msImport')){
+    const sku=$('msSku').value.trim(),title=$('msTitle').value.trim(),priceXu=Number($('msPrice').value),codes=$('msCodes').value.split('\n').map(x=>x.trim()).filter(Boolean);
+    if(!sku||!title||!(priceXu>=1)||!codes.length)return toast('Nhập đủ SKU, tên gói, giá và ít nhất một mã.',false);
+    const r=await api('POST',A+'import',{sku,title,priceXu,codes});
+    if(!r.ok)return toast(r.data.error||'Không nạp được mã.',false);
+    await reload();wcTab();toast(`Đã nạp ${r.data.inserted}/${codes.length} mã (mã trùng được bỏ qua).`);return;
+  }
+  const rv=t.closest('[data-ms-revoke]');
+  if(rv){
+    const sku=rv.dataset.msRevoke,q=document.querySelector(`[data-ms-rqty="${sku}"]`),n=q&&q.value?Number(q.value):undefined;
+    if(!confirm(`Thu hồi ${n||'tất cả'} mã còn trong kho của gói ${sku}?`))return;
+    const r=await api('POST',A+'revoke',{sku,quantity:n});
+    if(!r.ok)return toast(r.data.error||'Không thu hồi được.',false);
+    await reload();wcTab();toast(`Đã thu hồi ${r.data.revoked} mã.`);return;
+  }
+  if(t.closest('#msFind')){
+    WC_MS.q=$('msQ').value.trim();if(!WC_MS.q)return toast('Nhập mã đơn hoặc tên người mua.',false);
+    const r=await api('GET',A+'orders?q='+encodeURIComponent(WC_MS.q));
+    if(!r.ok)return toast(r.data.error||'Không tra được đơn.',false);
+    WC_MS.orders=r.data.items||[];wcTab();return;
+  }
+  const rp=t.closest('[data-ms-replace]');
+  if(rp){
+    const reason=prompt('Lý do đổi mã:','Mã lỗi');if(reason===null)return;
+    const r=await api('POST',A+'replace',{itemId:rp.dataset.msReplace,reason});
+    if(!r.ok)return toast(r.data.error||'Không đổi được mã.',false);
+    await refind();await reload();wcTab();toast('Đã đổi sang mã mới, người mua xem ở lịch sử mã.');return;
+  }
+  const rf=t.closest('[data-ms-refund]');
+  if(rf){
+    const reason=prompt('Lý do hoàn xu:','Mã lỗi');if(reason===null)return;
+    const r=await api('POST',A+'refund',{itemId:rf.dataset.msRefund,reason});
+    if(!r.ok)return toast(r.data.error||'Không hoàn được xu.',false);
+    await refind();wcTab();toast(`Đã hoàn ${r.data.refunded} xu cho @${r.data.buyer}.`);return;
+  }
+  if(t.closest('#msLog')){
+    const r=await api('GET',A+'log');
+    if(!r.ok)return toast(r.data.error||'Không tải được nhật ký.',false);
+    WC_MS.log=r.data.items||[];wcTab();
+  }
+});
 /* Ticket trong Website Control: xem, trả lời, đổi trạng thái và xóa ticket của người dùng */
 let WC_TK=null,WC_TKF='all',WC_TKO='';
 async function wcTkLoad(){const r=await api('GET','/api/admin/tickets');WC_TK=r.ok?(r.data.tickets||[]):[];if(!r.ok)toast(r.data.error||'Không tải được ticket.',false);wcTab()}
@@ -3602,8 +3662,9 @@ function wcTab(){
   if(WC_TAB==='roles'&&WC_ROLES===null)return wcRolesLoad();
   if(WC_TAB==='bdgadm'&&WC_BADGES===null)return wcBadgesLoad();
   if(WC_TAB==='tickets'&&WC_TK===null)return wcTkLoad();
+  if(WC_TAB==='mailstock'&&WC_MS.stock===null)return wcMsLoad();
   document.querySelectorAll('[data-wc-tab]').forEach(b=>b.classList.toggle('on',b.dataset.wcTab===WC_TAB));
-  p.innerHTML=wcDeployHTML()+({overview:wcOverviewTab,tools:wcToolsTab,adtools:wcAdToolsTab,shop:wcShopTab,roles:wcRolesTab,bdgadm:wcBadgesTab,tickets:wcTicketsTab,bugs:wcBugsTab,faq:wcFaqTab,pages:wcPagesTab,popup:wcPopupTab,log:wcLogTab,ui:wcUiTab,cats:wcCatsTab,notice:wcNoticeTab,maint:wcMaintTab,ver:wcVerTab,gift:wcGiftTab,data:wcDataTab}[WC_TAB]||wcOverviewTab)();
+  p.innerHTML=wcDeployHTML()+({overview:wcOverviewTab,tools:wcToolsTab,adtools:wcAdToolsTab,shop:wcShopTab,roles:wcRolesTab,bdgadm:wcBadgesTab,tickets:wcTicketsTab,mailstock:wcMailStockTab,bugs:wcBugsTab,faq:wcFaqTab,pages:wcPagesTab,popup:wcPopupTab,log:wcLogTab,ui:wcUiTab,cats:wcCatsTab,notice:wcNoticeTab,maint:wcMaintTab,ver:wcVerTab,gift:wcGiftTab,data:wcDataTab}[WC_TAB]||wcOverviewTab)();
 }
 const wcSw=(on,attr)=>`<button class="wc-sw ${on?'on':''}" type="button" role="switch" aria-checked="${on?'true':'false'}" ${attr}></button>`;
 function wcUiTab(){
@@ -3841,7 +3902,7 @@ const PAGES=[
 {n:'Tổng quan',h:'#/dashboard',i:'home',g:'Trang'},
 {n:'Yêu thích',h:'#/favorites',i:'star',g:'Trang'},
 {n:'Lịch sử',h:'#/history',i:'clock',g:'Trang'},
-{n:'Hỗ trợ · Ticket',h:'#/support',i:'mail',g:'Trang'},{n:'Liên hệ & Mạng xã hội',h:'#/contact',i:'send',g:'Trang'},
+{n:'Cổng mã',h:'#/mail',i:'key',g:'Trang'},{n:'Hỗ trợ · Ticket',h:'#/support',i:'mail',g:'Trang'},{n:'Liên hệ & Mạng xã hội',h:'#/contact',i:'send',g:'Trang'},
 {n:'Nhập Giftcode',h:'#/giftcode',i:'tag',g:'Trang'},
 {n:'Hồ sơ',h:'#/profile',i:'user',g:'Trang'},
 {n:'Cài đặt',h:'#/settings',i:'settings',g:'Trang'},
@@ -5492,7 +5553,7 @@ function parseHash(){
   const um=h.match(/^\/user\/([A-Za-z0-9_.\-]{1,40})$/);
   if(um)return{page:'user',name:um[1]};
   if(h==='/music')return{page:'dashboard'};
-  if(['/insights','/image','/pdf','/builder','/launch','/online','/partner','/wallet','/leaderboard','/badges','/engine','/packs','/gaming','/devstudio','/os','/video','/donate','/apps','/privacy','/terms','/admin','/giftcode','/support'].includes(h))return{page:h.slice(1)};
+  if(['/insights','/image','/pdf','/builder','/launch','/online','/partner','/wallet','/leaderboard','/badges','/engine','/packs','/gaming','/devstudio','/os','/video','/donate','/apps','/privacy','/terms','/admin','/giftcode','/support','/mail'].includes(h))return{page:h.slice(1)};
   const p=h.replace(/^\//,'');
   if(['favorites','history','contact','profile','settings','languages','community','shop'].includes(p))return{page:p};
   if(p==='chat')return{page:'community'};
@@ -5581,7 +5642,7 @@ function route(){
   updateActive();crumbs(r);closeMenu();
   if(wcPageClosed(r.page))$('view').innerHTML=wcClosedHTML(r.page);else render(r);window.scrollTo(0,0);
 }
-const PAGE_NAMES={shop:'Shop DT',dashboard:'Khám Phá',os:'DarkTool OS',devstudio:'Dark Dev Studio',gaming:'Dark Gaming Center',engine:'App máy tính',packs:'Gói tool',user:'Hồ sơ',wallet:'Nạp xu',leaderboard:'Bảng xếp hạng',giftcode:'Nhập Giftcode',badges:'Huy hiệu',support:'Hỗ trợ · Ticket',online:'Tool online',partner:'Sản phẩm đối tác',launch:'Đăng & Ra mắt tool',favorites:'Yêu thích',history:'Lịch sử',contact:'Liên hệ & Mạng xã hội',profile:'Hồ sơ',settings:'Cài đặt',novamail:'NovaMails · Dịch vụ Mail',languages:'Ngôn ngữ thế giới',community:'Cộng đồng & Góp ý',multi:'Chế độ Đa nhiệm',insights:'Dashboard thông minh',builder:'Tạo tool của bạn',video:'Video Studio',donate:'Ủng hộ DARKTOOL',apps:'Ứng dụng máy tính',chat:'Chat chung',privacy:'Chính sách bảo mật',terms:'Điều khoản sử dụng',admin:'Quản trị',image:'Image Studio',pdf:'PDF Studio','404':'Không tìm thấy'};
+const PAGE_NAMES={shop:'Shop DT',dashboard:'Khám Phá',os:'DarkTool OS',devstudio:'Dark Dev Studio',gaming:'Dark Gaming Center',engine:'App máy tính',packs:'Gói tool',user:'Hồ sơ',wallet:'Nạp xu',leaderboard:'Bảng xếp hạng',giftcode:'Nhập Giftcode',badges:'Huy hiệu',support:'Hỗ trợ · Ticket',mail:'Cổng mã',online:'Tool online',partner:'Sản phẩm đối tác',launch:'Đăng & Ra mắt tool',favorites:'Yêu thích',history:'Lịch sử',contact:'Liên hệ & Mạng xã hội',profile:'Hồ sơ',settings:'Cài đặt',novamail:'NovaMails · Dịch vụ Mail',languages:'Ngôn ngữ thế giới',community:'Cộng đồng & Góp ý',multi:'Chế độ Đa nhiệm',insights:'Dashboard thông minh',builder:'Tạo tool của bạn',video:'Video Studio',donate:'Ủng hộ DARKTOOL',apps:'Ứng dụng máy tính',chat:'Chat chung',privacy:'Chính sách bảo mật',terms:'Điều khoản sử dụng',admin:'Quản trị',image:'Image Studio',pdf:'PDF Studio','404':'Không tìm thấy'};
 function crumbs(r){
   const t=r.page==='tool'&&TOOLS.find(x=>x.id===r.id);
   $('crumbs').innerHTML=t?`<span>${PAGE_NAMES.dashboard}</span> / <b>${esc(t.name)}</b>`:`<b>${PAGE_NAMES[r.page]}</b>`;
@@ -5621,6 +5682,7 @@ function render(r){
   else if(r.page==='admin'){v.innerHTML=adminHTML();initAdmin()}
   else if(r.page==='giftcode'){v.innerHTML=giftHTML()}
   else if(r.page==='support'){v.innerHTML=supportHTML();initSupport()}
+  else if(r.page==='mail'){v.innerHTML=mailPageHTML();initMailPage()}
   else if(r.page==='shop'){v.innerHTML=shopHTML();initShop()}
   else if(r.page==='history')v.innerHTML=histHTML();
   else if(r.page==='contact')v.innerHTML=contactHTML();
@@ -7032,6 +7094,54 @@ document.addEventListener('click',async e=>{
     const r=await api('POST',`/api/tickets/${TK.det.id}/close`);
     if(!r.ok)return toast(r.data.error||'Không đóng được ticket.',false);
     TK.det=r.data.ticket;tkRender();toast('Đã đóng ticket.');
+  }
+});
+
+/* ===== Cổng mã (Mail Portal): xem gói, mua bằng xu, xem lại mã đã mua, báo mã lỗi ===== */
+const MP={pk:[],mine:[],last:null};
+const mpCopy=async t=>{try{await navigator.clipboard.writeText(t);toast('Đã sao chép.')}catch(e){toast('Không sao chép được, hãy chọn và sao chép thủ công.',false)}};
+function mailPageHTML(){return `<div class="page-head"><span class="pill">${ic('key',14)} CỔNG MÃ</span><h1 style="margin-top:12px">Kho <span class="grad">mã</span> nội bộ</h1><p>Chọn gói, mua bằng xu và nhận mã ngay. Mã không dùng được? Bấm "Báo lỗi" để gửi ticket cho quản trị viên.</p></div><div id="mpBody"></div>`}
+async function initMailPage(){
+  const b=$('mpBody');if(!b)return;
+  if(!SRV.on){b.innerHTML='<p class="hint">Cổng mã cần chạy qua máy chủ DARKTOOL.</p>';return}
+  b.innerHTML='<p class="hint">Đang tải...</p>';MP.last=null;await mpLoad();
+}
+async function mpLoad(){
+  const [a,c]=await Promise.all([api('GET','/api/mail-portal/packages'),api('GET','/api/mail-portal/mine')]);
+  if(!$('mpBody'))return;
+  if(!a.ok){$('mpBody').innerHTML=`<p class="hint">${esc(a.data.error||'Không tải được kho mã.')}</p>`;return}
+  MP.pk=a.data.items||[];MP.mine=c.ok?(c.data.items||[]):[];mpRender();
+}
+function mpRender(){
+  const b=$('mpBody');if(!b)return;
+  const pk=MP.pk.length?MP.pk.map(x=>`<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px"><div style="min-width:0"><b style="overflow-wrap:anywhere">${esc(x.title)}</b><div class="hint">${esc(x.sku)} · ${x.priceXu} xu/mã · còn ${x.stock} mã</div></div><div style="display:flex;gap:8px;align-items:center"><input class="inp" type="number" min="1" max="20" value="1" style="width:76px" data-mp-qty="${esc(x.sku)}" aria-label="Số lượng"><button class="btn" type="button" data-mp-buy="${esc(x.sku)}"${x.stock<1?' disabled':''}>${x.stock<1?'Hết mã':'Mua'}</button></div></div>`).join(''):'<p class="hint">Chưa có gói nào trong kho.</p>';
+  const last=MP.last?`<div class="card" style="margin-bottom:14px;border-color:rgba(34,197,94,.5)"><h3 style="margin:0 0 4px">Đã mua ${MP.last.quantity} mã · đơn ${esc(MP.last.orderId)}</h3><p class="hint">Đã trừ ${MP.last.totalXu} xu. Hãy lưu mã lại, bạn cũng xem được ở lịch sử bên dưới.</p><textarea class="ta" id="mpLast" readonly style="min-height:90px;font-family:monospace">${esc(MP.last.codes.join('\n'))}</textarea><div class="btn-row"><button class="btn" type="button" data-mp-copyall="mpLast">Sao chép tất cả</button></div></div>`:'';
+  const hist=MP.mine.length?MP.mine.map(x=>`<div class="tk-item" style="cursor:default"><div style="min-width:0"><b style="font-family:monospace">${esc(x.codeValue)}</b><small>${esc(x.title)} · ${esc(x.orderId)} · ${tkAgo(x.soldAt)}</small></div><span style="display:flex;gap:6px"><button class="btn-ghost" type="button" data-mp-copy="${esc(x.codeValue)}">Sao chép</button><button class="btn-ghost" type="button" data-mp-report="${esc(x.id)}">Báo lỗi</button></span></div>`).join(''):'<p class="hint">Bạn chưa mua mã nào.</p>';
+  b.innerHTML=`${last}<h3 style="margin:0 0 10px">Các gói đang bán</h3>${pk}<h3 style="margin:22px 0 4px">Mã đã mua</h3><div>${hist}</div>`;
+}
+document.addEventListener('click',async e=>{
+  const t=e.target;
+  const buy=t.closest('[data-mp-buy]');
+  if(buy){
+    const sku=buy.dataset.mpBuy,q=document.querySelector(`[data-mp-qty="${sku}"]`),quantity=Math.round(Number(q&&q.value));
+    if(!(quantity>=1&&quantity<=20))return toast('Số lượng phải từ 1 đến 20.',false);
+    const p=MP.pk.find(x=>x.sku===sku);
+    if(p&&!confirm(`Mua ${quantity} mã "${p.title}" với giá ${p.priceXu*quantity} xu?`))return;
+    buy.disabled=true;
+    const r=await api('POST','/api/mail-portal/claim',{sku,quantity});
+    buy.disabled=false;
+    if(!r.ok)return toast(r.data.error||'Không mua được mã.',false);
+    MP.last=r.data;toast('Mua thành công.');if(typeof refreshMe==='function')refreshMe();await mpLoad();return;
+  }
+  const cp=t.closest('[data-mp-copy]');if(cp){mpCopy(cp.dataset.mpCopy);return}
+  const ca=t.closest('[data-mp-copyall]');if(ca){mpCopy($(ca.dataset.mpCopyall).value);return}
+  const rp=t.closest('[data-mp-report]');
+  if(rp){
+    const note=prompt('Mô tả lỗi của mã này (ví dụ: đăng nhập không được):','');
+    if(note===null)return;
+    const r=await api('POST','/api/mail-portal/report',{itemId:rp.dataset.mpReport,note});
+    if(!r.ok)return toast(r.data.error||'Không gửi được báo lỗi.',false);
+    toast('Đã gửi ticket báo lỗi. Xem phản hồi ở mục Hỗ trợ · Ticket.');
   }
 });
 
