@@ -2030,8 +2030,8 @@ async function ytVideoInfo(id) {
 
 // ---------- Quản trị, sao lưu, chống spam ----------
 const ADMINS = (process.env.ADMIN_USERS || '').split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
-// Admin theo email (mặc định tangtienthu703@gmail.com, đổi bằng ADMIN_EMAILS) hoặc theo tên đăng nhập trong ADMIN_USERS
-const ADMIN_EMAILS = (process.env.ADMIN_EMAILS || 'tangtienthu703@gmail.com').split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
+// Admin theo email (mặc định darktoolvn@gmail.com, đổi bằng ADMIN_EMAILS) hoặc theo tên đăng nhập trong ADMIN_USERS
+const ADMIN_EMAILS = (process.env.ADMIN_EMAILS || 'darktoolvn@gmail.com').split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
 const isAdmin = k => ADMINS.includes(k) || ADMIN_EMAILS.includes(String((db.users[k] || {}).email || ''));
 const AT_MAX = 50;
 const AT_URL_RE = /^https?:\/\/[^\s]{3,300}$/i;

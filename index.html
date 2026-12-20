@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>DARKTOOL · 320+ All-in-One Web Tools</title>
+<title>DARKTOOL · 360+ All-in-One Web Tools</title>
 <meta name="theme-color" content="#000000">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;650;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -5267,14 +5267,14 @@ function initBgm(){
 }
 
 /* Dấu ấn tác giả: sửa AUTHOR và CHANGELOG cho đúng với bạn */
-const AUTHOR={name:'Tiến Thư',github:'https://github.com/tangtienthu703-lang',email:'tangtienthu703@gmail.com'};
+const AUTHOR={name:'Tiến Thư',github:'https://github.com/tangtienthu703-lang',email:'darktoolvn@gmail.com'};
 const CHANGELOG=[
   {v:'v2.0',d:'28/11/2026',t:'Làm lại giao diện: tông đất nung thay cho neon, bố cục bento, chữ Be Vietnam Pro. Thêm Dashboard thông minh, Image Studio, PDF Studio (ghép và tách trang), tạo tool riêng (xuất/nhập JSON), nhạc nền và đổi ngôn ngữ giao diện.'},
   // Thêm mục mới lên đầu danh sách, ví dụ: {v:'v2.1',d:'dd/mm/yyyy',t:'Nội dung thay đổi, viết theo cách bạn nói.'}
 ];
 function sigHTML(){
   return `<div>Code bởi <b>${esc(AUTHOR.name)}</b> · Phiên bản <b>${esc(wcVerCur())}</b> · Cập nhật lần cuối ${esc(wcVerList()[0].d)} · <a href="${esc(AUTHOR.github)}" target="_blank" rel="noopener">GitHub</a> · <a href="#/donate">Ủng hộ</a></div>
-  <div>Hỗ trợ: <a href="mailto:tangtienthu703@gmail.com">tangtienthu703@gmail.com</a> · <a href="https://discord.gg/4mqSXs3Gjt" target="_blank" rel="noopener">Discord hỗ trợ</a></div>
+  <div>Hỗ trợ: <a href="mailto:darktoolvn@gmail.com">darktoolvn@gmail.com</a> · <a href="https://discord.gg/4mqSXs3Gjt" target="_blank" rel="noopener">Discord hỗ trợ</a></div>
   <p class="sig-note">Làm trong lúc rảnh nên còn vài chỗ chưa mượt. Thấy gì lệch thì góp ý ở mục Cộng đồng nhé.</p>
   <details><summary>Nhật ký thay đổi</summary>${wcVerList().map(c=>`<div class="sig-log"><b>${esc(c.v)}</b> <small>${esc(c.d)}</small><p>${esc(c.t)}</p></div>`).join('')}</details>`;
 }
@@ -5808,7 +5808,7 @@ function privacyHTML(){
     ['Thống kê','Chỉ đếm tổng số lượt truy cập. Không lưu địa chỉ IP hay danh tính người truy cập. Máy chủ chỉ giữ IP trong bộ nhớ tạm để chống spam.'],
     ['Sao lưu','Máy chủ tự sao lưu dữ liệu tài khoản và góp ý mỗi ngày, giữ 14 bản gần nhất.'],
     ['Quyền của bạn','Khi dùng máy chủ, bạn có thể đổi mật khẩu hoặc xóa tài khoản trong mục Cài đặt. Xóa tài khoản sẽ xóa cả góp ý của bạn.'],
-    ['Liên hệ','Thắc mắc về dữ liệu: tangtienthu703@gmail.com'],
+    ['Liên hệ','Thắc mắc về dữ liệu: darktoolvn@gmail.com'],
   ];
   return `<div class="page-head"><h1>Chính sách bảo mật</h1><p>Trang này giải thích dữ liệu của bạn được lưu ở đâu và dùng để làm gì. Cập nhật lần cuối: 17/12/2026.</p></div>`+
     items.map(([t,d])=>`<section class="card" style="margin-bottom:12px"><h3 style="margin:0 0 6px">${esc(t)}</h3><p class="hint" style="margin:0;line-height:1.7">${esc(d)}</p></section>`).join('');
@@ -5825,7 +5825,7 @@ function termsHTML(){
     ['8. Giới hạn trách nhiệm','Bạn tự chịu rủi ro khi dùng công cụ, nhất là với dữ liệu quan trọng, hãy sao lưu trước khi xử lý. Trong phạm vi pháp luật cho phép, DARKTOOL không chịu trách nhiệm cho thiệt hại gián tiếp phát sinh từ việc sử dụng hoặc không sử dụng được dịch vụ.'],
     ['9. Tạm khóa và xóa tài khoản','Chúng tôi có thể cảnh báo, hạn chế hoặc khóa tài khoản vi phạm điều khoản. Bạn có thể tự xóa tài khoản trong mục Cài đặt bất cứ lúc nào.'],
     ['10. Thay đổi điều khoản','Điều khoản có thể được cập nhật. Việc tiếp tục sử dụng sau khi cập nhật nghĩa là bạn chấp nhận nội dung mới.'],
-    ['11. Liên hệ','Thắc mắc về điều khoản: tangtienthu703@gmail.com'],
+    ['11. Liên hệ','Thắc mắc về điều khoản: darktoolvn@gmail.com'],
   ];
   return `<div class="page-head"><h1>Điều khoản sử dụng</h1><p>Vui lòng đọc kỹ trước khi sử dụng DARKTOOL. Cập nhật lần cuối: 17/12/2026.</p></div>`+
     items.map(([t,d])=>`<section class="card" style="margin-bottom:12px"><h3 style="margin:0 0 6px">${esc(t)}</h3><p class="hint" style="margin:0;line-height:1.7">${esc(d)}</p></section>`).join('');
@@ -8793,7 +8793,7 @@ function novaMailHTML(){
   <div class="rel">
     <a class="rel-link" href="https://novamails.github.io/website/" target="_blank" rel="noopener noreferrer"><span>Trang chủ / Bảng giá NovaMails</span>↗</a>
     <a class="rel-link" href="https://t.me/novamails" target="_blank" rel="noopener noreferrer"><span>Nhóm Telegram NovaMails</span>↗</a>
-    <a class="rel-link" href="mailto:tangtienthu703@gmail.com"><span>Email tiếp nhận đơn hàng được công bố trên website</span>↗</a>
+    <a class="rel-link" href="mailto:darktoolvn@gmail.com"><span>Email tiếp nhận đơn hàng được công bố trên website</span>↗</a>
   </div>
   <p class="hint">Lưu ý: DarkTool chỉ liên kết và giới thiệu dịch vụ bên ngoài; việc đặt hàng, thanh toán, giao file và hỗ trợ được thực hiện trên website / kênh chính thức của NovaMails. Không có API công khai được tích hợp trong file HTML này.</p>
 </div>`;
@@ -8806,7 +8806,7 @@ function contactHTML(){
     {name:'Facebook',handle:'facebook.com/tien.thu.1008',url:'https://www.facebook.com/tien.thu.1008',bg:'linear-gradient(135deg,#1877f2,#3b82f6)',badge:'FB'},
     {name:'GitHub',handle:'github.com/tangtienthu703-lang',url:'https://github.com/tangtienthu703-lang',bg:'linear-gradient(135deg,#334155,#0f172a)',badge:'GH'},
     {name:'Telegram Channel',handle:'t.me/novamails',url:'https://t.me/novamails',bg:'linear-gradient(135deg,#0ea5e9,#0284c7)',badge:'TG'},
-    {name:'Email hỗ trợ',handle:'tangtienthu703@gmail.com',url:'mailto:tangtienthu703@gmail.com',bg:'linear-gradient(135deg,#334155,#0f172a)',badge:'@'},
+    {name:'Email hỗ trợ',handle:'darktoolvn@gmail.com',url:'mailto:darktoolvn@gmail.com',bg:'linear-gradient(135deg,#334155,#0f172a)',badge:'@'},
     {name:'Discord hỗ trợ',handle:'discord.gg/4mqSXs3Gjt',url:'https://discord.gg/4mqSXs3Gjt',bg:'linear-gradient(135deg,#5865f2,#3c45a5)',badge:'DC'}
   ];
   return `
@@ -8817,7 +8817,7 @@ function contactHTML(){
     <h2>Tiến Thư <span class="grad">· Admin DarkTool</span></h2>
     <p>Phát triển web &amp; chia sẻ công cụ tiện ích miễn phí. Mọi góp ý hoặc báo lỗi công cụ vui lòng nhắn tin trực tiếp qua các kênh bên dưới.</p>
     <div class="contact-meta">
-      <span class="meta-pill" style="cursor:pointer" onclick="copyText('tangtienthu703@gmail.com')" title="Nhấn để sao chép email">${ic('send',15)} tangtienthu703@gmail.com</span>
+      <span class="meta-pill" style="cursor:pointer" onclick="copyText('darktoolvn@gmail.com')" title="Nhấn để sao chép email">${ic('send',15)} darktoolvn@gmail.com</span>
       <a class="meta-pill" href="https://zyo.lol/tienthu" target="_blank" rel="noopener" style="text-decoration:none">${ic('globe',15)} zyo.lol/tienthu</a>
     </div>
   </div>
