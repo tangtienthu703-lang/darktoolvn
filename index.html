@@ -4522,7 +4522,7 @@ const SUP_TG_URL='https://t.me/+4rKKGmf00iliYzA1';   // dán link Telegram (ví 
 const SUP_DC_URL='https://discord.com/invite/4mqSXs3Gjt';   // dán link mời Discord (ví dụ https://discord.gg/xxxx) vào đây; để trống thì ẩn nút
 const SUP_FB_URL='https://www.facebook.com/tien.thu.1008';   // link Facebook (để trống thì ẩn nút)
 function supInit(){const tg=$('supTg'),dc=$('supDc'),fb=$('supFb');if(tg){tg.hidden=!SUP_TG_URL;tg.href=SUP_TG_URL||'#'}if(dc){dc.hidden=!SUP_DC_URL;dc.href=SUP_DC_URL||'#'}if(fb){fb.hidden=!SUP_FB_URL;fb.href=SUP_FB_URL||'#'}}
-const TN_TABS=[['#/dashboard','Khám Phá'],['#/community','Cộng Đồng'],['#/online','Tool Online'],['#/partner','Sản Phẩm'],['#/shop','Shop DT'],['#/badges','Huy Hiệu'],['#/leaderboard','Bảng Xếp Hạng'],['#/rooms','Phòng Nghe'],['#/aihub','AI Hub']];
+const TN_TABS=[['#/dashboard','Khám Phá'],['#/community','Cộng Đồng'],['#/online','Tool Online'],['#/partner','Sản Phẩm'],['#/shop','Shop DT'],['#/badges','Huy Hiệu'],['#/leaderboard','Bảng Xếp Hạng'],['#/rooms','Phòng Nghe'],['#/aihub','AI Hub'],['#/codeai','Trợ Lý Code'],['#/analytics','Thống Kê']];
 function buildNav(){supInit();
   const tabs=$('tnTabs');if(!tabs)return;
   tabs.innerHTML=TN_TABS.filter(([h])=>!wcPageOff(h.slice(2))).map(([h,l])=>`<a href="${h}">${l}</a>`).join('');
