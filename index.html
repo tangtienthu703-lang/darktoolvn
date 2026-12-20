@@ -3072,31 +3072,189 @@ const NEW_SPECS=[
   });
   m.addEventListener('wheel',e=>{e.preventDefault();wheel+=e.deltaY>0?1:-1;paintM()},{passive:false});
  }],
- ['logomaker','Tạo logo gaming',"Dark Gaming Center",'palette','Tạo logo chữ phong cách gaming với màu gradient, viền và hiệu ứng phát sáng. Tải về SVG hoặc PNG.','Nhập tên, chọn kiểu chữ và màu, xem trước rồi tải về.',
+ ['logomaker','Tạo logo',"Dark Gaming Center",'palette','Tạo logo theo 8 phong cách và 7 kiểu bố cục: chữ, khiên, vòng tròn, lục giác, biểu tượng kèm chữ, biểu tượng trên chữ và monogram. Có 8 biểu tượng sẵn. Tải về SVG hoặc PNG, nền tối, sáng hoặc trong suốt.','Nhập tên, chọn phong cách, bố cục và biểu tượng rồi tải về. Bấm Ngẫu nhiên để có gợi ý nhanh.',
 `<label class="lbl" for="lgText">Tên logo</label><input class="inp" id="lgText" maxlength="16" value="DARK">
-<div class="two"><div><label class="lbl" for="lgFont">Kiểu chữ</label><select class="inp" id="lgFont"><option value="Impact, 'Arial Black', sans-serif">Đậm mạnh</option><option value="'Arial Black', Arial, sans-serif">Tròn đậm</option><option value="Georgia, 'Times New Roman', serif">Cổ điển</option><option value="'Courier New', monospace">Kỹ thuật</option></select></div><div><label class="lbl" for="lgGlow">Hiệu ứng</label><select class="inp" id="lgGlow"><option value="0">Không</option><option value="1">Phát sáng</option></select></div></div>
+<label class="lbl" for="lgSub">Dòng phụ (không bắt buộc)</label><input class="inp" id="lgSub" maxlength="24" placeholder="Ví dụ: GAMING CENTER">
+<div id="lgRoot">
+<label class="lbl">Phong cách</label><div class="chips" id="lgStyles"></div>
+<label class="lbl">Kiểu bố cục</label><div class="chips" id="lgLayouts"></div>
+<label class="lbl">Biểu tượng</label><div class="chips" id="lgIcons"></div>
 <div class="two"><div><label class="lbl" for="lgC1">Màu 1</label><input class="inp" id="lgC1" type="color" value="#a78bfa" style="height:44px;padding:4px"></div><div><label class="lbl" for="lgC2">Màu 2</label><input class="inp" id="lgC2" type="color" value="#22d3ee" style="height:44px;padding:4px"></div></div>
-<div class="two"><div><label class="lbl" for="lgLine">Màu viền</label><input class="inp" id="lgLine" type="color" value="#000000" style="height:44px;padding:4px"></div><div><label class="lbl" for="lgSize">Cỡ chữ</label><input class="inp" id="lgSize" type="number" min="40" max="200" value="120"></div></div>
-<div id="lgPrev" style="display:grid;place-items:center;height:220px;background:#0b0b0f;border-radius:14px;margin-top:10px;overflow:hidden"></div>
-<div class="btn-row"><button class="btn" id="lgPng" type="button">Tải PNG</button><button class="btn-ghost" id="lgSvg" type="button">Tải SVG</button></div>`,
+<div class="two"><div><label class="lbl" for="lgLine">Màu viền</label><input class="inp" id="lgLine" type="color" value="#000000" style="height:44px;padding:4px"></div><div><label class="lbl" for="lgBg">Nền</label><select class="inp" id="lgBg"><option value="dark">Tối</option><option value="light">Sáng</option><option value="none">Trong suốt</option></select></div></div>
+<div class="two"><div><label class="lbl" for="lgSize">Cỡ chữ (40 đến 200)</label><input class="inp" id="lgSize" type="number" min="40" max="200" value="120"></div><div><label class="lbl">Bảng màu nhanh</label><div class="chips" id="lgPals"></div></div></div>
+<div id="lgPrev" style="display:grid;place-items:center;min-height:220px;border-radius:14px;margin-top:10px;overflow:hidden;padding:12px;background:#0b0b0f"></div>
+<div class="btn-row"><button class="btn-ghost" id="lgRand" type="button">Ngẫu nhiên</button><button class="btn" id="lgPng" type="button">Tải PNG</button><button class="btn-ghost" id="lgSvg" type="button">Tải SVG</button></div>
+</div>`,
 ()=>{
-  const svgLogo=()=>{
-    const t=esc(($('lgText').value||'DARK').slice(0,16));
-    const f=$('lgFont').value.replace(/"/g,'');
-    const c1=$('lgC1').value,c2=$('lgC2').value,ln=$('lgLine').value;
-    const sz=Math.max(40,Math.min(200,Number($('lgSize').value)||120));
-    const W=Math.max(300,Math.round(t.length*sz*0.72+sz*0.6)),H=Math.round(sz*1.5);
-    const glow=$('lgGlow').value==='1';
-    const filt=glow?`<filter id="lgF" x="-20%" y="-40%" width="140%" height="180%"><feGaussianBlur stdDeviation="${Math.round(sz*0.04)}" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>`:'';
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="max-width:90%;height:auto"><defs><linearGradient id="lgG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient>${filt}</defs><text x="${W/2}" y="${Math.round(H*0.74)}" text-anchor="middle" font-family="${f}" font-weight="900" font-size="${sz}" fill="url(#lgG)" stroke="${ln}" stroke-width="${Math.max(1,Math.round(sz*0.04))}" paint-order="stroke"${glow?' filter="url(#lgF)"':''}>${t}</text></svg>`;
+  const LG_STYLES={
+    neon:{name:'Neon gaming',font:"Impact, 'Arial Black', sans-serif",w:900,up:1,track:0.02,fill:'grad',stroke:0.035,glow:1},
+    esports:{name:'Thể thao',font:"'Arial Black', Arial, sans-serif",w:900,up:1,track:0,fill:'grad',stroke:0.06,skew:-12,shadow:1},
+    retro:{name:'Retro 80s',font:"'Trebuchet MS', Verdana, sans-serif",w:900,up:1,track:0.03,fill:'grad',stroke:0.025,shadow:1,stripes:1},
+    cyber:{name:'Công nghệ',font:"'Courier New', Consolas, monospace",w:700,up:1,track:0.12,fill:'solid',glitch:1},
+    luxury:{name:'Sang trọng',font:"Georgia, 'Times New Roman', serif",w:700,up:1,track:0.12,fill:'grad',stroke:0.012,frame:1},
+    minimal:{name:'Tối giản',font:"Arial, Helvetica, sans-serif",w:400,up:0,track:0.04,fill:'solid'},
+    cartoon:{name:'Hoạt hình',font:"'Arial Rounded MT Bold', 'Trebuchet MS', sans-serif",w:900,up:0,track:0,fill:'solid',stroke:0.09,shadow:1,tilt:-5},
+    metal:{name:'Kim loại 3D',font:"Impact, 'Arial Black', sans-serif",w:900,up:1,track:0.02,fill:'grad',stroke:0.012,extrude:1}
   };
-  const paint=()=>{$('lgPrev').innerHTML=svgLogo()};
-  ['lgText','lgFont','lgGlow','lgC1','lgC2','lgLine','lgSize'].forEach(id=>$(id).addEventListener('input',paint));
-  ['lgFont','lgGlow'].forEach(id=>$(id).addEventListener('change',paint));
-  $('lgPng').addEventListener('click',()=>gamingToPng(svgLogo(),'logo.png',1200));
-  $('lgSvg').addEventListener('click',()=>download('logo.svg',new Blob([svgLogo()],{type:'image/svg+xml'})));
-  paint();
- }],
+  const LG_LAYOUTS={word:'Chữ',shield:'Khiên',circle:'Vòng tròn',hex:'Lục giác',iconWord:'Biểu tượng + chữ',iconStack:'Biểu tượng trên chữ',mono:'Monogram'};
+  const LG_ICONS={
+    none:{n:'Không',d:''},
+    bolt:{n:'Sét',d:'M13 2 4 14h7l-1 8 9-12h-7z'},
+    star:{n:'Sao',d:'M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7L12 17.3 5.8 20.9l1.6-7L2 9.2l7.1-.6z'},
+    crown:{n:'Vương miện',d:'M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z'},
+    flame:{n:'Lửa',d:'M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5.3 1.5 1 2.5 2 3C11 9 11 6 12 2z'},
+    diamond:{n:'Kim cương',d:'M6 3h12l4 6-10 12L2 9z'},
+    shield:{n:'Khiên',d:'M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z'},
+    heart:{n:'Trái tim',d:'M12 21C5 15.5 2 12.5 2 8.5 2 5.5 4.5 3.5 7 3.5c2 0 3.8 1.2 5 3 1.2-1.8 3-3 5-3 2.5 0 5 2 5 5 0 4-3 7-10 12.5z'},
+    sword:{n:'Kiếm',d:'M12 1l2 12h-4zM7 14h10v2H7zM11 16h2v6h-2z'}
+  };
+  const LG_PALS=[['#a78bfa','#22d3ee'],['#f97316','#facc15'],['#ef4444','#f59e0b'],['#22c55e','#06b6d4'],['#ec4899','#8b5cf6'],['#e5e7eb','#64748b'],['#fbbf24','#b45309'],['#38bdf8','#1e3a8a']];
+  const shade=(hex,f)=>{const v=parseInt(hex.slice(1),16);return '#'+[v>>16&255,v>>8&255,v&255].map(x=>Math.round(x*f).toString(16).padStart(2,'0')).join('')};
+  const f1=v=>Number(v).toFixed(1);
+
+  const lgRender=o=>{
+    const st=LG_STYLES[o.style]||LG_STYLES.neon, c1=o.c1, c2=o.c2, ln=o.ln, fs=o.size;
+    const raw=(o.text||'').trim().slice(0,16)||'LOGO';
+    const main=st.up?raw.toUpperCase():raw;
+    const n=[...main].length, adv=0.74+st.track, pad=fs*0.5;
+    const sRaw=(o.sub||'').trim().slice(0,24), sN=[...sRaw].length;
+    const txt=esc(main), subT=esc(sRaw);
+    const subW=cnt=>cnt*0.89*fs*0.28;
+    const ICN=LG_ICONS[o.icon]?LG_ICONS[o.icon].d:'';
+    const ICNx=ICN||LG_ICONS.bolt.d;
+    const mainFill=st.fill==='grad'?'url(#lgG)':c1;
+
+    const fx=(x,y,f,t,op={})=>{
+      const paint=op.paint||mainFill;
+      const a=`font-family="${st.font}" font-weight="${st.w}" font-size="${f1(f)}" letter-spacing="${(st.track*f).toFixed(2)}" text-anchor="middle"`;
+      const T=(xx,yy,fill,ext)=>`<text x="${f1(xx)}" y="${f1(yy)}" ${a} fill="${fill}"${ext||''}>${t}</text>`;
+      let g='';
+      if(!op.plain){
+        if(st.shadow)g+=T(x+f*0.05,y+f*0.06,shade(c1,0.35));
+        if(st.extrude)for(let i=8;i>=1;i--)g+=T(x+i*f*0.025,y+i*f*0.025,shade(c2,0.45),` stroke="${shade(c2,0.3)}" stroke-width="${(f*0.01).toFixed(2)}"`);
+        if(st.glitch)g+=T(x-f*0.05,y,c2,' opacity="0.7"')+T(x+f*0.05,y,c2,' opacity="0.45"');
+      }
+      const sw=(!op.nostroke&&st.stroke)?` stroke="${ln}" stroke-width="${(f*st.stroke).toFixed(2)}" stroke-linejoin="round" paint-order="stroke"`:'';
+      const xf=st.tilt?` transform="rotate(${st.tilt} ${f1(x)} ${f1(y)})"`:st.skew?` transform="translate(${f1(x)} ${f1(y)}) skewX(${st.skew}) translate(${f1(-x)} ${f1(-y)})"`:'';
+      const gl=(!op.plain&&st.glow)?' filter="url(#lgGl)"':'';
+      return `<g${xf}${gl}>${g}${T(x,y,paint,sw)}</g>`;
+    };
+
+    const stack=p=>{
+      const f=Math.min(p.baseF,p.maxW/(n*adv)), gap=fs*0.08;
+      const h=(p.icn?p.I+gap:0)+f*0.72+(subT?fs*0.36:0), top=p.cy-h/2;
+      let out='';
+      if(p.icn)out+=`<path transform="translate(${f1(p.cx-p.I/2)} ${f1(top)}) scale(${(p.I/24).toFixed(3)})" d="${p.icn}" fill="${p.paint}"/>`;
+      const by=top+(p.icn?p.I+gap:0)+f*0.72;
+      out+=fx(p.cx,by,f,txt,{paint:p.paint});
+      if(subT)out+=fx(p.cx,by+fs*0.3,fs*0.2,subT,{plain:1,nostroke:1,paint:p.subCol});
+      return {out,h};
+    };
+
+    const L={};
+    L.word=()=>{
+      const W=Math.max(n*adv*fs,subT?subW(sN):0)+pad*2, base=fs*0.25+fs*0.95;
+      let body=fx(W/2,base,fs,txt,{}), H=base+fs*0.4;
+      if(subT){body+=fx(W/2,base+fs*0.45,fs*0.28,subT,{plain:1,nostroke:1,paint:c2});H=base+fs*0.55;}
+      if(st.stripes){
+        let s='';
+        for(let i=0;i<3;i++)s+=`<rect x="0" y="${f1(base+fs*0.12+i*fs*0.07)}" width="${f1(W)}" height="${f1(fs*0.03)}" fill="${c2}" opacity="${(0.85-i*0.25).toFixed(2)}"/>`;
+        body=s+body;H=Math.max(H,base+fs*0.12+2*fs*0.07+fs*0.03);
+      }
+      return {W,H:H+fs*0.25,body};
+    };
+    L.shield=()=>{
+      const SW=fs*2.5, SH=fs*2.9, W=SW+pad*2, H=SH+pad*2, cx=W/2, x0=pad, x1=pad+SW, y0=pad, y1=pad+SH, mid=y0+SH*0.5;
+      const d=`M${f1(cx)} ${f1(y0)} L${f1(x1)} ${f1(y0+SH*0.12)} L${f1(x1)} ${f1(mid)} C${f1(x1)} ${f1(y0+SH*0.8)} ${f1(cx+SW*0.22)} ${f1(y0+SH*0.92)} ${f1(cx)} ${f1(y1)} C${f1(cx-SW*0.22)} ${f1(y0+SH*0.92)} ${f1(x0)} ${f1(y0+SH*0.8)} ${f1(x0)} ${f1(mid)} L${f1(x0)} ${f1(y0+SH*0.12)} Z`;
+      const shape=`<path d="${d}" fill="url(#lgG)" stroke="${ln}" stroke-width="${f1(fs*0.05)}" stroke-linejoin="round"/>`;
+      const r2=stack({cx,cy:mid+fs*0.02,maxW:SW*0.84,baseF:fs*0.8,I:fs*0.5,subCol:'#ffffff',icn:ICN,paint:'#ffffff'});
+      return {W,H,body:shape+r2.out};
+    };
+    const round=sh=>{
+      const R=fs*1.25, W=2*R+pad*2, H=W, cx=W/2, cy=H/2;
+      let shape;
+      if(sh==='circle')shape=`<circle cx="${f1(cx)}" cy="${f1(cy)}" r="${f1(R)}" fill="url(#lgG)" stroke="${ln}" stroke-width="${f1(fs*0.05)}"/><circle cx="${f1(cx)}" cy="${f1(cy)}" r="${f1(R*0.86)}" fill="none" stroke="#ffffff" stroke-opacity="0.45" stroke-width="${f1(fs*0.02)}"/>`;
+      else{const pts=[];for(let k=0;k<6;k++){const an=(-90+60*k)*Math.PI/180;pts.push(f1(cx+R*Math.cos(an))+','+f1(cy+R*Math.sin(an)));}shape=`<polygon points="${pts.join(' ')}" fill="url(#lgG)" stroke="${ln}" stroke-width="${f1(fs*0.05)}" stroke-linejoin="round"/>`;}
+      const r2=stack({cx,cy,maxW:R*1.6,baseF:fs*0.8,I:fs*0.5,subCol:'#ffffff',icn:ICN,paint:'#ffffff'});
+      return {W,H,body:shape+r2.out};
+    };
+    L.circle=()=>round('circle');
+    L.hex=()=>round('hex');
+    L.iconWord=()=>{
+      const I=fs*1.05, gap=fs*0.25, tW=Math.max(n*adv*fs,subT?subW(sN):0);
+      const blockH=fs*0.72+(subT?fs*0.5:0), H=Math.max(I,blockH)+fs*0.5, W=pad+I+gap+tW+pad;
+      const cy=H/2, top=cy-blockH/2, tx=pad+I+gap+tW/2;
+      let body=`<path transform="translate(${f1(pad)} ${f1(cy-I/2)}) scale(${(I/24).toFixed(3)})" d="${ICNx}" fill="${mainFill}" stroke="${ln}" stroke-width="0.8" stroke-linejoin="round"/>`;
+      body+=fx(tx,top+fs*0.72,fs,txt,{});
+      if(subT)body+=fx(tx,top+fs*0.72+fs*0.45,fs*0.28,subT,{plain:1,nostroke:1,paint:c2});
+      return {W,H,body};
+    };
+    L.iconStack=()=>{
+      const f=fs*0.95, W=Math.max(n*adv*f,subT?subW(sN):0,fs*1.1)+pad*2;
+      const probe=stack({cx:W/2,cy:0,maxW:W-pad*2,baseF:f,I:fs*1.1,subCol:c2,icn:ICNx,paint:mainFill});
+      const real=stack({cx:W/2,cy:probe.h/2+fs*0.25,maxW:W-pad*2,baseF:f,I:fs*1.1,subCol:c2,icn:ICNx,paint:mainFill});
+      return {W,H:probe.h+fs*0.5,body:real.out};
+    };
+    L.mono=()=>{
+      const S=fs*1.6, words=main.split(/\s+/).filter(Boolean);
+      const init=esc((words.length>1?words.map(w=>w[0]).join(''):main.slice(0,2)).slice(0,3));
+      const wm=fs*0.55, W=Math.max(S,n*adv*wm,subT?subW(sN)*0.7:0)+pad*2, y0=fs*0.25;
+      const fi=Math.min(fs*0.9,(S*0.62)/(Math.max(1,init.length)*0.74));
+      const x0=(W-S)/2;
+      let body=`<rect x="${f1(x0)}" y="${f1(y0)}" width="${f1(S)}" height="${f1(S)}" rx="${f1(S*0.18)}" fill="url(#lgG)" stroke="${ln}" stroke-width="${f1(fs*0.04)}"/>`;
+      body+=fx(W/2,y0+S/2+fi*0.36,fi,init,{paint:'#ffffff'});
+      const wy=y0+S+fs*0.55;
+      body+=fx(W/2,wy,wm,txt,{});
+      let H=wy+fs*0.2;
+      if(subT){body+=fx(W/2,wy+fs*0.32,fs*0.2,subT,{plain:1,nostroke:1,paint:c2});H=wy+fs*0.42;}
+      return {W,H:H+fs*0.25,body};
+    };
+
+    const r=(L[o.layout]||L.word)();
+    const W=Math.ceil(r.W), H=Math.ceil(r.H);
+    const bg=o.bg==='light'?'#f8fafc':o.bg==='dark'?'#0b0b0f':'';
+    const frame=st.frame?`<rect x="${f1(fs*0.12)}" y="${f1(fs*0.12)}" width="${f1(W-fs*0.24)}" height="${f1(H-fs*0.24)}" fill="none" stroke="${c1}" stroke-width="${f1(fs*0.03)}"/><rect x="${f1(fs*0.2)}" y="${f1(fs*0.2)}" width="${f1(W-fs*0.4)}" height="${f1(H-fs*0.4)}" fill="none" stroke="${c1}" stroke-opacity="0.5" stroke-width="${f1(fs*0.01)}"/>`:'';
+    const defs=`<defs><linearGradient id="lgG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient>${st.glow?`<filter id="lgGl" x="-30%" y="-50%" width="160%" height="200%"><feGaussianBlur stdDeviation="${f1(fs*0.05)}" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>`:''}</defs>`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${defs}${bg?`<rect width="${W}" height="${H}" fill="${bg}"/>`:''}${r.body}${frame}</svg>`;
+  };
+
+  const S={style:'neon',layout:'word',icon:'none'};
+  const pick=a=>a[Math.floor(Math.random()*a.length)];
+  const root=$('lgRoot');
+  $('lgStyles').innerHTML=Object.keys(LG_STYLES).map(k=>`<button class="chip" type="button" data-lg-style="${k}">${LG_STYLES[k].name}</button>`).join('');
+  $('lgLayouts').innerHTML=Object.keys(LG_LAYOUTS).map(k=>`<button class="chip" type="button" data-lg-layout="${k}">${LG_LAYOUTS[k]}</button>`).join('');
+  $('lgIcons').innerHTML=Object.keys(LG_ICONS).map(k=>`<button class="chip" type="button" data-lg-icon="${k}">${LG_ICONS[k].n}</button>`).join('');
+  $('lgPals').innerHTML=LG_PALS.map((p,i)=>`<button class="chip" type="button" data-lg-pal="${i}" title="${p[0]} · ${p[1]}" style="background:linear-gradient(90deg,${p[0]},${p[1]});color:#fff;border:0;min-width:44px">&nbsp;&nbsp;&nbsp;</button>`).join('');
+  const get=()=>({style:S.style,layout:S.layout,icon:S.icon,text:$('lgText').value,sub:$('lgSub').value,c1:$('lgC1').value,c2:$('lgC2').value,ln:$('lgLine').value,bg:$('lgBg').value,size:Math.max(40,Math.min(200,Number($('lgSize').value)||120))});
+  const paint=()=>{
+    const o=get(), pv=$('lgPrev');
+    pv.innerHTML=lgRender(o);
+    pv.style.background=o.bg==='light'?'#f8fafc':o.bg==='dark'?'#0b0b0f':'repeating-conic-gradient(#2a2a33 0 25%,#1a1a22 0 50%) 0 0/16px 16px';
+  };
+  const sync=()=>{
+    const mark=(attr,val)=>root.querySelectorAll(`[${attr}]`).forEach(bt=>bt.classList.toggle('on',bt.dataset[attr.replace(/^data-/,'').replace(/-([a-z])/g,(_,c)=>c.toUpperCase())]===val));
+    mark('data-lg-style',S.style);mark('data-lg-layout',S.layout);mark('data-lg-icon',S.icon);
+  };
+  root.addEventListener('click',e=>{
+    const t=e.target, q=sel=>(t&&t.closest)?t.closest(sel):null;
+    let b;
+    if((b=q('[data-lg-style]'))){S.style=b.dataset.lgStyle;sync();paint();return}
+    if((b=q('[data-lg-layout]'))){S.layout=b.dataset.lgLayout;sync();paint();return}
+    if((b=q('[data-lg-icon]'))){S.icon=b.dataset.lgIcon;sync();paint();return}
+    if((b=q('[data-lg-pal]'))){const p=LG_PALS[+b.dataset.lgPal];$('lgC1').value=p[0];$('lgC2').value=p[1];paint();return}
+    if(q('#lgRand')){
+      S.style=pick(Object.keys(LG_STYLES));S.layout=pick(Object.keys(LG_LAYOUTS));
+      S.icon=Math.random()<0.6?pick(Object.keys(LG_ICONS).filter(k=>k!=='none')):'none';
+      const p=pick(LG_PALS);$('lgC1').value=p[0];$('lgC2').value=p[1];$('lgBg').value=pick(['dark','light','none']);
+      sync();paint();return;
+    }
+    if(q('#lgPng')){gamingToPng(lgRender(get()),'logo.png',1200);return}
+    if(q('#lgSvg')){download('logo.svg',new Blob([lgRender(get())],{type:'image/svg+xml'}));return}
+  });
+  ['lgText','lgSub','lgC1','lgC2','lgLine','lgSize'].forEach(id=>$(id).addEventListener('input',paint));
+  $('lgBg').addEventListener('change',paint);
+  sync();paint();
+}],
  ['pcbuild','PC Build Simulator',"Dark Gaming Center",'layers','Chọn một trong 32 cấu hình sẵn từ máy H61 đời 2011 đến AM5 và Core Ultra mới nhất, hoặc tự chọn từng linh kiện. Kiểm tra socket, loại RAM, độ dài GPU so với vỏ case và công suất nguồn.','Chọn cấu hình sẵn rồi bấm Áp dụng. Có thể đổi từng linh kiện. Các dòng ✓ là tương thích, ✗ là cần đổi.',
 `<label class="lbl" for="pbPreset">Cấu hình sẵn</label>
 <div class="row"><select class="inp" id="pbPreset" style="flex:1;min-width:200px"></select><button class="btn" id="pbApply" type="button">Áp dụng</button></div>
@@ -3859,6 +4017,11 @@ function wcMemDetail(){
   const chipsOf=(arr,kind)=>arr.length?arr.map(t=>`<span class="role-badge" style="--rc:${esc(t.color)}">${esc(t.icon||'')} ${esc(t.name)} <button class="btn-ghost" style="padding:0 6px" type="button" data-mem-rm="${kind}" data-mem-rid="${esc(t.id)}" aria-label="Gỡ">×</button></span>`).join(' '):'<small class="hint">Chưa có.</small>';
   const addRow=(opts,selId,btnId,label)=>opts.length?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><select class="inp" id="${selId}" style="max-width:280px">${opts.map(o=>`<option value="${esc(o.id)}">${esc(o.icon||'')} ${esc(o.name)}</option>`).join('')}</select><button class="btn" type="button" id="${btnId}">${label}</button></div>`:'<small class="hint" style="display:block;margin-top:6px">Không còn mục nào để gắn thêm. Tạo thêm ở tab Vai trò hoặc Huy hiệu.</small>';
   const banRow=m.admin?'<small class="hint">Không thể khóa tài khoản quản trị viên.</small>':`<button class="${m.banned?'btn':'btn-danger'}" type="button" id="wcMemBan" data-banned="${m.banned?'0':'1'}">${m.banned?'Mở khóa':'Khóa tài khoản'}</button>`;
+  const adminRow=m.root?`<div class="wc-row" style="margin-top:8px"><div><b>Quyền quản trị</b><br><small style="color:var(--muted)">Được cấu hình trên máy chủ (ADMIN_USERS hoặc ADMIN_EMAILS). Không đổi được ở đây.</small></div></div>`
+    :!d.viewerRoot?`<div class="wc-row" style="margin-top:8px"><div><b>Quyền quản trị</b><br><small style="color:var(--muted)">${m.granted?'Đã được cấp quyền quản trị.':'Thành viên thường.'} Chỉ quản trị viên cấu hình trên máy chủ mới cấp hoặc gỡ được.</small></div></div>`
+    :m.granted?`<div class="wc-row" style="margin-top:8px"><div><b>Quyền quản trị</b><br><small style="color:var(--muted)">Đã được cấp. Gỡ quyền có hiệu lực ngay, người này không còn vào được Website Control.</small></div><button class="btn-danger" type="button" id="wcMemAdmOff">Gỡ quyền quản trị</button></div>`
+    :m.banned?`<div class="wc-row" style="margin-top:8px"><div><b>Quyền quản trị</b><br><small style="color:var(--muted)">Mở khóa tài khoản trước khi cấp quyền quản trị.</small></div></div>`
+    :`<div class="wc-row" style="margin-top:8px"><div><b>Quyền quản trị</b><br><small style="color:var(--muted)">Cấp quyền để người này vào Website Control và quản lý thành viên. Người được cấp không cấp tiếp được cho ai.</small></div><button class="btn" type="button" id="wcMemAdmOn">Cấp quyền quản trị</button></div>`;
   const ledger=(d.ledger||[]).map(x=>`<div class="wc-row" style="margin-top:6px"><span><b>${memXu(x.delta)} xu</b> · ${esc(x.reason||'')}</span><small class="hint">${new Date(x.t).toLocaleString('vi-VN')}</small></div>`).join('')||'<p class="hint">Chưa có giao dịch xu nào.</p>';
   const posts=(d.posts||[]).map(x=>`<div class="wc-row" style="margin-top:6px"><div class="wc-row-main"><b>${esc(x.tool||'Góp ý')}</b><small>${esc(x.text)}</small></div><small class="hint">${memDate(x.created)} · ${x.votes} bình chọn</small></div>`).join('')||'<p class="hint">Chưa có góp ý nào.</p>';
   return `<section class="card wc-form" style="margin-top:16px;border-color:var(--violet)">
@@ -3866,6 +4029,7 @@ function wcMemDetail(){
     <div class="wc-stats" style="margin-top:12px"><div class="wc-stat"><small>Số dư xu</small><b>${m.xu}</b></div><div class="wc-stat"><small>Góp ý đã đăng</small><b>${m.posts}</b></div><div class="wc-stat"><small>Ngày tham gia</small><b style="font-size:16px">${memDate(m.created)}</b></div><div class="wc-stat"><small>Cách đăng nhập</small><b style="font-size:16px">${m.google?'Google':'Mật khẩu'}</b></div></div>
     <div class="wc-row" style="margin-top:12px"><div style="min-width:0"><b>Email</b><br><small style="color:var(--muted);word-break:break-all">${esc(m.email||'Chưa có email')}</small></div><a class="btn-ghost" href="#/user/${encodeURIComponent(u)}">Xem hồ sơ công khai</a></div>
     <div class="wc-row" style="margin-top:8px"><div><b>Khóa tài khoản</b><br><small style="color:var(--muted)">Người bị khóa không đăng nhập được cho đến khi được mở khóa.</small></div>${banRow}</div>
+    ${adminRow}
     <div style="margin-top:16px"><b>Vai trò</b><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">${chipsOf(roles,'role')}</div>${addRow((d.allRoles||[]).filter(r=>!have.has(r.id)),'wcMemRoleSel','wcMemRoleAdd','Gắn vai trò')}</div>
     <div style="margin-top:16px"><b>Huy hiệu</b><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">${chipsOf(badges,'badge')}</div>${addRow((d.allBadges||[]).filter(b=>!have.has(b.id)),'wcMemBdgSel','wcMemBdgAdd','Gắn huy hiệu')}</div>
     <div style="margin-top:16px"><b>Cộng hoặc trừ xu</b><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><input class="inp" id="wcMemXu" type="number" step="1" placeholder="Số xu (âm để trừ)" style="max-width:180px"><input class="inp" id="wcMemXuR" maxlength="120" placeholder="Lý do (người nhận sẽ thấy trong ví)" autocomplete="off" style="flex:1;min-width:200px"><button class="btn" id="wcMemXuGo" type="button">Áp dụng</button></div></div>
@@ -3903,6 +4067,15 @@ document.addEventListener('click',async e=>{
     const r=await api('POST','/api/admin/ban',{username:u,banned:ban});
     if(!r.ok)return toast(r.data.error||'Không cập nhật được trạng thái.',false);
     toast(ban?'Đã khóa tài khoản.':'Đã mở khóa tài khoản.');
+    return wcMemRefresh();
+  }
+  if(q('#wcMemAdmOn')||q('#wcMemAdmOff')){
+    const on=!!q('#wcMemAdmOn');
+    if(on&&!confirm(`Cấp quyền quản trị cho @${u}? Người này sẽ vào được Website Control và làm mọi việc quản trị, nhưng không cấp được quyền cho người khác.`))return;
+    if(!on&&!confirm(`Gỡ quyền quản trị của @${u}? Có hiệu lực ngay.`))return;
+    const r=await api('POST',`/api/admin/members/${encodeURIComponent(u)}/admin`,{admin:on});
+    if(!r.ok)return toast(r.data.error||'Không cập nhật được quyền quản trị.',false);
+    toast(on?'Đã cấp quyền quản trị.':'Đã gỡ quyền quản trị.');
     return wcMemRefresh();
   }
   if(q('#wcMemXuGo')){

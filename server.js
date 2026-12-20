@@ -1469,6 +1469,22 @@ async function handleApi(req, res, url) {
       counts: { total: rows.length, banned: rows.filter(r => r.banned).length, admins: rows.filter(r => r.admin).length },
     });
   }
+  // Cấp hoặc gỡ quyền quản trị: chỉ quản trị viên cấu hình trên máy chủ làm được; quyền này không tự đổi được cho người cấu hình trên máy chủ
+  const madm = p.match(/^\/api\/admin\/members\/([A-Za-z0-9_.\-]{1,40})\/admin$/);
+  if (m === 'POST' && madm) {
+    const me = authUser(req);
+    if (!me || !isRootAdmin(me)) return fail(res, 403, 'Chỉ quản trị viên cấu hình trên máy chủ mới cấp hoặc gỡ quyền quản trị.');
+    const b = await readBody(req);
+    const k = key(madm[1]);
+    const u = db.users[k];
+    if (!u) return fail(res, 404, 'Không tìm thấy thành viên này.');
+    if (isRootAdmin(k)) return fail(res, 400, 'Quản trị viên này được cấu hình trên máy chủ, không đổi được ở đây.');
+    const on = b.admin === true;
+    if (on && u.banned) return fail(res, 400, 'Hãy mở khóa tài khoản trước khi cấp quyền quản trị.');
+    if (on) u.adminGranted = true; else delete u.adminGranted;
+    save();
+    return send(res, 200, { ok: true, username: k, admin: isAdmin(k) });
+  }
   const mdet = p.match(/^\/api\/admin\/members\/([A-Za-z0-9_.\-]{1,40})$/);
   if (m === 'GET' && mdet) {
     const me = authUser(req);
@@ -1478,6 +1494,7 @@ async function handleApi(req, res, url) {
     const w = db.xu.wallets[k] || { xu: 0, ledger: [] };
     return send(res, 200, {
       member: memberRow(k, postCountMap()),
+      viewerRoot: isRootAdmin(me),
       ledger: (w.ledger || []).slice(0, 20),
       posts: db.posts.filter(x => x.author === k).slice(0, 10).map(x => ({
         id: x.id, tool: x.tool || '', text: String(x.text || '').slice(0, 200), created: x.created, votes: (x.votes || []).length,
@@ -2070,7 +2087,10 @@ async function ytVideoInfo(id) {
 const ADMINS = (process.env.ADMIN_USERS || '').split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
 // Admin theo email (mặc định darktoolvn@gmail.com, đổi bằng ADMIN_EMAILS) hoặc theo tên đăng nhập trong ADMIN_USERS
 const ADMIN_EMAILS = (process.env.ADMIN_EMAILS || 'darktoolvn@gmail.com').split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
-const isAdmin = k => ADMINS.includes(k) || ADMIN_EMAILS.includes(String((db.users[k] || {}).email || ''));
+// Quản trị viên cấu hình trên máy chủ (ADMIN_USERS, ADMIN_EMAILS): không gỡ được trên giao diện
+const isRootAdmin = k => ADMINS.includes(k) || ADMIN_EMAILS.includes(String((db.users[k] || {}).email || ''));
+// Quản trị viên: người cấu hình trên máy chủ, hoặc người được cấp quyền trong Website Control (cờ adminGranted)
+const isAdmin = k => isRootAdmin(k) || !!(db.users[k] && db.users[k].adminGranted);
 
 // Thông tin một thành viên cho trang Quản lý thành viên (không bao giờ gửi mật khẩu)
 function memberRow(k, postCount) {
@@ -2086,6 +2106,8 @@ function memberRow(k, postCount) {
     xu: xuBalance(k),
     posts: postCount[k] || 0,
     tags: userRoles(k),
+    root: isRootAdmin(k),
+    granted: !!u.adminGranted,
   };
 }
 // Số góp ý của từng thành viên, tính một lần cho cả danh sách
