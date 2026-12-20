@@ -585,7 +585,33 @@ const roomLastChat = new Map();
 db.rooms = db.rooms || {};
 const roomNow = r => (r.playing ? r.pos + (Date.now() - r.at) / 1000 : r.pos);
 const roomListeners = id => (roomClients.get(id) || new Set()).size;
-const roomPublic = r => ({ id: r.id, name: r.name, track: r.track, playing: r.playing, pos: roomNow(r), now: Date.now(), chat: r.chat, listeners: roomListeners(r.id) });
+
+// ---------- Voice chat trong phòng nghe ----------
+// Âm thanh đi thẳng giữa các trình duyệt (WebRTC, mỗi người nối với từng người khác), máy chủ chỉ chuyển tin báo hiệu (SDP) nên không tốn băng thông âm thanh.
+// Vì nối đủ cặp nên giới hạn VOICE_MAX người cùng bật mic trong một phòng.
+// Mạng chặn kết nối trực tiếp (4G, wifi công ty) cần máy chủ TURN: đặt VOICE_TURN_URLS (cách nhau bằng dấu phẩy), VOICE_TURN_USER, VOICE_TURN_PASS.
+const VOICE_MAX = 8;
+const VOICE_STUN = (process.env.VOICE_STUN_URLS || 'stun:stun.l.google.com:19302,stun:stun1.l.google.com:19302').split(',').map(x => x.trim()).filter(Boolean);
+const VOICE_TURN = (process.env.VOICE_TURN_URLS || '').split(',').map(x => x.trim()).filter(Boolean);
+const roomVoice = new Map();    // id phòng -> Map(tên -> { res, muted })
+const voiceTickets = new Map(); // vé dùng một lần để mở kênh báo hiệu (EventSource không gửi được header đăng nhập)
+const voiceHits = new Map();
+const voiceMembers = id => roomVoice.get(id) || new Map();
+const voiceList = id => [...voiceMembers(id)].map(([u, v]) => ({ u, m: !!v.muted }));
+function voiceSend(id, to, msg) {
+  const mem = roomVoice.get(id);
+  if (!mem) return;
+  const data = 'data: ' + JSON.stringify(msg) + '\n\n';
+  for (const [u, v] of mem) if (to == null || u === to) { try { v.res.write(data); } catch (e) { /* kết nối đã đóng */ } }
+}
+function voiceIce() {
+  const iceServers = [];
+  if (VOICE_STUN.length) iceServers.push({ urls: VOICE_STUN });
+  if (VOICE_TURN.length) iceServers.push({ urls: VOICE_TURN, username: process.env.VOICE_TURN_USER || '', credential: process.env.VOICE_TURN_PASS || '' });
+  return iceServers;
+}
+
+const roomPublic = r => ({ id: r.id, name: r.name, track: r.track, playing: r.playing, pos: roomNow(r), now: Date.now(), chat: r.chat, listeners: roomListeners(r.id), voice: voiceList(r.id) });
 function roomPush(id) {
   const r = db.rooms[id], set = roomClients.get(id);
   if (!r || !set) return;
@@ -1079,6 +1105,79 @@ async function handleApi(req, res, url) {
     const b = await readBody(req);
     r.chat = r.chat.filter(x => x.id !== String(b.id || ''));
     save(); roomPush(r.id);
+    return send(res, 200, { ok: true });
+  }
+  // ----- Voice chat -----
+  if (m === 'GET' && p === '/api/rooms/voice-config') {
+    if (!authUser(req)) return fail(res, 401, 'Cần đăng nhập để dùng mic.');
+    return send(res, 200, { iceServers: voiceIce(), max: VOICE_MAX });
+  }
+  if (m === 'POST' && /^\/api\/rooms\/[\w-]+\/voice\/ticket$/.test(p)) {
+    const me = authUser(req);
+    if (!me) return fail(res, 401, 'Cần đăng nhập để dùng mic.');
+    const id = roomIdOf(p);
+    if (!db.rooms[id]) return fail(res, 404, 'Không tìm thấy phòng.');
+    if (!rateOk(voiceHits, me + ':t', 10, 60000)) return fail(res, 429, 'Bạn vào voice quá nhiều lần, chờ một phút rồi thử lại.');
+    const mem = voiceMembers(id);
+    if (!mem.has(me) && mem.size >= VOICE_MAX) return fail(res, 409, 'Phòng voice đã đủ ' + VOICE_MAX + ' người.');
+    for (const [t, v] of voiceTickets) if (v.exp < Date.now()) voiceTickets.delete(t);
+    const ticket = crypto.randomBytes(24).toString('base64url');
+    voiceTickets.set(ticket, { user: me, room: id, exp: Date.now() + 30000 });
+    return send(res, 200, { ticket });
+  }
+  if (m === 'GET' && /^\/api\/rooms\/[\w-]+\/voice\/events$/.test(p)) {
+    const id = roomIdOf(p);
+    if (!db.rooms[id]) return fail(res, 404, 'Không tìm thấy phòng.');
+    const code = url.searchParams.get('ticket') || '', tk = voiceTickets.get(code);
+    voiceTickets.delete(code); // vé chỉ dùng được một lần
+    if (!tk || tk.room !== id || tk.exp < Date.now()) return fail(res, 403, 'Vé voice không hợp lệ hoặc đã hết hạn.');
+    const me = tk.user;
+    if (!db.users[me] || db.users[me].banned) return fail(res, 403, 'Tài khoản này không dùng được voice.');
+    let mem = roomVoice.get(id);
+    if (!mem) roomVoice.set(id, mem = new Map());
+    const old = mem.get(me);
+    if (old) { mem.delete(me); try { old.res.end(); } catch (e) { /* đã đóng */ } } // mở voice ở tab mới thì tab cũ bị ngắt
+    if (mem.size >= VOICE_MAX) return fail(res, 409, 'Phòng voice đã đủ ' + VOICE_MAX + ' người.');
+    res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
+    const peers = [...mem.keys()]; // người mới vào sẽ chủ động gọi từng người đang có mặt, nên không bao giờ hai bên gọi nhau cùng lúc
+    const entry = { res, muted: false };
+    mem.set(me, entry);
+    res.write('data: ' + JSON.stringify({ type: 'hello', me, peers }) + '\n\n');
+    roomPush(id);
+    const hb = setInterval(() => res.write(': ping\n\n'), 25000);
+    req.on('close', () => {
+      clearInterval(hb);
+      const cur = roomVoice.get(id);
+      if (!cur || cur.get(me) !== entry) return;
+      cur.delete(me);
+      if (!cur.size) roomVoice.delete(id);
+      voiceSend(id, null, { type: 'leave', user: me });
+      roomPush(id);
+    });
+    return;
+  }
+  if (m === 'POST' && /^\/api\/rooms\/[\w-]+\/voice\/signal$/.test(p)) {
+    const me = authUser(req);
+    if (!me) return fail(res, 401, 'Cần đăng nhập để dùng mic.');
+    const id = roomIdOf(p), mem = roomVoice.get(id);
+    if (!mem || !mem.has(me)) return fail(res, 403, 'Bạn chưa vào voice của phòng này.');
+    if (!rateOk(voiceHits, me + ':s', 60, 10000)) return fail(res, 429, 'Gửi tín hiệu voice quá nhanh.');
+    const b = await readBody(req, 64 * 1024);
+    const to = key(b.to), d = b.data;
+    if (!to || to === me || !mem.has(to)) return fail(res, 404, 'Người này không còn trong voice.');
+    if (!d || typeof d !== 'object' || !['offer', 'answer'].includes(d.type) || typeof d.sdp !== 'string' || d.sdp.length > 20000) return fail(res, 400, 'Tín hiệu voice không hợp lệ.');
+    voiceSend(id, to, { type: 'signal', from: me, data: { type: d.type, sdp: d.sdp } });
+    return send(res, 200, { ok: true });
+  }
+  if (m === 'POST' && /^\/api\/rooms\/[\w-]+\/voice\/state$/.test(p)) {
+    const me = authUser(req);
+    if (!me) return fail(res, 401, 'Cần đăng nhập để dùng mic.');
+    const id = roomIdOf(p), mem = roomVoice.get(id);
+    if (!mem || !mem.has(me)) return fail(res, 403, 'Bạn chưa vào voice của phòng này.');
+    if (!rateOk(voiceHits, me + ':m', 20, 10000)) return fail(res, 429, 'Bạn bật tắt mic quá nhanh.');
+    const b = await readBody(req, 1024);
+    mem.get(me).muted = b.muted === true;
+    roomPush(id);
     return send(res, 200, { ok: true });
   }
   if (m === 'GET' && p === '/api/tasks') {
