@@ -1237,7 +1237,30 @@ async function handleApi(req, res, url) {
   }
 
   if (m === 'GET' && p === '/api/youtube/search') {
-    const q = (url.searchParams.get('q') || '').trim().slice(0, 100);
+    const raw = (url.searchParams.get('q') || '').trim().slice(0, 300);
+    // Người dùng dán link YouTube: trả về đúng video đó, không tìm theo từ khóa
+    if (ytLooksLikeLink(raw)) {
+      const vid = ytVideoId(raw);
+      if (!vid) {
+        const pl = ytPlaylistId(raw);
+        if (!pl) return fail(res, 400, ytLinkError(raw));
+        const pc = ytCache.get('p:' + pl);
+        if (pc && Date.now() - pc.t < YT_CACHE_MS) return send(res, 200, { items: pc.items, fromLink: true, playlist: true, title: pc.title });
+        const pi = await ytPlaylistInfo(pl);
+        if (pi.error) return fail(res, pi.code || 502, pi.error);
+        ytCache.set('p:' + pl, { t: Date.now(), items: pi.items, title: pi.title });
+        if (ytCache.size > 200) ytCache.delete(ytCache.keys().next().value);
+        return send(res, 200, { items: pi.items, fromLink: true, playlist: true, title: pi.title });
+      }
+      const lk = ytCache.get('v:' + vid);
+      if (lk && Date.now() - lk.t < YT_CACHE_MS) return send(res, 200, { items: lk.items, fromLink: true });
+      const info = await ytVideoInfo(vid);
+      if (info.error) return fail(res, info.code || 502, info.error);
+      ytCache.set('v:' + vid, { t: Date.now(), items: [info.item] });
+      if (ytCache.size > 200) ytCache.delete(ytCache.keys().next().value);
+      return send(res, 200, { items: [info.item], fromLink: true });
+    }
+    const q = raw.slice(0, 100);
     if (q.length < 2) return fail(res, 400, 'Nhập ít nhất 2 ký tự.');
     if (!YT_KEY) return fail(res, 503, 'Máy chủ chưa cấu hình khóa YouTube (YOUTUBE_API_KEY).');
 
@@ -1837,6 +1860,107 @@ async function handleApi(req, res, url) {
 const YT_KEY = process.env.YOUTUBE_API_KEY || '';
 const YT_CACHE_MS = 10 * 60 * 1000; // nhớ kết quả 10 phút để tiết kiệm hạn mức YouTube
 const ytCache = new Map();
+
+// Dán link YouTube vào ô tìm nhạc: lấy mã video từ link (watch?v=, youtu.be, shorts, embed, live, music.youtube.com)
+const YT_LINK_RE = /^(https?:\/\/|(?:www\.|m\.|music\.)?(?:youtube\.com|youtu\.be)\/)/i;
+const ytLooksLikeLink = s => YT_LINK_RE.test(String(s || '').trim());
+function ytParseUrl(s) {
+  s = String(s || '').trim();
+  try { return new URL(/^https?:\/\//i.test(s) ? s : 'https://' + s); } catch (e) { return null; }
+}
+function ytVideoId(s) {
+  const u = ytParseUrl(s);
+  if (!u) return '';
+  const host = u.hostname.replace(/^(www|m|music)\./i, '').toLowerCase();
+  let id = '';
+  if (host === 'youtu.be') id = u.pathname.split('/')[1] || '';
+  else if (host === 'youtube.com' || host === 'youtube-nocookie.com') {
+    if (u.pathname === '/watch') id = u.searchParams.get('v') || '';
+    else { const m = /^\/(?:shorts|embed|live|v)\/([\w-]{11})/.exec(u.pathname); if (m) id = m[1]; }
+  }
+  return /^[\w-]{11}$/.test(id) ? id : '';
+}
+function ytLinkError(s) {
+  const u = ytParseUrl(s);
+  const host = u ? u.hostname.replace(/^(www|m|music)\./i, '').toLowerCase() : '';
+  if (!u || !['youtube.com', 'youtu.be', 'youtube-nocookie.com'].includes(host)) return 'Chỉ hỗ trợ link YouTube (youtube.com hoặc youtu.be).';
+  if (u.searchParams.get('list') && !u.searchParams.get('v')) return 'Link danh sách phát chưa đúng, hãy kiểm tra lại.';
+  return 'Link YouTube chưa đúng, hãy kiểm tra lại.';
+}
+// Link danh sách phát: /playlist?list=... (không có v=). Link watch?v=...&list=... vẫn coi là một video.
+function ytPlaylistId(s) {
+  const u = ytParseUrl(s);
+  if (!u) return '';
+  const host = u.hostname.replace(/^(www|m|music)\./i, '').toLowerCase();
+  if (host !== 'youtube.com' || u.searchParams.get('v')) return '';
+  const id = u.searchParams.get('list') || '';
+  return /^[\w-]{10,64}$/.test(id) ? id : '';
+}
+// Lấy tối đa 50 bài đầu của danh sách phát, bỏ video riêng tư hoặc không cho nhúng. Cần YOUTUBE_API_KEY.
+async function ytPlaylistInfo(pl) {
+  if (!YT_KEY) return { code: 503, error: 'Dán link danh sách phát cần khóa YouTube (YOUTUBE_API_KEY) trên máy chủ.' };
+  const g = async (ep, params) => {
+    const r = await fetch('https://www.googleapis.com/youtube/v3/' + ep + '?' + new URLSearchParams({ ...params, key: YT_KEY }), { signal: AbortSignal.timeout(8000) });
+    return { r, d: await r.json().catch(() => ({})) };
+  };
+  try {
+    const li = await g('playlistItems', { part: 'snippet,status', playlistId: pl, maxResults: '50' });
+    if (!li.r.ok) {
+      if (li.r.status === 404) return { code: 404, error: 'Không tìm thấy danh sách phát này (có thể đã bị xóa hoặc là danh sách tự động của YouTube).' };
+      if (li.r.status === 403) return { code: 403, error: 'Danh sách phát này để riêng tư, hãy chuyển sang công khai hoặc không công khai.' };
+      console.error('YouTube trả lỗi khi tra danh sách phát:', li.r.status, (li.d && li.d.error && li.d.error.message) || '');
+      return { code: 502, error: 'YouTube đang từ chối yêu cầu, thử lại sau.' };
+    }
+    const ids = [...new Set((li.d.items || [])
+      .filter(it => it.snippet && it.snippet.resourceId && /^[\w-]{11}$/.test(it.snippet.resourceId.videoId || '') && !(it.status && it.status.privacyStatus === 'private'))
+      .map(it => it.snippet.resourceId.videoId))];
+    if (!ids.length) return { code: 404, error: 'Danh sách phát này không có video nào phát được.' };
+    const vd = await g('videos', { part: 'snippet,status', id: ids.join(',') });
+    if (!vd.r.ok) return { code: 502, error: 'YouTube đang từ chối yêu cầu, thử lại sau.' };
+    const byId = new Map((vd.d.items || []).filter(v => !(v.status && v.status.embeddable === false)).map(v => {
+      const th = v.snippet.thumbnails || {};
+      return [v.id, { id: v.id, title: v.snippet.title, channel: v.snippet.channelTitle, thumb: (th.medium || th.default || {}).url || '' }];
+    }));
+    const items = ids.map(id => byId.get(id)).filter(Boolean);
+    if (!items.length) return { code: 404, error: 'Các video trong danh sách này đều không cho phát ở nơi khác.' };
+    let title = '';
+    try { const pd = await g('playlists', { part: 'snippet', id: pl }); title = ((pd.d.items || [])[0] || { snippet: {} }).snippet.title || ''; } catch (e) { /* không có tên thì bỏ qua */ }
+    return { items, title };
+  } catch (e) {
+    console.error('Không gọi được YouTube khi tra danh sách phát:', e.message);
+    return { code: 502, error: 'Không kết nối được YouTube.' };
+  }
+}
+// Lấy tên bài, kênh, ảnh bìa của một video từ mã video. Có khóa API thì hỏi YouTube Data API, nếu không (hoặc API lỗi) thì dùng oEmbed.
+async function ytVideoInfo(id) {
+  if (YT_KEY) {
+    try {
+      const r = await fetch('https://www.googleapis.com/youtube/v3/videos?' + new URLSearchParams({ part: 'snippet,status', id, key: YT_KEY }));
+      const d = await r.json();
+      if (r.ok) {
+        const it = (d.items || [])[0];
+        if (!it) return { code: 404, error: 'Không tìm thấy video này (có thể đã bị gỡ hoặc để riêng tư).' };
+        if (it.status && it.status.embeddable === false) return { code: 403, error: 'Chủ video không cho phát ở nơi khác, hãy thử link khác.' };
+        const th = it.snippet.thumbnails || {};
+        return { item: { id, title: it.snippet.title, channel: it.snippet.channelTitle, thumb: (th.medium || th.default || {}).url || '' } };
+      }
+      console.error('YouTube trả lỗi khi tra link:', r.status, (d && d.error && d.error.message) || '');
+    } catch (e) {
+      console.error('Không gọi được YouTube khi tra link:', e.message);
+    }
+  }
+  try {
+    const r = await fetch('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + id), { signal: AbortSignal.timeout(8000) });
+    if (r.status === 404) return { code: 404, error: 'Không tìm thấy video này (có thể đã bị gỡ hoặc để riêng tư).' };
+    if (r.status === 401 || r.status === 403) return { code: 403, error: 'Chủ video không cho phát ở nơi khác, hãy thử link khác.' };
+    if (!r.ok) return { code: 502, error: 'YouTube đang từ chối yêu cầu, thử lại sau.' };
+    const d = await r.json();
+    return { item: { id, title: String(d.title || ''), channel: String(d.author_name || ''), thumb: String(d.thumbnail_url || '') } };
+  } catch (e) {
+    console.error('Không gọi được oEmbed:', e.message);
+    return { code: 502, error: 'Không kết nối được YouTube.' };
+  }
+}
 
 // ---------- Quản trị, sao lưu, chống spam ----------
 const ADMINS = (process.env.ADMIN_USERS || '').split(',').map(x => x.trim().toLowerCase()).filter(Boolean);

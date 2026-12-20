@@ -1353,7 +1353,7 @@ html[data-accent="navy"]{--grad:linear-gradient(135deg,var(--violet),var(--blue)
         <div class="hm" id="headerMusicWrapper">
   <div class="hm-bar" id="headerMusicBar" role="search">
     <span class="hm-ico" aria-hidden="true">🎵</span>
-    <input type="text" id="headerMusicInput" placeholder="Tìm & phát nhạc…" autocomplete="off" maxlength="100" aria-label="Tìm nhạc" role="combobox" aria-expanded="false" aria-controls="headerMusicDropdown">
+    <input type="text" id="headerMusicInput" placeholder="Tìm nhạc hoặc dán link YouTube…" autocomplete="off" maxlength="300" aria-label="Tìm nhạc hoặc dán link YouTube" role="combobox" aria-expanded="false" aria-controls="headerMusicDropdown">
     <kbd class="hm-kbd" aria-hidden="true">/</kbd>
     <button type="button" class="hm-x" id="hmClear" aria-label="Xóa ô tìm" title="Xóa" hidden>✕</button>
     <span class="hm-spin" id="hmSpin" hidden></span>
@@ -6256,7 +6256,7 @@ function rmShell(){
   const canChat=!!getTok();
   RMS.glow='';RMS.chatInit=false;
   main.innerHTML='<div class="rm-wrap"><div class="rm-left"><div class="rm-stage"><div class="rm-glow" id="rmGlow"></div><div class="rm-player"><div id="rmYt"></div><div class="rm-empty" id="rmEmpty">'+RM_IC.note+'<b>Phòng đang yên tĩnh</b><span>Tìm một bài ở bên dưới để mở đầu buổi nghe.</span></div></div><div class="rm-now" id="rmInfo"></div></div>'
-    +'<section class="rm-panel"><div class="rm-hd"><span class="rm-hd-t">'+RM_IC.search+'Thêm bài cho cả phòng</span></div><div class="rm-searchbar"><input class="inp" id="rmQ" maxlength="100" placeholder="Tên bài hát hoặc ca sĩ"><button class="rm-b pri" type="button" data-rm-act="search">Tìm</button></div><div class="rm-results" id="rmRes"></div></section></div>'
+    +'<section class="rm-panel"><div class="rm-hd"><span class="rm-hd-t">'+RM_IC.search+'Thêm bài cho cả phòng</span></div><div class="rm-searchbar"><input class="inp" id="rmQ" maxlength="300" placeholder="Tên bài hát, ca sĩ hoặc dán link YouTube"><button class="rm-b pri" type="button" data-rm-act="search">Tìm</button></div><div class="rm-results" id="rmRes"></div></section></div>'
     +'<div class="rm-right"><section class="rm-panel" id="rmVoice"></section><div id="vcAudio" hidden></div><section class="rm-panel"><div class="rm-hd"><span class="rm-hd-t">'+RM_IC.chat+'Trò chuyện</span></div><div class="rm-chat" id="rmChat"></div><div class="rm-compose"><input class="inp" id="rmChatIn" maxlength="200"'+(canChat?'':' disabled')+' placeholder="'+(canChat?'Nhập tin nhắn (cách nhau 2 giây)':'Đăng nhập để chat')+'"><button class="rm-send" type="button" data-rm-act="send" aria-label="Gửi tin nhắn"'+(canChat?'':' disabled')+'>'+RM_IC.send+'</button></div></section></div></div>';
   vcRender();
 }
@@ -6302,14 +6302,24 @@ function rmOpen(id){
   rmPlayer();
 }
 async function rmSend(){const inp=$('rmChatIn');if(!inp||!RMS.id)return;const text=inp.value.trim();if(!text)return;const r=await rmCall('POST','/api/rooms/'+RMS.id+'/chat',{text});if(r.ok)inp.value=''}
+function ytLooksLink(s){return /^(https?:\/\/|(?:www\.|m\.|music\.)?(?:youtube\.com|youtu\.be)\/)/i.test(String(s||'').trim())}
+function ytLinkId(s){
+  s=String(s||'').trim();if(!ytLooksLink(s))return'';
+  let u;try{u=new URL(/^https?:\/\//i.test(s)?s:'https://'+s)}catch(e){return''}
+  const h=u.hostname.replace(/^(www|m|music)\./i,'').toLowerCase();let id='';
+  if(h==='youtu.be')id=u.pathname.split('/')[1]||'';
+  else if(h==='youtube.com'||h==='youtube-nocookie.com'){if(u.pathname==='/watch')id=u.searchParams.get('v')||'';else{const m=/^\/(?:shorts|embed|live|v)\/([\w-]{11})/.exec(u.pathname);if(m)id=m[1]}}
+  return /^[\w-]{11}$/.test(id)?id:''
+}
 async function rmSearch(){
   const q=(($('rmQ')||{}).value||'').trim();
   if(q.length<2)return toast('Nhập ít nhất 2 ký tự.',false);
-  const box=$('rmRes');if(box)box.innerHTML='<p class="hint" style="grid-column:1/-1">Đang tìm...</p>';
+  const box=$('rmRes');if(box)box.innerHTML='<p class="hint" style="grid-column:1/-1">'+(ytLooksLink(q)?'Đang lấy thông tin video...':'Đang tìm...')+'</p>';
   const r=await api('GET','/api/youtube/search?q='+encodeURIComponent(q));
   if(!$('rmRes'))return;
   if(!r.ok){$('rmRes').innerHTML='<p class="hint" style="grid-column:1/-1">'+esc((r.data&&r.data.error)||'Không tìm được.')+'</p>';return}
   RMS.search=((r.data&&r.data.items)||[]).filter(x=>/^[\w-]{11}$/.test(String(x.id||'')));
+  if(r.data&&r.data.playlist&&RMS.search.length)toast('Danh sách phát có '+RMS.search.length+' bài, chọn bài để phát cho cả phòng.');
   $('rmRes').innerHTML=RMS.search.map((x,i)=>'<button class="rm-res" type="button" data-rm-play="'+i+'">'+(/^https:\/\//.test(x.thumb||'')?'<img src="'+esc(x.thumb)+'" alt="" loading="lazy">':'<div class="rm-ph">'+RM_IC.note+'</div>')+'<span class="rm-rt">'+esc(x.title)+'</span><span class="rm-rc">'+esc(x.channel||'')+'</span><span class="rm-rp">'+RM_IC.play+'Phát cho cả phòng</span></button>').join('')||'<p class="hint" style="grid-column:1/-1">Không có kết quả.</p>';
 }
 async function rmCreate(){const inp=$('rmName');const name=inp?inp.value.trim():'';if(name.length<2)return toast('Tên phòng cần ít nhất 2 ký tự.',false);const r=await rmCall('POST','/api/rooms',{name});if(r.ok){toast('Đã tạo phòng.');rmList()}}
@@ -9303,8 +9313,18 @@ bootSession();
     loading = false; spin.hidden = true;
     if (!r.ok) { results = []; errMsg = (r.data && r.data.error) || 'Không tìm được.'; resetScroll = true; return showDrop(); }
     results = ((r.data && r.data.items) || []).map(v => ({ id: String(v.id || ''), title: decode(v.title) || 'Không rõ tên bài', channel: decode(v.channel) || 'YouTube', thumb: v.thumb || '' })).filter(t => /^[\w-]{11}$/.test(t.id));
-    addRecent(q);
+    const fromLink = !!(r.data && r.data.fromLink);
+    if (!fromLink) addRecent(q);
     resetScroll = true; showDrop();
+    // Dán link danh sách phát: thêm cả danh sách vào hàng chờ rồi phát bài đầu
+    if (fromLink && r.data.playlist && results.length) {
+      const have = new Set(queue.map(x => x.id)), add = results.filter(t => !have.has(t.id));
+      queue = queue.concat(add).slice(0, 100); store.set(KEY.queue, queue);
+      ctx = results.slice(); playTrack(results[0]);
+      notify('Đã thêm ' + add.length + ' bài' + (r.data.title ? ' từ “' + decode(r.data.title) + '”' : ' từ danh sách phát') + ' vào hàng chờ.');
+    }
+    // Dán link một video: phát luôn video đó
+    else if (fromLink && results.length === 1) { ctx = results.slice(); playTrack(results[0]); }
   }
 
   function loadYtApi() {
@@ -9392,7 +9412,8 @@ bootSession();
     clearTimeout(debounce);
     if (!q) { sugg = []; lastQ = ''; errMsg = ''; results = []; loading = false; spin.hidden = true; tab = 'recent'; return showDrop(); }
     sugg = suggest(q);
-    if (q.length >= 2 && q !== lastQ) debounce = setTimeout(() => search(q), 450);
+    const isLink = ytLooksLink(q);
+    if (q.length >= 2 && q !== lastQ && (!isLink || ytLinkId(q))) debounce = setTimeout(() => search(q), isLink ? 150 : 450);
     showDrop();
   });
   input.addEventListener('focus', () => { if (!input.value.trim()) tab = 'recent'; showDrop(); });
