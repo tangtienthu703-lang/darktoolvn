@@ -3387,13 +3387,13 @@ let TOOLS=BASE_TOOLS;
 let CATS=uniq(TOOLS.map(t=>t.g));
 /* ===== WEBSITE CONTROL: giao diện, danh mục, thông báo, bảo trì, phiên bản, giftcode ===== */
 const WC_KEY='darktool_wc_v1',WC_UNLOCK='darktool_wc_unlock';
-const WC_DEF=()=>({ts:0,pin:'',ui:{c1:'',c2:'',c3:'',radius:'',zoom:100,brand:'',title:'',fav:'',font:'',calm:false,hideSig:false,css:''},cats:{off:[]},tools:{off:[]},pages:{off:[]},popup:{on:false,title:'',text:'',btn:'',link:'',id:1},notices:[],maint:{on:false,title:'Website đang bảo trì',msg:'Chúng tôi đang nâng cấp hệ thống. Vui lòng quay lại sau ít phút.',eta:''},ver:{current:'',history:[]},gifts:[]});
+const WC_DEF=()=>({ts:0,pin:'',ui:{c1:'',c2:'',c3:'',radius:'',zoom:100,brand:'',title:'',fav:'',font:'',calm:false,hideSig:false,css:''},cats:{off:[]},tools:{off:[]},pages:{off:[]},popup:{on:false,title:'',text:'',btn:'',link:'',id:1},event:{on:false,title:'',text:'',start:'',end:'',id:1},notices:[],maint:{on:false,title:'Website đang bảo trì',msg:'Chúng tôi đang nâng cấp hệ thống. Vui lòng quay lại sau ít phút.',eta:''},ver:{current:'',history:[]},gifts:[]});
 const WC_PRESETS=[['Mặc định','#8b5cf6','#3b82f6','#22d3ee'],['Đỏ cam','#ef4444','#f97316','#facc15'],['Xanh lá','#10b981','#22c55e','#84cc16'],['Hồng tím','#ec4899','#a855f7','#f472b6'],['Xanh dương','#2563eb','#0ea5e9','#22d3ee']];
 const WC_TABS=[['overview','Tổng quan','settings'],['ui','Giao diện','palette'],['cats','Danh mục tool','layers'],['tools','Từng tool','layers'],['adtools','Tool online','tag'],['shop','Shop DT','tag'],['roles','Vai trò','tag'],['bdgadm','Huy hiệu','star'],['tickets','Ticket','mail'],['mailstock','Kho mã','key'],['bugs','Báo lỗi tool','tag'],['faq','Câu hỏi AI','tag'],['pages','Ẩn/hiện trang','list'],['notice','Thông báo','bell'],['popup','Popup','bell'],['maint','Bảo trì','alert'],['ver','Phiên bản','list'],['gift','Giftcode','tag'],['data','Cấu hình','download'],['log','Nhật ký','list']];
 let WC_REMOTE=null,WC_SRV_MAINT=null,WC_TAB='overview',WC_DEPLOY=null,WC_TQ='',WC_TC='';
 function wcMerge(s){
   const b=WC_DEF();s=s||{};
-  const c={...b,...s,ui:{...b.ui,...(s.ui||{})},cats:{...b.cats,...(s.cats||{})},tools:{...b.tools,...(s.tools||{})},pages:{...b.pages,...(s.pages||{})},popup:{...b.popup,...(s.popup||{})},maint:{...b.maint,...(s.maint||{})},ver:{...b.ver,...(s.ver||{})}};
+  const c={...b,...s,ui:{...b.ui,...(s.ui||{})},cats:{...b.cats,...(s.cats||{})},tools:{...b.tools,...(s.tools||{})},pages:{...b.pages,...(s.pages||{})},popup:{...b.popup,...(s.popup||{})},event:{...b.event,...(s.event||{})},maint:{...b.maint,...(s.maint||{})},ver:{...b.ver,...(s.ver||{})}};
   ['notices','gifts'].forEach(k=>{if(!Array.isArray(c[k]))c[k]=[]});
   [c.cats,c.tools,c.pages].forEach(o=>{if(!Array.isArray(o.off))o.off=[]});
   if(!Array.isArray(c.ver.history))c.ver.history=[];
@@ -3574,6 +3574,17 @@ function wcPopupShow(p,pid){
   el.innerHTML=`<div class="wc-pop-b" role="dialog" aria-modal="true"><div class="wc-ic">${ic('bell',28)}</div><h2>${esc(p.title)}</h2><p>${esc(p.text||'')}</p><div class="btn-row" style="justify-content:center">${link?`<a class="btn" href="${esc(link)}" target="_blank" rel="noopener" data-wc-popx style="display:inline-block">${esc(p.btn||'Xem ngay')}</a>`:''}<button class="btn-ghost" type="button" data-wc-popx>Đóng</button></div></div>`;
   document.body.appendChild(el);
 }
+function wcEventCheck(){
+  const e=wcCfg().event;if(!e||!e.on||!e.title||$('wcEv'))return;
+  const d=new Date(),ymd=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  if(e.start&&ymd<e.start||e.end&&ymd>e.end)return;
+  if(store.get('darktool_ev_seen',0)===e.id)return;
+  const el=document.createElement('div');el.id='wcEv';
+  el.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:9000;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;justify-content:center;padding:10px 44px;background:linear-gradient(90deg,#7c3aed,#ec4899);color:#fff;font-size:14px;text-align:center';
+  el.innerHTML='<b>'+esc(e.title)+'</b>'+(e.text?'<span>'+esc(e.text)+'</span>':'')+'<button type="button" aria-label="Đóng" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;color:#fff;font-size:16px;cursor:pointer">✕</button>';
+  el.querySelector('button').onclick=()=>{store.set('darktool_ev_seen',e.id);el.remove()};
+  document.body.appendChild(el);
+}
 function wcPopupCheck(){
   const p=wcCfg().popup;
   if(!p.on||!p.title||!p.text||$('wcPop')||$('wcMaint'))return;
@@ -3614,6 +3625,10 @@ function wcPagesTab(){
     <p class="hint">Trang bị đóng sẽ biến mất khỏi menu và hiện “Trang tạm đóng” khi truy cập. Quản trị viên vẫn vào được. Khám Phá, Hồ sơ, Cài đặt và Quản trị không thể đóng.</p>
     <div class="wc-grid" style="margin-top:12px">${WC_PAGES.map(p=>`<div class="wc-row"><div><b>${esc(PAGE_NAMES[p]||p)}</b></div>${wcSw(!off.includes(p),`data-wc-page="${p}"`)}</div>`).join('')}</div></section>`;
 }
+function wcEventSection(){
+  const e=wcCfg().event;
+  return `<section class="card wc-form"><h3>${ic('bell',16)} Sự kiện theo mùa</h3><p class="hint">Hiện một thanh thông báo ở cuối trang trong khoảng ngày đã chọn. Mỗi lần lưu, thanh sẽ hiện lại cho mọi người.</p><label class="check"><input type="checkbox" id="wcEvOn"${e.on?' checked':''}> Bật sự kiện</label><label class="lbl" for="wcEvT">Tiêu đề</label><input class="inp" id="wcEvT" maxlength="80" value="${esc(e.title)}"><label class="lbl" for="wcEvX">Nội dung</label><input class="inp" id="wcEvX" maxlength="160" value="${esc(e.text)}"><div class="two"><div><label class="lbl" for="wcEvS">Từ ngày</label><input class="inp" type="date" id="wcEvS" value="${esc(e.start)}"></div><div><label class="lbl" for="wcEvE">Đến ngày</label><input class="inp" type="date" id="wcEvE" value="${esc(e.end)}"></div></div><div class="btn-row"><button class="btn" id="wcEvSave" type="button">Lưu sự kiện</button></div></section>`;
+}
 /* Tab: Popup */
 function wcPopupTab(){
   const p=wcCfg().popup;
@@ -3622,7 +3637,7 @@ function wcPopupTab(){
     <div><label class="lbl" for="wcPopT">Tiêu đề</label><input class="inp" id="wcPopT" maxlength="80" value="${esc(p.title)}"></div>
     <div><label class="lbl" for="wcPopM">Nội dung</label><textarea class="ta" id="wcPopM" maxlength="400" style="min-height:90px">${esc(p.text)}</textarea></div>
     <div class="two"><div><label class="lbl" for="wcPopB">Chữ trên nút (tùy chọn)</label><input class="inp" id="wcPopB" maxlength="30" value="${esc(p.btn)}"></div><div><label class="lbl" for="wcPopL">Liên kết của nút (bắt đầu bằng https://)</label><input class="inp" id="wcPopL" maxlength="300" value="${esc(p.link)}"></div></div>
-    <div class="btn-row"><button class="btn" id="wcPopSave" type="button">Lưu popup</button><button class="btn-ghost" id="wcPopPrev" type="button">Xem thử</button></div></section>`;
+    <div class="btn-row"><button class="btn" id="wcPopSave" type="button">Lưu popup</button><button class="btn-ghost" id="wcPopPrev" type="button">Xem thử</button></div></section>${wcEventSection()}`;
 }
 /* Tab: Nhật ký */
 function wcLogTab(){
@@ -4075,7 +4090,15 @@ document.addEventListener('click',async e=>{
   if((b=q('[data-wc-page]'))){cfgEdit(c=>{const p=b.dataset.wcPage;c.pages.off=c.pages.off.includes(p)?c.pages.off.filter(x=>x!==p):[...c.pages.off,p]});wcTab();return}
   if(q('#wcPopOn')){const sw=q('#wcPopOn'),on=!sw.classList.contains('on');sw.classList.toggle('on',on);sw.setAttribute('aria-checked',on);return}
   if(q('#wcPopPrev')){wcPopupShow({title:$('wcPopT').value.trim()||'Tiêu đề popup',text:$('wcPopM').value.trim(),btn:$('wcPopB').value.trim(),link:$('wcPopL').value.trim()},'');return}
-  if(q('#wcPopSave')){
+  if(q('#wcEvSave')){
+      const on=$('wcEvOn').checked,title=$('wcEvT').value.trim(),text=$('wcEvX').value.trim(),start=$('wcEvS').value,end=$('wcEvE').value;
+      if(on&&!title)return toast('Nhập tiêu đề sự kiện trước khi bật.',false);
+      if(start&&end&&end<start)return toast('Ngày kết thúc phải sau ngày bắt đầu.',false);
+      cfgEdit(c=>{c.event={on,title,text,start,end,id:Date.now()}});
+      wcTab();toast(on?'Đã lưu và bật sự kiện.':'Đã lưu sự kiện (đang tắt).');
+      return;
+    }
+    if(q('#wcPopSave')){
     const link=$('wcPopL').value.trim();
     if(link&&!/^https?:\/\//i.test(link))return toast('Liên kết phải bắt đầu bằng http:// hoặc https://',false);
     const on=$('wcPopOn').classList.contains('on'),title=$('wcPopT').value.trim(),text=$('wcPopM').value.trim();
@@ -5947,7 +5970,7 @@ document.addEventListener('click',async e=>{
 });
 function route(){
   if(!me)return;
-  wcMaintCheck();wcVerNotify();wcPopupCheck();renderNotice();const r=parseHash();if(!r)return;
+  wcMaintCheck();wcVerNotify();wcPopupCheck();wcEventCheck();renderNotice();const r=parseHash();if(!r)return;
   const tok=++routeTok;
   updateActive();crumbs(r);closeMenu();
   if(wcPageClosed(r.page))$('view').innerHTML=wcClosedHTML(r.page);else render(r);window.scrollTo(0,0);
