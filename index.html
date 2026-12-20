@@ -4241,7 +4241,8 @@ const PAGES=[
 {n:'Cài đặt',h:'#/settings',i:'settings',g:'Trang'},
 {n:'Ngôn ngữ thế giới',h:'#/languages',i:'globe',g:'Trang'},
 {n:'Cộng đồng & Góp ý',h:'#/community',i:'user',g:'Trang'},
-{n:'Sản phẩm đối tác',h:'#/partner',i:'tag',g:'Trang'},{n:'Shop DT',h:'#/shop',i:'tag',g:'Trang'}
+{n:'Sản phẩm đối tác',h:'#/partner',i:'tag',g:'Trang'},{n:'Shop DT',h:'#/shop',i:'tag',g:'Trang'},
+{n:'AI Hub',h:'#/aihub',i:'sparkle',g:'Trang'},{n:'Trợ lý code',h:'#/codeai',i:'code',g:'Trang'},{n:'Thống kê',h:'#/analytics',i:'star',g:'Trang'}
 ];
 
 /* Tiện ích chung & Tải về máy */
@@ -4521,7 +4522,7 @@ const SUP_TG_URL='https://t.me/+4rKKGmf00iliYzA1';   // dán link Telegram (ví 
 const SUP_DC_URL='https://discord.com/invite/4mqSXs3Gjt';   // dán link mời Discord (ví dụ https://discord.gg/xxxx) vào đây; để trống thì ẩn nút
 const SUP_FB_URL='https://www.facebook.com/tien.thu.1008';   // link Facebook (để trống thì ẩn nút)
 function supInit(){const tg=$('supTg'),dc=$('supDc'),fb=$('supFb');if(tg){tg.hidden=!SUP_TG_URL;tg.href=SUP_TG_URL||'#'}if(dc){dc.hidden=!SUP_DC_URL;dc.href=SUP_DC_URL||'#'}if(fb){fb.hidden=!SUP_FB_URL;fb.href=SUP_FB_URL||'#'}}
-const TN_TABS=[['#/dashboard','Khám Phá'],['#/community','Cộng Đồng'],['#/online','Tool Online'],['#/partner','Sản Phẩm'],['#/shop','Shop DT'],['#/badges','Huy Hiệu'],['#/leaderboard','Bảng Xếp Hạng'],['#/rooms','Phòng Nghe']];
+const TN_TABS=[['#/dashboard','Khám Phá'],['#/community','Cộng Đồng'],['#/online','Tool Online'],['#/partner','Sản Phẩm'],['#/shop','Shop DT'],['#/badges','Huy Hiệu'],['#/leaderboard','Bảng Xếp Hạng'],['#/rooms','Phòng Nghe'],['#/aihub','AI Hub']];
 function buildNav(){supInit();
   const tabs=$('tnTabs');if(!tabs)return;
   tabs.innerHTML=TN_TABS.filter(([h])=>!wcPageOff(h.slice(2))).map(([h,l])=>`<a href="${h}">${l}</a>`).join('');
@@ -5886,7 +5887,7 @@ function parseHash(){
   const um=h.match(/^\/user\/([A-Za-z0-9_.\-]{1,40})$/);
   if(um)return{page:'user',name:um[1]};
   if(h==='/music')return{page:'dashboard'};
-  if(['/insights','/image','/pdf','/builder','/launch','/online','/partner','/wallet','/rooms','/leaderboard','/badges','/engine','/packs','/gaming','/devstudio','/os','/video','/donate','/apps','/privacy','/terms','/admin','/giftcode','/support','/mail'].includes(h))return{page:h.slice(1)};
+  if(['/insights','/image','/pdf','/builder','/launch','/online','/partner','/wallet','/rooms','/leaderboard','/badges','/engine','/packs','/gaming','/devstudio','/os','/video','/donate','/apps','/privacy','/terms','/admin','/giftcode','/support','/mail','/aihub','/codeai','/analytics'].includes(h))return{page:h.slice(1)};
   const p=h.replace(/^\//,'');
   if(['favorites','history','contact','profile','settings','languages','community','shop'].includes(p))return{page:p};
   if(p==='chat')return{page:'community'};
@@ -5975,7 +5976,215 @@ function route(){
   updateActive();crumbs(r);closeMenu();
   if(wcPageClosed(r.page))$('view').innerHTML=wcClosedHTML(r.page);else render(r);window.scrollTo(0,0);
 }
-const PAGE_NAMES={shop:'Shop DT',dashboard:'Khám Phá',os:'DarkTool OS',devstudio:'Dark Dev Studio',gaming:'Dark Gaming Center',engine:'App máy tính',packs:'Gói tool',user:'Hồ sơ',wallet:'Nạp xu',rooms:'Phòng nghe',leaderboard:'Bảng xếp hạng',giftcode:'Nhập Giftcode',badges:'Huy hiệu',support:'Hỗ trợ · Ticket',mail:'Cổng mã',online:'Tool online',partner:'Sản phẩm đối tác',launch:'Đăng & Ra mắt tool',favorites:'Yêu thích',history:'Lịch sử',contact:'Liên hệ & Mạng xã hội',profile:'Hồ sơ',settings:'Cài đặt',novamail:'NovaMails · Dịch vụ Mail',languages:'Ngôn ngữ thế giới',community:'Cộng đồng & Góp ý',multi:'Chế độ Đa nhiệm',insights:'Dashboard thông minh',builder:'Tạo tool của bạn',video:'Video Studio',donate:'Ủng hộ DARKTOOL',apps:'Ứng dụng máy tính',chat:'Chat chung',privacy:'Chính sách bảo mật',terms:'Điều khoản sử dụng',admin:'Quản trị',image:'Image Studio',pdf:'PDF Studio','404':'Không tìm thấy'};
+/* ===== Tính năng AI: AI Hub, Trợ lý code, Thống kê, trợ lý hỏi đáp thông minh ===== */
+const aiFold=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d');
+function aiCss(){if(document.getElementById('aiCss'))return;const st=document.createElement('style');st.id='aiCss';st.textContent=`
+.ah-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.ah-bar .inp{flex:1;min-width:200px}
+.ah-chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.ah-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.ah-card{display:flex;flex-direction:column;gap:6px;padding:16px;border-radius:16px;background:var(--surface);border:1px solid var(--border);color:var(--text);text-decoration:none;transition:border-color .2s,transform .2s}
+.ah-card:hover{border-color:var(--border-hi);transform:translateY(-2px)}
+.ah-card b{font-size:15px}.ah-card p{margin:0;font-size:13px;color:var(--muted);line-height:1.5}
+.ah-tag{align-self:flex-start;font-size:11.5px;padding:2px 9px;border-radius:999px;background:rgba(var(--vr),.14);border:1px solid var(--border)}
+.ah-links{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-bottom:18px}
+.cai-modes{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.cai-out{margin-top:16px}
+.cai-txt{line-height:1.65;font-size:14.5px;margin:0 0 10px}
+.cai-code{position:relative;margin:10px 0;border-radius:12px;background:#0b0f1a;border:1px solid var(--border)}
+.cai-code pre{margin:0;padding:14px;overflow:auto;font-size:13px;line-height:1.55;color:#e6e9f5;font-family:ui-monospace,Menlo,Consolas,monospace}
+.cai-code button{position:absolute;top:8px;right:8px}
+.an-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
+.an-kpi div{padding:16px;border-radius:14px;background:var(--surface-hi);border:1px solid var(--border)}
+.an-kpi b{display:block;font-size:24px}.an-kpi span{font-size:12.5px;color:var(--muted)}.an-kpi small{display:block;margin-top:4px;font-size:12px;color:var(--violet)}
+.an-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px}
+.an-grid h3{margin:0 0 10px;font-size:15px}
+.an-svg{width:100%;height:auto;display:block}
+.an-svg text{fill:var(--muted);font-size:10px}
+.an-cat{display:flex;align-items:center;gap:10px;margin:8px 0;font-size:13px}
+.an-cat span{min-width:92px}.an-cat i{display:block;height:10px;border-radius:6px;background-color:var(--violet);background-image:var(--grad)!important}
+.ai-sub{margin-top:8px;font-size:11.5px;color:var(--muted)}
+.ai-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.ai-chips .chip{cursor:pointer;font:inherit;font-size:12px}`;document.head.appendChild(st)}
+
+/* --- AI Hub: danh bạ công cụ và mô hình AI (liên kết tới trang chính thức) --- */
+const AIHUB=[
+{n:'ChatGPT',c:'Trò chuyện',d:'Trợ lý trò chuyện của OpenAI: hỏi đáp, viết nội dung, tóm tắt, dịch, phân tích.',u:'https://chatgpt.com'},
+{n:'Claude',c:'Trò chuyện',d:'Trợ lý của Anthropic, mạnh về viết dài, đọc tài liệu và lập trình.',u:'https://claude.ai'},
+{n:'Gemini',c:'Trò chuyện',d:'Trợ lý của Google, gắn với Gmail, Drive và các dịch vụ Google.',u:'https://gemini.google.com'},
+{n:'Microsoft Copilot',c:'Trò chuyện',d:'Trợ lý AI của Microsoft, dùng được trên web, Windows và Office.',u:'https://copilot.microsoft.com'},
+{n:'DeepSeek',c:'Trò chuyện',d:'Trợ lý trò chuyện của DeepSeek, có mô hình mở dùng cho suy luận và code.',u:'https://chat.deepseek.com'},
+{n:'Perplexity',c:'Tìm kiếm',d:'Công cụ tìm kiếm trả lời bằng AI, kèm nguồn trích dẫn để kiểm chứng.',u:'https://www.perplexity.ai'},
+{n:'NotebookLM',c:'Tìm kiếm',d:'Tải tài liệu của bạn lên rồi hỏi đáp, tóm tắt và tạo ghi chú từ chính tài liệu đó.',u:'https://notebooklm.google.com'},
+{n:'GitHub Copilot',c:'Viết code',d:'Gợi ý và hoàn thành code ngay trong trình soạn thảo như VS Code.',u:'https://github.com/features/copilot'},
+{n:'Cursor',c:'Viết code',d:'Trình soạn thảo code tích hợp AI, hiểu cả dự án để sửa và viết code.',u:'https://cursor.com'},
+{n:'Replit',c:'Viết code',d:'Viết, chạy và đưa ứng dụng lên mạng ngay trên trình duyệt, có trợ lý AI.',u:'https://replit.com'},
+{n:'Midjourney',c:'Hình ảnh',d:'Tạo ảnh nghệ thuật từ mô tả văn bản, phong cách đẹp và nhất quán.',u:'https://www.midjourney.com'},
+{n:'Adobe Firefly',c:'Hình ảnh',d:'Tạo và chỉnh ảnh bằng AI của Adobe, tích hợp trong Photoshop và Express.',u:'https://firefly.adobe.com'},
+{n:'Canva',c:'Hình ảnh',d:'Thiết kế đồ họa có các công cụ AI để tạo ảnh, viết chữ và xóa phông.',u:'https://www.canva.com'},
+{n:'Runway',c:'Video',d:'Tạo và chỉnh video bằng AI: từ văn bản hoặc ảnh sang video, xóa vật thể.',u:'https://runwayml.com'},
+{n:'Suno',c:'Âm thanh & Nhạc',d:'Tạo bài hát hoàn chỉnh có lời và giọng hát từ một mô tả ngắn.',u:'https://suno.com'},
+{n:'ElevenLabs',c:'Âm thanh & Nhạc',d:'Chuyển văn bản thành giọng nói tự nhiên, hỗ trợ nhiều ngôn ngữ.',u:'https://elevenlabs.io'},
+{n:'Whisper',c:'Âm thanh & Nhạc',d:'Mô hình mở của OpenAI chuyển giọng nói thành văn bản, chạy được trên máy.',u:'https://github.com/openai/whisper'},
+{n:'Hugging Face',c:'Mô hình mở',d:'Kho mô hình, bộ dữ liệu và demo AI mã nguồn mở lớn nhất để tải và thử.',u:'https://huggingface.co'},
+{n:'Llama',c:'Mô hình mở',d:'Dòng mô hình ngôn ngữ mở của Meta, tải về dùng và tinh chỉnh.',u:'https://www.llama.com'},
+{n:'Mistral',c:'Mô hình mở',d:'Hãng AI châu Âu có mô hình mở và trợ lý trò chuyện riêng.',u:'https://mistral.ai'},
+{n:'Ollama',c:'Mô hình mở',d:'Chạy mô hình AI ngay trên máy tính của bạn bằng vài dòng lệnh.',u:'https://ollama.com'},
+{n:'LM Studio',c:'Mô hình mở',d:'Ứng dụng có giao diện để tải và trò chuyện với mô hình AI chạy cục bộ.',u:'https://lmstudio.ai'}];
+const AH={q:'',cat:'Tất cả'};
+function aiHubHTML(){
+  aiCss();
+  const cats=['Tất cả',...new Set(AIHUB.map(x=>x.c))];
+  return `<div class="page-head"><span class="pill">${ic('sparkle',14)} AI HUB</span>
+    <h1 style="margin-top:12px">Kho <span class="grad">công cụ & mô hình AI</span></h1>
+    <p>Tổng hợp các công cụ và mô hình AI phổ biến, liên kết thẳng tới trang chính thức. Thông tin và gói dùng có thể đổi, hãy xem trên trang của từng dịch vụ.</p></div>
+    <div class="ah-links"><a class="ah-card" href="#/codeai"><b>${ic('code',16)} Trợ lý code</b><p>Viết, giải thích, sửa lỗi và đánh giá code ngay trong DARKTOOL.</p></a><a class="ah-card" href="#/analytics"><b>${ic('star',16)} Thống kê</b><p>Biểu đồ lượt truy cập, thành viên mới, góp ý và tool trong 30 ngày.</p></a></div>
+    <div class="ah-bar"><input class="inp" id="ahQ" maxlength="60" placeholder="Tìm công cụ hoặc mô hình AI..." autocomplete="off"></div>
+    <div class="ah-chips" id="ahCats">${cats.map(c=>`<button class="mk-tab ${c===AH.cat?'on':''}" data-ahcat="${esc(c)}" type="button">${esc(c)}</button>`).join('')}</div>
+    <div class="ah-grid" id="ahGrid"></div>`;
+}
+function ahRender(){
+  const g=$('ahGrid');if(!g)return;
+  const q=aiFold(AH.q).trim();
+  const list=AIHUB.filter(x=>(AH.cat==='Tất cả'||x.c===AH.cat)&&(!q||aiFold(x.n+' '+x.c+' '+x.d).includes(q)));
+  g.innerHTML=list.length?list.map(x=>`<a class="ah-card" href="${esc(x.u)}" target="_blank" rel="noopener noreferrer"><span class="ah-tag">${esc(x.c)}</span><b>${esc(x.n)} ${ic('ext',13)}</b><p>${esc(x.d)}</p></a>`).join(''):'<p class="hint">Không có kết quả phù hợp.</p>';
+  document.querySelectorAll('#ahCats [data-ahcat]').forEach(b=>b.classList.toggle('on',b.dataset.ahcat===AH.cat));
+}
+function initAiHub(){
+  ahRender();
+  const q=$('ahQ');if(q){q.value=AH.q;q.addEventListener('input',()=>{AH.q=q.value;ahRender()})}
+  const c=$('ahCats');if(c)c.addEventListener('click',e=>{const b=e.target.closest('[data-ahcat]');if(b){AH.cat=b.dataset.ahcat;ahRender()}});
+}
+
+/* --- Trợ lý code: gọi máy chủ, mỗi lượt trừ xu --- */
+const CAI={mode:'write',busy:false,blocks:[],cfg:null};
+const CAI_MODES=[['write','Viết code'],['explain','Giải thích'],['fix','Sửa lỗi'],['review','Đánh giá']];
+function codeAiHTML(){
+  aiCss();
+  return `<div class="page-head"><span class="pill">${ic('code',14)} TRỢ LÝ CODE</span>
+    <h1 style="margin-top:12px">Trợ lý <span class="grad">lập trình</span></h1>
+    <p>Mô tả việc cần làm hoặc dán code vào, chọn chế độ rồi gửi. Cần đăng nhập, mỗi lượt trừ một ít xu và được hoàn lại nếu bị lỗi. Đừng dán mật khẩu hay khóa bí mật.</p></div>
+    <div class="card"><div class="cai-modes" id="caiModes">${CAI_MODES.map(([k,l])=>`<button class="mk-tab ${CAI.mode===k?'on':''}" data-caimode="${k}" type="button">${l}</button>`).join('')}</div>
+    <label class="lbl" for="caiPrompt">Yêu cầu</label><textarea class="ta" id="caiPrompt" maxlength="6000" style="min-height:90px" placeholder="Ví dụ: Viết hàm JavaScript đổi số thành tiền đồng có dấu chấm ngăn cách."></textarea>
+    <label class="lbl" for="caiCode">Code (không bắt buộc khi viết mới)</label><textarea class="ta" id="caiCode" maxlength="6000" style="min-height:140px;font-family:ui-monospace,Menlo,Consolas,monospace" placeholder="Dán đoạn code cần giải thích, sửa hoặc đánh giá..."></textarea>
+    <div class="btn-row"><button class="btn" id="caiSend" type="button">Gửi</button></div><p class="hint" id="caiFoot"></p></div>
+    <div class="cai-out card" id="caiOut" hidden></div>`;
+}
+function caiRender(text){
+  CAI.blocks=[];
+  const parts=String(text||'').split('```');
+  return parts.map((p,i)=>{
+    if(i%2===0)return p.trim()?`<p class="cai-txt">${esc(p.trim()).replace(/\n/g,'<br>')}</p>`:'';
+    let c=p.replace(/^\n/,'');const nl=c.indexOf('\n');
+    if(nl>-1&&/^[\w+#.-]{0,20}$/.test(c.slice(0,nl).trim()))c=c.slice(nl+1);
+    c=c.replace(/\n$/,'');CAI.blocks.push(c);
+    return `<div class="cai-code"><button class="btn-ghost" data-caicp="${CAI.blocks.length-1}" type="button" style="padding:4px 10px;font-size:12px">Sao chép</button><pre><code>${esc(c)}</code></pre></div>`;
+  }).join('');
+}
+async function initCodeAi(){
+  const send=$('caiSend'),foot=$('caiFoot');if(!send)return;
+  if(!SRV.on){foot.textContent='Trợ lý code cần chạy qua máy chủ DARKTOOL (node server.js).';send.disabled=true;return}
+  const cr=await api('GET','/api/ai/code/config');
+  if(!$('caiSend'))return;
+  CAI.cfg=cr.ok?cr.data:null;
+  if(!CAI.cfg||!CAI.cfg.enabled){foot.textContent='Trợ lý code chưa được bật trên máy chủ này (quản trị viên cần đặt ANTHROPIC_API_KEY).';send.disabled=true;return}
+  send.textContent='Gửi ('+CAI.cfg.cost+' xu)';
+  foot.textContent=getTok()?'':'Hãy đăng nhập để dùng trợ lý code.';
+  $('caiModes').addEventListener('click',e=>{const b=e.target.closest('[data-caimode]');if(!b)return;CAI.mode=b.dataset.caimode;document.querySelectorAll('#caiModes [data-caimode]').forEach(x=>x.classList.toggle('on',x===b))});
+  send.addEventListener('click',async()=>{
+    if(CAI.busy)return;
+    if(!getTok())return toast('Đăng nhập để dùng trợ lý code.',false);
+    const prompt=$('caiPrompt').value.trim(),code=$('caiCode').value.trim();
+    if(prompt.length<4&&!code)return toast('Hãy mô tả điều bạn cần hoặc dán code vào.',false);
+    CAI.busy=true;send.disabled=true;foot.textContent='Đang xử lý, có thể mất vài chục giây...';
+    const r=await api('POST','/api/ai/code',{mode:CAI.mode,prompt,code});
+    CAI.busy=false;if(!$('caiSend'))return;
+    send.disabled=false;
+    if(!r.ok){foot.textContent=(r.data&&r.data.error)||'Không gửi được yêu cầu.';return}
+    const out=$('caiOut');out.hidden=false;out.innerHTML=caiRender(r.data.reply);
+    foot.textContent='Đã trừ '+r.data.cost+' xu, bạn còn '+r.data.balance+' xu.';
+    out.scrollIntoView({behavior:'smooth',block:'nearest'});
+  });
+}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-caicp]');if(b)copyText(CAI.blocks[+b.dataset.caicp]||'')});
+
+/* --- Thống kê: biểu đồ SVG từ /api/analytics --- */
+function anDate(d){return d.slice(5).split('-').reverse().join('/')}
+function anChart(vals,days,kind){
+  const W=640,H=190,L=30,R=8,T=10,B=22,n=vals.length,max=Math.max(1,...vals),step=(W-L-R)/n,yv=v=>T+(H-T-B)*(1-v/max);
+  let g='';
+  [0,.5,1].forEach(f=>{const y=yv(max*f);g+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="currentColor" opacity=".12"/><text x="${L-4}" y="${y+3}" text-anchor="end">${Math.round(max*f)}</text>`});
+  if(kind==='line'){
+    const pts=vals.map((v,i)=>[(L+step*(i+.5)).toFixed(1),yv(v).toFixed(1)]),path=pts.map(p=>p.join(',')).join(' L');
+    g+=`<path d="M${path} L${pts[n-1][0]},${H-B} L${pts[0][0]},${H-B}Z" style="fill:var(--violet);opacity:.16"/><path d="M${path}" fill="none" style="stroke:var(--violet)" stroke-width="2"/>`;
+    g+=pts.map((p,i)=>`<circle cx="${p[0]}" cy="${p[1]}" r="3" style="fill:var(--violet)"><title>${anDate(days[i])}: ${vals[i]}</title></circle>`).join('');
+  }else{
+    const bw=Math.max(2,step*.64);
+    g+=vals.map((v,i)=>{const y=yv(v);return `<rect x="${(L+step*i+(step-bw)/2).toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(0,H-B-y).toFixed(1)}" rx="2" style="fill:var(--violet)"><title>${anDate(days[i])}: ${v}</title></rect>`}).join('');
+  }
+  g+=days.map((d,i)=>i%7===0?`<text x="${(L+step*(i+.5)).toFixed(1)}" y="${H-6}" text-anchor="middle">${anDate(d)}</text>`:'').join('');
+  return `<svg class="an-svg" viewBox="0 0 ${W} ${H}" role="img" style="color:var(--text)">${g}</svg>`;
+}
+const AN_CATS={tool:'Công cụ',upgrade:'Nâng cấp',ux:'Giao diện',bug:'Lỗi',idea:'Ý tưởng'};
+function analyticsHTML(){
+  aiCss();
+  return `<div class="page-head"><span class="pill">${ic('star',14)} THỐNG KÊ</span>
+    <h1 style="margin-top:12px">Thống kê <span class="grad">DARKTOOL</span></h1>
+    <p>Số liệu tổng hợp 30 ngày gần nhất, không chứa thông tin cá nhân. Lượt truy cập theo ngày được ghi từ khi bật tính năng này.</p></div>
+    <div id="anBody"><p class="hint">Đang tải...</p></div>`;
+}
+async function initAnalytics(){
+  const b=$('anBody');if(!b)return;
+  if(!SRV.on){b.innerHTML='<p class="hint">Thống kê cần chạy qua máy chủ DARKTOOL (node server.js).</p>';return}
+  const r=await api('GET','/api/analytics');
+  if(!$('anBody'))return;
+  if(!r.ok){b.innerHTML='<p class="hint">'+esc((r.data&&r.data.error)||'Không tải được thống kê.')+'</p>';return}
+  const d=r.data,t=d.totals,l=d.last30,nf=n=>Number(n).toLocaleString('vi-VN');
+  const kpi=(v,lab,sub)=>`<div><b>${nf(v)}</b><span>${lab}</span><small>+${nf(sub)} trong 30 ngày</small></div>`;
+  const cats=Object.entries(d.cats||{}).sort((a,c)=>c[1]-a[1]),cmax=Math.max(1,...cats.map(x=>x[1]));
+  b.innerHTML=`<div class="an-kpi">${kpi(t.visits,'Lượt truy cập',l.visits)}${kpi(t.users,'Thành viên',l.users)}${kpi(t.posts,'Bài góp ý',l.posts)}${kpi(t.tools,'Tool được duyệt',l.tools)}</div>
+    <div class="an-grid"><section class="card"><h3>Lượt truy cập mỗi ngày</h3>${anChart(d.visits,d.days,'line')}</section>
+    <section class="card"><h3>Thành viên mới mỗi ngày</h3>${anChart(d.users,d.days,'bar')}</section>
+    <section class="card"><h3>Bài góp ý mỗi ngày</h3>${anChart(d.posts,d.days,'bar')}</section>
+    <section class="card"><h3>Tool được duyệt mỗi ngày</h3>${anChart(d.tools,d.days,'bar')}</section>
+    <section class="card"><h3>Góp ý theo nhóm</h3>${cats.length?cats.map(([k,v])=>`<div class="an-cat"><span>${esc(AN_CATS[k]||k)}</span><i style="width:${Math.max(4,v/cmax*70)}%"></i><b>${v}</b></div>`).join(''):'<p class="hint">Chưa có góp ý nào.</p>'}</section></div>`;
+}
+
+/* --- Trợ lý hỏi đáp thông minh hơn: gợi ý công cụ phù hợp và câu hỏi liên quan --- */
+const AI_STARTERS=['Cách nạp xu','Đăng tool online','Xem phim chung trong phòng nghe','Tôi cần tool tạo mã QR'];
+const AI_TSTOP=new Set(['cong','cu','tool','lam','the','nao','sao','co','khong','toi','minh','muon','can','cho','va','cua','la','de','o','dau','tao','dung','giup','hay','nhu','gi','mot','cac']);
+function aiToolHints(q){
+  const toks=aiFold(q).split(/[^a-z0-9]+/).filter(w=>w.length>1&&!AI_TSTOP.has(w));
+  if(!toks.length)return[];
+  return TOOLS.map(t=>{const n=aiFold(t.name),g=aiFold(t.g),d=aiFold(t.desc||'');let s=0;toks.forEach(w=>{if(n.includes(w))s+=3;else if(g.includes(w))s+=1;else if(d.includes(w))s+=1});return{t,s}})
+    .filter(x=>x.s>=3).sort((a,b)=>b.s-a.s).slice(0,3).map(x=>({id:x.t.id,name:x.t.name}));
+}
+function aiRender(){
+  const box=$('aiMsgs');if(!box)return;
+  const chips=x=>{const e=x.extra;if(!e)return'';
+    const t=(e.tools||[]).map(t=>`<a class="chip" href="#/tool/${esc(t.id)}">${esc(t.name)}</a>`).join(''),r=(e.related||[]).map(q=>`<button class="chip" type="button" data-aiq="${esc(q)}">${esc(q)}</button>`).join('');
+    return (t?`<div class="ai-sub">Công cụ có thể hợp:</div><div class="ai-chips">${t}</div>`:'')+(r?`<div class="ai-sub">Hỏi thêm:</div><div class="ai-chips">${r}</div>`:'');};
+  box.innerHTML=AI_HIST.length?AI_HIST.map(x=>`<div class="ai-msg ${x.role}">${esc(x.content).replace(/\n/g,'<br>')}${chips(x)}</div>`).join(''):`<div class="ai-msg assistant">Xin chào! Mình giúp bạn tìm công cụ phù hợp và trả lời câu hỏi về DarkTool: nạp xu, đăng tool, phòng nghe, hỗ trợ.<div class="ai-sub">Thử hỏi:</div><div class="ai-chips">${AI_STARTERS.map(q=>`<button class="chip" type="button" data-aiq="${esc(q)}">${esc(q)}</button>`).join('')}</div></div>`;
+  box.scrollTop=box.scrollHeight;
+}
+async function aiAsk(q){
+  const inp=$('aiInput'),foot=$('aiFoot');
+  AI_HIST.push({role:'user',content:q});if(inp)inp.value='';aiRender();
+  const r=await api('POST','/api/ai/ask',{messages:[{role:'user',content:q}]});
+  if(!r.ok){AI_HIST.pop();if(inp)inp.value=q;if(foot)foot.textContent=(r.data&&r.data.error)||'Không gửi được câu hỏi.';aiRender();return}
+  AI_HIST.push({role:'assistant',content:r.data.reply,extra:{tools:aiToolHints(q),related:r.data.related||[]}});
+  if(foot)foot.textContent='Trả lời theo câu hỏi thường gặp và gợi ý công cụ.';
+  aiRender();
+}
+document.addEventListener('submit',e=>{
+  if(e.target.id!=='aiForm')return;
+  e.preventDefault();
+  const inp=$('aiInput'),q=inp?inp.value.trim():'';
+  if(q)aiAsk(q);
+});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-aiq]');if(b)aiAsk(b.dataset.aiq)});
+
+const PAGE_NAMES={shop:'Shop DT',dashboard:'Khám Phá',os:'DarkTool OS',devstudio:'Dark Dev Studio',gaming:'Dark Gaming Center',engine:'App máy tính',packs:'Gói tool',user:'Hồ sơ',wallet:'Nạp xu',rooms:'Phòng nghe',leaderboard:'Bảng xếp hạng',giftcode:'Nhập Giftcode',badges:'Huy hiệu',support:'Hỗ trợ · Ticket',mail:'Cổng mã',online:'Tool online',partner:'Sản phẩm đối tác',launch:'Đăng & Ra mắt tool',favorites:'Yêu thích',history:'Lịch sử',contact:'Liên hệ & Mạng xã hội',profile:'Hồ sơ',settings:'Cài đặt',novamail:'NovaMails · Dịch vụ Mail',languages:'Ngôn ngữ thế giới',community:'Cộng đồng & Góp ý',multi:'Chế độ Đa nhiệm',insights:'Dashboard thông minh',builder:'Tạo tool của bạn',video:'Video Studio',donate:'Ủng hộ DARKTOOL',apps:'Ứng dụng máy tính',chat:'Chat chung',privacy:'Chính sách bảo mật',terms:'Điều khoản sử dụng',admin:'Quản trị',aihub:'AI Hub',codeai:'Trợ lý code',analytics:'Thống kê',image:'Image Studio',pdf:'PDF Studio','404':'Không tìm thấy'};
 function crumbs(r){
   const t=r.page==='tool'&&TOOLS.find(x=>x.id===r.id);
   $('crumbs').innerHTML=t?`<span>${PAGE_NAMES.dashboard}</span> / <b>${esc(t.name)}</b>`:`<b>${PAGE_NAMES[r.page]}</b>`;
@@ -6018,6 +6227,9 @@ function render(r){
   else if(r.page==='support'){v.innerHTML=supportHTML();initSupport()}
   else if(r.page==='mail'){v.innerHTML=mailPageHTML();initMailPage()}
   else if(r.page==='shop'){v.innerHTML=shopHTML();initShop()}
+  else if(r.page==='aihub'){v.innerHTML=aiHubHTML();initAiHub()}
+  else if(r.page==='codeai'){v.innerHTML=codeAiHTML();initCodeAi()}
+  else if(r.page==='analytics'){v.innerHTML=analyticsHTML();initAnalytics()}
   else if(r.page==='history')v.innerHTML=histHTML();
   else if(r.page==='contact')v.innerHTML=contactHTML();
   else if(r.page==='profile'){v.innerHTML=profHTML()+badgesHTML();initProfile()}
@@ -8014,11 +8226,6 @@ function olRender(){
   }).join(''):`<tr><td colspan="8" class="hint" style="padding:24px">${OL.items.length?'Không có tool phù hợp.':'Chưa có tool nào được duyệt.'}</td></tr>`;
 }
 const AI_HIST=[];
-function aiRender(){
-  const box=$('aiMsgs');if(!box)return;
-  box.innerHTML=AI_HIST.length?AI_HIST.map(x=>`<div class="ai-msg ${x.role}">${esc(x.content).replace(/\n/g,'<br>')}</div>`).join(''):'<div class="ai-msg assistant">Xin chào! Mình trả lời các câu hỏi thường gặp về DarkTool: cách dùng công cụ, nạp xu, đăng tool và liên hệ hỗ trợ.</div>';
-  box.scrollTop=box.scrollHeight;
-}
 function aiToggle(open){
   const p=$('aiPanel');if(!p)return;
   const show=open===undefined?p.classList.contains('hidden'):open;
@@ -8028,18 +8235,6 @@ function aiToggle(open){
 document.addEventListener('click',e=>{
   if(e.target.closest('#aiFab')){aiToggle();return}
   if(e.target.closest('#aiClose')){aiToggle(false);return}
-});
-document.addEventListener('submit',async e=>{
-  if(e.target.id!=='aiForm')return;
-  e.preventDefault();
-  const inp=$('aiInput'),q=inp.value.trim(),foot=$('aiFoot');
-  if(!q)return;
-  AI_HIST.push({role:'user',content:q});inp.value='';aiRender();
-  const r=await api('POST','/api/ai/ask',{messages:[{role:'user',content:q}]});
-  if(!r.ok){AI_HIST.pop();inp.value=q;foot.textContent=r.data.error||'Không gửi được câu hỏi.';aiRender();return}
-  AI_HIST.push({role:'assistant',content:r.data.reply});
-  foot.textContent='Trả lời theo các câu hỏi thường gặp.';
-  aiRender();
 });
 /* ===== Báo lỗi tool: mô tả + tối đa 3 ảnh chụp màn hình ===== */
 let BUG_IMGS=[];

@@ -429,7 +429,8 @@ function authUser(req) {
 }
 
 // ---------- Tiện ích ----------
-const key = u => String(u ?? '').trim().toLowerCase();  
+const key = u => String(u ?? '').trim().toLowerCase();
+const statDay = ts => new Date(ts + 7 * 3600e3).toISOString().slice(0, 10); // ngày theo giờ Việt Nam  
 const clean = (s, max) => String(s ?? '').trim().slice(0, max);
 
 function send(res, code, obj) {
@@ -898,12 +899,44 @@ async function handleApi(req, res, url) {
     const r = await getPartnerProducts();
     return send(res, 200, { items: r.items, live: r.live, buyUrl: PARTNER_BUY_URL }), true;
   }
+  // Trợ lý code: cần khóa API mô hình AI trên máy chủ. Mỗi lượt trừ xu, lỗi thì hoàn xu.
+  if (m === 'GET' && p === '/api/ai/code/config') return send(res, 200, { enabled: !!CODE_AI_KEY, cost: CODE_AI_COST_XU, maxChars: CODE_AI_MAX_CHARS }), true;
+  if (m === 'POST' && p === '/api/ai/code') {
+    const me = authUser(req);
+    if (!me) return fail(res, 401, 'Đăng nhập để dùng trợ lý code.'), true;
+    if (!CODE_AI_KEY) return fail(res, 503, 'Trợ lý code chưa được bật trên máy chủ (thiếu ANTHROPIC_API_KEY).'), true;
+    if (!rateOk(codeAiHits, me, 6, 60000)) return fail(res, 429, 'Bạn hỏi quá nhanh, chờ một phút rồi thử lại.'), true;
+    const b = await readBody(req, 64 * 1024);
+    const mode = ['write', 'explain', 'fix', 'review'].includes(b.mode) ? b.mode : 'write';
+    const prompt = clean(b.prompt, CODE_AI_MAX_CHARS), code = clean(b.code, CODE_AI_MAX_CHARS);
+    if (prompt.length < 4 && !code) return fail(res, 400, 'Hãy mô tả điều bạn cần hoặc dán đoạn code vào.'), true;
+    if (!xuSpend(me, CODE_AI_COST_XU, 'Trợ lý code')) return fail(res, 402, 'Không đủ xu: mỗi lượt cần ' + CODE_AI_COST_XU + ' xu, bạn đang có ' + xuBalance(me) + ' xu.'), true;
+    const task = { write: 'Viết code theo yêu cầu.', explain: 'Giải thích đoạn code, từng phần ngắn gọn.', fix: 'Tìm và sửa lỗi trong đoạn code, nói rõ nguyên nhân rồi đưa bản đã sửa.', review: 'Đánh giá đoạn code: lỗi, rủi ro bảo mật, hiệu năng, cách làm gọn hơn.' }[mode];
+    let content = task + '\n\n' + (prompt ? 'Yêu cầu: ' + prompt + '\n\n' : '') + (code ? 'Code:\n```\n' + code + '\n```' : '');
+    try {
+      const r = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST', signal: AbortSignal.timeout(60000),
+        headers: { 'x-api-key': CODE_AI_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+        body: JSON.stringify({ model: CODE_AI_MODEL, max_tokens: 1500, system: 'Bạn là trợ lý lập trình của DARKTOOL. Trả lời bằng tiếng Việt, ngắn gọn, chính xác. Code đặt trong khối ```ngôn_ngữ. Không bịa thư viện hay hàm không tồn tại.', messages: [{ role: 'user', content }] }),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error('mã ' + r.status + ((d.error && d.error.message) ? ': ' + d.error.message : ''));
+      const reply = (d.content || []).filter(x => x.type === 'text').map(x => x.text).join('\n').trim();
+      if (!reply) throw new Error('trả lời trống');
+      return send(res, 200, { reply, balance: xuBalance(me), cost: CODE_AI_COST_XU }), true;
+    } catch (e) {
+      xuAdd(me, CODE_AI_COST_XU, 'Hoàn xu: trợ lý code gặp lỗi');
+      save();
+      console.error('Lỗi trợ lý code:', e.message);
+      return fail(res, 502, 'Trợ lý code đang gặp lỗi, xu đã được hoàn lại. Hãy thử lại sau.'), true;
+    }
+  }
   if (m === 'POST' && p === '/api/ai/ask') {
     const b = await readBody(req);
     const last = (Array.isArray(b.messages) ? b.messages : []).filter(x => x && x.role === 'user').pop();
     const q = clean(last && last.content, 500);
     if (!q) return fail(res, 400, 'Nhập câu hỏi.'), true;
-    return send(res, 200, { reply: aiAnswer(q) }), true;
+    return send(res, 200, aiAnswer(q)), true;
   }
   if (m === 'POST' && p === '/api/admin/maint') {
     const me = authUser(req);
@@ -1399,6 +1432,7 @@ async function handleApi(req, res, url) {
         ['Gửi email (Resend)', on(process.env.RESEND_API_KEY)],
         ['Gửi email (Brevo)', on(process.env.BREVO_API_KEY)],
         ['Tìm nhạc YouTube', on(process.env.YOUTUBE_API_KEY)],
+        ['Trợ lý code (Anthropic)', on(process.env.ANTHROPIC_API_KEY)],
         ['Đăng nhập Google', on(process.env.GOOGLE_CLIENT_ID) && on(process.env.GOOGLE_CLIENT_SECRET)],
         ['Chống bot Turnstile', on(process.env.TURNSTILE_SECRET)],
         ['Shield chống tấn công', typeof SHIELD_ON !== 'undefined' && !!SHIELD_ON],
@@ -1441,10 +1475,34 @@ async function handleApi(req, res, url) {
     if (limited(req, res)) return;
     db.stats = db.stats || { visits: 0 };
     db.stats.visits = (db.stats.visits || 0) + 1;
+    db.stats.daily = db.stats.daily || {};
+    const dk = statDay(Date.now());
+    db.stats.daily[dk] = (db.stats.daily[dk] || 0) + 1;
+    Object.keys(db.stats.daily).sort().slice(0, -120).forEach(k => delete db.stats.daily[k]); // giữ 120 ngày gần nhất
     save();
     return send(res, 200, { visits: db.stats.visits });
   }
 
+  // Số liệu tổng hợp 30 ngày gần nhất (không chứa thông tin cá nhân): lượt truy cập, thành viên mới, bài góp ý, tool được duyệt
+  if (m === 'GET' && p === '/api/analytics') {
+    const days = [];
+    for (let i = 29; i >= 0; i--) days.push(statDay(Date.now() - i * 864e5));
+    const idx = Object.fromEntries(days.map((d, i) => [d, i]));
+    const zero = () => days.map(() => 0);
+    const visits = days.map(d => (db.stats && db.stats.daily && db.stats.daily[d]) || 0), users = zero(), posts = zero(), tools = zero();
+    Object.values(db.users).forEach(u => { const i = idx[statDay(u.created || 0)]; if (i !== undefined) users[i]++; });
+    db.posts.forEach(x => { const i = idx[statDay(x.created || 0)]; if (i !== undefined) posts[i]++; });
+    db.launch.items.filter(x => x.status === 'approved').forEach(x => { const i = idx[statDay(x.decidedAt || x.created || 0)]; if (i !== undefined) tools[i]++; });
+    const cats = {};
+    db.posts.forEach(x => { cats[x.category] = (cats[x.category] || 0) + 1; });
+    const sum = a => a.reduce((n, v) => n + v, 0);
+    return send(res, 200, {
+      days, visits, users, posts, tools, cats,
+      totals: { visits: (db.stats && db.stats.visits) || 0, users: Object.keys(db.users).length, posts: db.posts.length, tools: db.launch.items.filter(i => i.status === 'approved').length },
+      last30: { visits: sum(visits), users: sum(users), posts: sum(posts), tools: sum(tools) },
+      note: 'Lượt truy cập theo ngày chỉ được ghi từ khi bật tính năng này.',
+    }), true;
+  }
   if (m === 'GET' && p === '/api/stats') {
     return send(res, 200, { visits: (db.stats && db.stats.visits) || 0, users: Object.keys(db.users).length, posts: db.posts.length, tools: db.launch.items.filter(i => i.status === 'approved').length });
   }
@@ -1860,6 +1918,12 @@ async function handleApi(req, res, url) {
 
 // ---------- YouTube: tìm video nhạc. Khóa API chỉ nằm trên máy chủ, không gửi xuống trình duyệt ----------
 const YT_KEY = process.env.YOUTUBE_API_KEY || '';
+// Trợ lý code: ANTHROPIC_API_KEY (khóa API), CODE_AI_MODEL (mặc định claude-sonnet-5-5), CODE_AI_COST_XU (xu mỗi lượt, mặc định 1)
+const CODE_AI_KEY = process.env.ANTHROPIC_API_KEY || '';
+const CODE_AI_MODEL = process.env.CODE_AI_MODEL || 'claude-sonnet-5-5';
+const CODE_AI_COST_XU = Math.max(0, Math.round(Number(process.env.CODE_AI_COST_XU ?? 1)) || 0);
+const CODE_AI_MAX_CHARS = 6000;
+const codeAiHits = new Map();
 const YT_CACHE_MS = 10 * 60 * 1000; // nhớ kết quả 10 phút để tiết kiệm hạn mức YouTube
 const ytCache = new Map();
 
@@ -1972,29 +2036,45 @@ const isAdmin = k => ADMINS.includes(k) || ADMIN_EMAILS.includes(String((db.user
 const AT_MAX = 50;
 const AT_URL_RE = /^https?:\/\/[^\s]{3,300}$/i;
 const AI_FAQ = [
-  { k: ['quen mat khau', 'reset mat khau', 'dat lai mat khau', 'doi mat khau'], a: 'Ở màn hình đăng nhập, bấm "Quên mật khẩu?", nhập email đã đăng ký và làm theo link trong thư để đặt mật khẩu mới. Nếu không nhận được thư, hãy kiểm tra mục Spam hoặc liên hệ hỗ trợ qua Telegram, Discord hoặc Facebook (xem cuối trang).' },
-  { k: ['dang ky', 'tao tai khoan', 'mat khau', 'google', 'email', 'dang nhap'], a: 'Bạn đăng ký bằng email và mật khẩu (ít nhất 8 ký tự, gồm chữ cái và chữ số), hoặc đăng nhập bằng Google. Khi đăng ký có bước xác minh Cloudflare, bạn làm theo hướng dẫn trên màn hình.' },
-  { k: ['ty gia', 'menh gia', 'bao nhieu xu', '1 xu', 'gia xu', '400'], a: 'Tỷ giá: 1 xu = 400 VNĐ. Vì vậy 10.000đ = 25 xu, 20.000đ = 50 xu, 50.000đ = 125 xu, 100.000đ = 250 xu, 250.000đ = 625 xu, 500.000đ = 1.250 xu.' },
-  { k: ['nap xu', 'nap tien', 'chuyen khoan', 'vietqr', 'ngan hang', 'cach nap'], a: 'Cách nạp xu: vào mục Nạp xu, chọn ngân hàng nhận, chọn mệnh giá hoặc nhập số xu, rồi bấm tạo mã VietQR và chuyển khoản. Nạp tối thiểu 25 xu, tối đa 31.250 xu. Đơn chưa thanh toán sau 30 phút sẽ tự hủy.' },
-  { k: ['het han', '30 phut', 'huy don', 'chua thay xu', 'chua nhan xu', 'da chuyen khoan', 'chuyen roi'], a: 'Đơn chưa thanh toán sau 30 phút sẽ tự hủy, bạn tạo mã mới để nạp lại. Nếu đã chuyển khoản mà chưa thấy xu, bạn liên hệ hỗ trợ kèm ảnh giao dịch để được kiểm tra.' },
-  { k: ['dang tool', 'ra mat tool', 'dang & ra mat', 'tool online', '5 xu', 'dang cong cu'], a: 'Thành viên đăng tool ở mục Đăng & Ra mắt tool, mỗi lần đăng tốn 5 xu. Đơn được quản trị viên duyệt. Nếu bị từ chối, xu sẽ được hoàn lại.' },
-  { k: ['quan tri', 'admin dang', 'tool noi bat', 'dau trang tool online'], a: 'Tool do quản trị viên đăng hiện ở đầu trang Tool Online, phía trên danh sách tool của thành viên.' },
-  { k: ['chat chung', 'emoji', 'nhan dan', 'sticker', 'tin nhan'], a: 'Chat chung nằm ở đầu trang Cộng Đồng. Bạn bấm 😊 để chọn emoji hoặc 🏷️ để gửi nhãn dán.' },
-  { k: ['ho so', 'anh dai dien', 'avatar', 'banner', 'anh nen', 'anh bia', 'chinh sua ho so'], a: 'Vào Hồ sơ rồi bấm Chỉnh sửa hồ sơ để đổi ảnh đại diện. Nút Đổi banner ở góc trên bên phải ảnh bìa dùng để thêm ảnh nền.' },
-  { k: ['cong cu', 'tool nao', 'bao nhieu tool', 'bao nhieu cong cu', 'tim cong cu', 'tim kiem', 'co gi'], a: 'DARKTOOL có hơn 340 công cụ. Bạn dùng ô tìm kiếm trên đầu trang để tìm nhanh công cụ mình cần.' },
-  { k: ['ho tro', 'lien he', 'telegram', 'discord', 'facebook', 'bao loi', 'gop y'], a: 'Bạn liên hệ hỗ trợ qua Telegram: https://t.me/+4rKKGmf00iliYzA1 , Discord: https://discord.com/invite/4mqSXs3Gjt , hoặc Facebook: https://www.facebook.com/tien.thu.1008' },
+  { t: 'Quên mật khẩu', k: ['quen mat khau', 'reset mat khau', 'dat lai mat khau', 'doi mat khau'], a: 'Ở màn hình đăng nhập, bấm "Quên mật khẩu?", nhập email đã đăng ký và làm theo link trong thư để đặt mật khẩu mới. Nếu không nhận được thư, hãy kiểm tra mục Spam hoặc liên hệ hỗ trợ qua Telegram, Discord hoặc Facebook (xem cuối trang).' },
+  { t: 'Đăng ký tài khoản', k: ['dang ky', 'tao tai khoan', 'mat khau', 'google', 'email', 'dang nhap'], a: 'Bạn đăng ký bằng email và mật khẩu (ít nhất 8 ký tự, gồm chữ cái và chữ số), hoặc đăng nhập bằng Google. Khi đăng ký có bước xác minh Cloudflare, bạn làm theo hướng dẫn trên màn hình.' },
+  { t: 'Tỷ giá xu', k: ['ty gia', 'menh gia', 'bao nhieu xu', '1 xu', 'gia xu', '400'], a: 'Tỷ giá: 1 xu = 400 VNĐ. Vì vậy 10.000đ = 25 xu, 20.000đ = 50 xu, 50.000đ = 125 xu, 100.000đ = 250 xu, 250.000đ = 625 xu, 500.000đ = 1.250 xu.' },
+  { t: 'Cách nạp xu', k: ['nap xu', 'nap tien', 'chuyen khoan', 'vietqr', 'ngan hang', 'cach nap'], a: 'Cách nạp xu: vào mục Nạp xu, chọn ngân hàng nhận, chọn mệnh giá hoặc nhập số xu, rồi bấm tạo mã VietQR và chuyển khoản. Nạp tối thiểu 25 xu, tối đa 31.250 xu. Đơn chưa thanh toán sau 30 phút sẽ tự hủy.' },
+  { t: 'Đã chuyển khoản mà chưa thấy xu', k: ['het han', '30 phut', 'huy don', 'chua thay xu', 'chua nhan xu', 'da chuyen khoan', 'chuyen roi'], a: 'Đơn chưa thanh toán sau 30 phút sẽ tự hủy, bạn tạo mã mới để nạp lại. Nếu đã chuyển khoản mà chưa thấy xu, bạn liên hệ hỗ trợ kèm ảnh giao dịch để được kiểm tra.' },
+  { t: 'Đăng tool online', k: ['dang tool', 'ra mat tool', 'dang & ra mat', 'tool online', '5 xu', 'dang cong cu'], a: 'Thành viên đăng tool ở mục Đăng & Ra mắt tool, mỗi lần đăng tốn 5 xu. Đơn được quản trị viên duyệt. Nếu bị từ chối, xu sẽ được hoàn lại.' },
+  { t: 'Tool của quản trị viên', k: ['quan tri', 'admin dang', 'tool noi bat', 'dau trang tool online'], a: 'Tool do quản trị viên đăng hiện ở đầu trang Tool Online, phía trên danh sách tool của thành viên.' },
+  { t: 'Chat chung', k: ['chat chung', 'emoji', 'nhan dan', 'sticker', 'tin nhan'], a: 'Chat chung nằm ở đầu trang Cộng Đồng. Bạn bấm 😊 để chọn emoji hoặc 🏷️ để gửi nhãn dán.' },
+  { t: 'Chỉnh sửa hồ sơ', k: ['ho so', 'anh dai dien', 'avatar', 'banner', 'anh nen', 'anh bia', 'chinh sua ho so'], a: 'Vào Hồ sơ rồi bấm Chỉnh sửa hồ sơ để đổi ảnh đại diện. Nút Đổi banner ở góc trên bên phải ảnh bìa dùng để thêm ảnh nền.' },
+  { t: 'Tìm công cụ', k: ['cong cu', 'tool nao', 'bao nhieu tool', 'bao nhieu cong cu', 'tim cong cu', 'tim kiem', 'co gi'], a: 'DARKTOOL có hơn 340 công cụ. Bạn dùng ô tìm kiếm trên đầu trang để tìm nhanh công cụ mình cần.' },
+  { t: 'Phòng nghe và xem phim', k: ['phong nghe', 'nghe nhac chung', 'xem phim', 'xem chung', 'dan link', 'link youtube', 'playlist'], a: 'Vào Phòng nghe, chọn phòng rồi tìm bài hoặc dán link YouTube (video hoặc danh sách phát). Tab Phim lọc video dài để xem phim chung. Ai đăng nhập cũng bấm phát, tua và chat được.' },
+  { t: 'Trợ lý code', k: ['tro ly code', 'viet code', 'sua loi code', 'giai thich code', 'lap trinh'], a: 'Trợ lý code nằm ở mục Trợ lý code: chọn viết, giải thích, sửa lỗi hoặc đánh giá code. Mỗi lượt dùng tốn một ít xu và cần đăng nhập.' },
+  { t: 'AI Hub', k: ['ai hub', 'cong cu ai', 'mo hinh ai', 'chatgpt', 'gemini', 'claude'], a: 'AI Hub tổng hợp các công cụ và mô hình AI phổ biến, có ô tìm và lọc theo nhóm. Bạn mở mục AI Hub để tra cứu.' },
+  { t: 'Thống kê', k: ['thong ke', 'luot truy cap', 'bieu do', 'bao nhieu nguoi dung'], a: 'Mục Thống kê có biểu đồ lượt truy cập, thành viên mới, bài góp ý và tool được duyệt trong 30 ngày gần nhất.' },
+  { t: 'Liên hệ hỗ trợ', k: ['ho tro', 'lien he', 'telegram', 'discord', 'facebook', 'bao loi', 'gop y'], a: 'Bạn liên hệ hỗ trợ qua Telegram: https://t.me/+4rKKGmf00iliYzA1 , Discord: https://discord.com/invite/4mqSXs3Gjt , hoặc Facebook: https://www.facebook.com/tien.thu.1008' },
 ];
 const AI_FALLBACK = 'Mình chưa có câu trả lời cho câu này. Bạn thử hỏi về: đăng ký, nạp xu, tỷ giá, đăng tool online, hồ sơ, chat chung, hoặc liên hệ hỗ trợ qua Telegram, Discord, Facebook.';
 function aiNorm(s) { return String(s || '').toLowerCase().replace(/đ/g, 'd').normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
-function aiAnswer(q) {
-  const t = aiNorm(q);
-  let best = null, score = 0;
-  for (const f of [...(db.faqCustom || []), ...AI_FAQ]) {
-    const s = f.k.reduce((n, w) => n + (t.includes(w) ? 1 : 0), 0);
-    if (s > score) { score = s; best = f; }
+const AI_STOP = new Set(['la', 'va', 'cua', 'cho', 'toi', 'minh', 'ban', 'the', 'nao', 'sao', 'co', 'khong', 'duoc', 'nhu', 'gi', 'o', 'dau', 'lam', 'muon', 'can', 'hoi', 'thi', 'a', 'ah', 'nhe', 'voi', 'em', 'anh', 'chi', 'cac', 'mot', 'nay', 'kia', 'de', 'tren', 'trong', 'vao', 'ra']);
+const aiTokens = s => aiNorm(s).split(/[^a-z0-9]+/).filter(w => w && !AI_STOP.has(w));
+// Chấm điểm: cụm từ khóa trùng khớp nguyên cụm được nhiều điểm nhất, từ đơn trùng một phần được ít điểm hơn
+function aiScore(q, f) {
+  const t = aiNorm(q), toks = new Set(aiTokens(q));
+  let s = 0;
+  for (const w of f.k) {
+    if (t.includes(w)) { s += 2 + w.split(' ').length; continue; }
+    const parts = w.split(' ').filter(x => x.length > 1);
+    const hit = parts.filter(x => toks.has(x)).length;
+    if (hit) s += hit / parts.length * 1.5;
   }
-  return best ? best.a : AI_FALLBACK;
+  return s;
 }
+function aiAnswer(q) {
+  const ranked = [...(db.faqCustom || []), ...AI_FAQ].map(f => ({ f, s: aiScore(q, f) })).filter(x => x.s > 0.9).sort((a, b) => b.s - a.s);
+  if (!ranked.length) return { reply: AI_FALLBACK, related: AI_SUGGEST.slice(0, 4) };
+  const rel = ranked.slice(1, 4).map(x => x.f.t).filter(Boolean);
+  return { reply: ranked[0].f.a, related: rel };
+}
+const AI_SUGGEST = ['Cách nạp xu', 'Tỷ giá xu', 'Đăng tool online', 'Quên mật khẩu', 'Liên hệ hỗ trợ'];
 function eh(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 function notifyUser(username, subject, html) {
   const em = (db.users[username] || {}).email;
