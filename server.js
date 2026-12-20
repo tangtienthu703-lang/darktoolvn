@@ -578,6 +578,23 @@ function shopState(me) {
 }
 
 // ---------- API ----------
+// Phòng nghe nhạc: chỉ admin tạo phòng; ai đăng nhập cũng phát được nhạc; chat cần đăng nhập, giữ 50 tin gần nhất, mỗi người cách nhau 2 giây.
+const ROOM_CHAT_MAX = 50, ROOM_CHAT_GAP = 2000;
+const roomClients = new Map();
+const roomLastChat = new Map();
+db.rooms = db.rooms || {};
+const roomNow = r => (r.playing ? r.pos + (Date.now() - r.at) / 1000 : r.pos);
+const roomListeners = id => (roomClients.get(id) || new Set()).size;
+const roomPublic = r => ({ id: r.id, name: r.name, track: r.track, playing: r.playing, pos: roomNow(r), now: Date.now(), chat: r.chat, listeners: roomListeners(r.id) });
+function roomPush(id) {
+  const r = db.rooms[id], set = roomClients.get(id);
+  if (!r || !set) return;
+  const data = 'data: ' + JSON.stringify(roomPublic(r)) + '\n\n';
+  for (const client of set) client.write(data);
+}
+const roomIdOf = p => p.split('/')[3];
+const roomSafeThumb = x => (/^https:\/\/[^\s"'<>]+$/.test(String(x || '')) ? String(x).slice(0, 300) : '');
+
 async function handleApi(req, res, url) {
   const p = url.pathname, m = req.method;
 
@@ -983,6 +1000,87 @@ async function handleApi(req, res, url) {
     });
   }
 
+  if (m === 'GET' && p === '/api/rooms') {
+    return send(res, 200, { rooms: Object.values(db.rooms).map(r => ({ id: r.id, name: r.name, track: r.track, playing: r.playing, listeners: roomListeners(r.id) })) });
+  }
+  if (m === 'POST' && p === '/api/rooms') {
+    const me = authUser(req);
+    if (!me || !isAdmin(me)) return fail(res, 403, 'Chỉ quản trị viên mới tạo được phòng.');
+    const b = await readBody(req);
+    const name = clean(b.name, 40);
+    if (name.length < 2) return fail(res, 400, 'Tên phòng cần ít nhất 2 ký tự.');
+    const id = crypto.randomBytes(5).toString('hex');
+    db.rooms[id] = { id, name, createdBy: me, created: Date.now(), track: null, playing: false, pos: 0, at: Date.now(), chat: [] };
+    save();
+    return send(res, 201, { id });
+  }
+  if (m === 'GET' && /^\/api\/rooms\/[\w-]+\/events$/.test(p)) {
+    const id = roomIdOf(p), r = db.rooms[id];
+    if (!r) return fail(res, 404, 'Không tìm thấy phòng.');
+    res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
+    if (!roomClients.has(id)) roomClients.set(id, new Set());
+    roomClients.get(id).add(res);
+    res.write('data: ' + JSON.stringify(roomPublic(r)) + '\n\n');
+    roomPush(id);
+    const hb = setInterval(() => res.write(': ping\n\n'), 25000);
+    req.on('close', () => {
+      clearInterval(hb);
+      const set = roomClients.get(id);
+      if (set) set.delete(res);
+      roomPush(id);
+    });
+    return;
+  }
+  if (m === 'POST' && /^\/api\/rooms\/[\w-]+\/play$/.test(p)) {
+    const me = authUser(req);
+    if (!me) return fail(res, 401, 'Cần đăng nhập để điều khiển phát nhạc.');
+    const r = db.rooms[roomIdOf(p)];
+    if (!r) return fail(res, 404, 'Không tìm thấy phòng.');
+    const b = await readBody(req);
+    const act = String(b.action || '');
+    if (act === 'track') {
+      const t = b.track || {};
+      if (!/^[\w-]{11}$/.test(String(t.id || ''))) return fail(res, 400, 'Mã video không hợp lệ.');
+      r.track = { id: String(t.id), title: clean(t.title, 120) || 'Không rõ tên bài', channel: clean(t.channel, 80), thumb: roomSafeThumb(t.thumb) };
+      r.playing = true; r.pos = 0; r.at = Date.now();
+    } else if (act === 'toggle') {
+      if (!r.track) return fail(res, 400, 'Phòng chưa có bài nào.');
+      r.pos = roomNow(r); r.at = Date.now(); r.playing = !r.playing;
+    } else if (act === 'seek') {
+      if (!r.track) return fail(res, 400, 'Phòng chưa có bài nào.');
+      r.pos = Math.max(0, Number(b.pos) || 0); r.at = Date.now();
+    } else {
+      return fail(res, 400, 'Thao tác không hợp lệ.');
+    }
+    save(); roomPush(r.id);
+    return send(res, 200, { ok: true });
+  }
+  if (m === 'POST' && /^\/api\/rooms\/[\w-]+\/chat$/.test(p)) {
+    const me = authUser(req);
+    if (!me) return fail(res, 401, 'Cần đăng nhập để chat.');
+    const r = db.rooms[roomIdOf(p)];
+    if (!r) return fail(res, 404, 'Không tìm thấy phòng.');
+    const now = Date.now();
+    if (now - (roomLastChat.get(me) || 0) < ROOM_CHAT_GAP) return fail(res, 429, 'Chờ 2 giây giữa các tin nhắn.');
+    const b = await readBody(req);
+    const text = clean(b.text, 200);
+    if (!text) return fail(res, 400, 'Tin nhắn trống.');
+    roomLastChat.set(me, now);
+    r.chat.push({ id: crypto.randomBytes(4).toString('hex'), author: me, text, t: now });
+    r.chat = r.chat.slice(-ROOM_CHAT_MAX);
+    save(); roomPush(r.id);
+    return send(res, 201, { ok: true });
+  }
+  if (m === 'POST' && /^\/api\/rooms\/[\w-]+\/chat\/delete$/.test(p)) {
+    const me = authUser(req);
+    if (!me || !isAdmin(me)) return fail(res, 403, 'Chỉ quản trị viên mới xóa được tin nhắn.');
+    const r = db.rooms[roomIdOf(p)];
+    if (!r) return fail(res, 404, 'Không tìm thấy phòng.');
+    const b = await readBody(req);
+    r.chat = r.chat.filter(x => x.id !== String(b.id || ''));
+    save(); roomPush(r.id);
+    return send(res, 200, { ok: true });
+  }
   if (m === 'GET' && p === '/api/tasks') {
     const me = authUser(req);
     if (!me) return fail(res, 401, 'Cần đăng nhập để xem nhiệm vụ.');
