@@ -6151,6 +6151,16 @@ html[data-theme="light"] .rm-glow{opacity:.22}
 .rm-stage>:not(.rm-glow){position:relative}
 .rm-player{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:16px;overflow:hidden;box-shadow:0 28px 60px -26px rgba(0,0,0,.95),0 0 0 1px rgba(255,255,255,.06)}
 .rm-player iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.rm-segrow{padding:0 16px 10px}
+.rm-seg{display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:var(--surface-hi);border:1px solid var(--border)}
+.rm-seg button{border:0;background:none;color:var(--muted);font:inherit;font-size:12.5px;font-weight:600;padding:5px 14px;border-radius:999px;cursor:pointer}
+.rm-seg button.on{color:#fff;background-color:var(--violet);background-image:var(--grad)!important}
+.rm-seek{display:flex;align-items:center;gap:10px;margin-top:14px;font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.rm-seek input[type=range]{flex:1;min-width:0;accent-color:var(--violet)}
+.rm-seek input[type=range]:disabled{opacity:.5}
+.rm-tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.rm-wrap.theater{grid-template-columns:1fr}
+.rm-wrap.theater .rm-player{width:min(100%,calc(78vh*16/9));margin:0 auto}
 .rm-empty{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:18px;text-align:center;color:#d4daff;background-color:#05060d;background-image:radial-gradient(circle at 50% 38%,rgba(var(--vr),.38),#05060d 72%)!important}
 .rm-empty.off{display:none}
 .rm-empty svg{width:40px;height:40px;opacity:.9}.rm-empty b{font-size:17px;color:#fff}.rm-empty span{font-size:13px;opacity:.8}
@@ -6235,7 +6245,7 @@ function rmAva(u,cls){
 const rmEqHTML=on=>'<span class="rm-eq'+(on?' on':'')+'"><i></i><i></i><i></i><i></i></span>';
 const rmCardInner=x=>'<b>'+esc(x.name)+'</b><small>'+esc(x.track?x.track.title:'Chưa phát bài nào')+'</small><span class="rm-cm">'+rmEqHTML(x.playing)+'<span>'+x.listeners+' người nghe</span></span>';
 function roomsHTML(){return '<div class="page-head"><span class="page-kicker">Cộng đồng</span><h1 class="page-title">Phòng nghe nhạc</h1><p class="page-sub">Nghe nhạc cùng nhau và trò chuyện bằng chữ hoặc mic. Khách chỉ nghe, đăng nhập để chat, bật mic và điều khiển phát nhạc.</p></div><div id="rmRoot"><p class="hint">Đang tải phòng...</p></div>'}
-function rmBind(){if(RMS.bound)return;RMS.bound=true;rmCss();vcCss();window.addEventListener('pagehide',()=>{if(VC.es)VC.es.close()});document.addEventListener('click',rmClick);document.addEventListener('keydown',e=>{if(e.key!=='Enter'||!e.target)return;if(e.target.id==='rmChatIn'){e.preventDefault();rmSend()}if(e.target.id==='rmQ'){e.preventDefault();rmSearch()}if(e.target.id==='rmName'){e.preventDefault();rmCreate()}})}
+function rmBind(){if(RMS.bound)return;RMS.bound=true;rmCss();vcCss();window.addEventListener('pagehide',()=>{if(VC.es)VC.es.close()});document.addEventListener('click',rmClick);document.addEventListener('input',e=>{if(e.target&&e.target.id==='rmSeekR')RMS.drag=true});document.addEventListener('change',e=>{if(!e.target||e.target.id!=='rmSeekR')return;RMS.drag=false;const p=RMS.ytp,dur=p&&p.getDuration?p.getDuration():0;if(dur>0)rmSeekTo(+e.target.value/1000*dur)});document.addEventListener('keydown',e=>{if(e.key!=='Enter'||!e.target)return;if(e.target.id==='rmChatIn'){e.preventDefault();rmSend()}if(e.target.id==='rmQ'){e.preventDefault();rmSearch()}if(e.target.id==='rmName'){e.preventDefault();rmCreate()}})}
 async function rmCall(method,path,body){const r=await api(method,path,body);if(!r.ok)toast((r.data&&r.data.error)||'Thao tác không thành công.',false);return r}
 async function rmCheckAdmin(){const r=await api('GET','/api/admin/health');RMS.isAdmin=!!r.ok}
 async function rmList(){
@@ -6255,8 +6265,8 @@ function rmShell(){
   const main=$('rmMain');if(!main)return;
   const canChat=!!getTok();
   RMS.glow='';RMS.chatInit=false;
-  main.innerHTML='<div class="rm-wrap"><div class="rm-left"><div class="rm-stage"><div class="rm-glow" id="rmGlow"></div><div class="rm-player"><div id="rmYt"></div><div class="rm-empty" id="rmEmpty">'+RM_IC.note+'<b>Phòng đang yên tĩnh</b><span>Tìm một bài ở bên dưới để mở đầu buổi nghe.</span></div></div><div class="rm-now" id="rmInfo"></div></div>'
-    +'<section class="rm-panel"><div class="rm-hd"><span class="rm-hd-t">'+RM_IC.search+'Thêm bài cho cả phòng</span></div><div class="rm-searchbar"><input class="inp" id="rmQ" maxlength="300" placeholder="Tên bài hát, ca sĩ hoặc dán link YouTube"><button class="rm-b pri" type="button" data-rm-act="search">Tìm</button></div><div class="rm-results" id="rmRes"></div></section></div>'
+  main.innerHTML='<div class="rm-wrap'+(RMS.theater?' theater':'')+'" id="rmWrap"><div class="rm-left"><div class="rm-stage"><div class="rm-glow" id="rmGlow"></div><div class="rm-player"><div id="rmYt"></div><div class="rm-empty" id="rmEmpty">'+RM_IC.note+'<b>Phòng đang yên tĩnh</b><span>Tìm bài hát hoặc phim ở bên dưới để mở đầu buổi xem và nghe chung.</span></div></div><div class="rm-now" id="rmInfo"></div>'+rmSeekHTML()+'</div>'
+    +'<section class="rm-panel"><div class="rm-hd"><span class="rm-hd-t">'+RM_IC.search+'Thêm vào phòng</span></div><div class="rm-segrow"><span class="rm-seg"><button type="button" data-rm-act="kmusic" id="rmKM" class="'+(RMS.kind==='movie'?'':'on')+'">Nhạc</button><button type="button" data-rm-act="kmovie" id="rmKV" class="'+(RMS.kind==='movie'?'on':'')+'">Phim</button></span></div><div class="rm-searchbar"><input class="inp" id="rmQ" maxlength="300" placeholder="'+rmPh()+'"><button class="rm-b pri" type="button" data-rm-act="search">Tìm</button></div><div class="rm-results" id="rmRes"></div></section></div>'
     +'<div class="rm-right"><section class="rm-panel" id="rmVoice"></section><div id="vcAudio" hidden></div><section class="rm-panel"><div class="rm-hd"><span class="rm-hd-t">'+RM_IC.chat+'Trò chuyện</span></div><div class="rm-chat" id="rmChat"></div><div class="rm-compose"><input class="inp" id="rmChatIn" maxlength="200"'+(canChat?'':' disabled')+' placeholder="'+(canChat?'Nhập tin nhắn (cách nhau 2 giây)':'Đăng nhập để chat')+'"><button class="rm-send" type="button" data-rm-act="send" aria-label="Gửi tin nhắn"'+(canChat?'':' disabled')+'>'+RM_IC.send+'</button></div></section></div></div>';
   vcRender();
 }
@@ -6291,7 +6301,42 @@ function rmSync(){
   if(d.playing&&st!==1&&st!==3)p.playVideo();
   if(!d.playing&&(st===1||st===3))p.pauseVideo();
 }
-function rmStop(){vcLeave();if(RMS.es){RMS.es.close();RMS.es=null}if(RMS.ytp&&RMS.ytp.destroy){try{RMS.ytp.destroy()}catch(e){}}RMS.ytp=null;RMS.ytReady=false;RMS.loaded='';if(RMS.timer){clearInterval(RMS.timer);RMS.timer=null}}
+function rmPh(){return RMS.kind==='movie'?'Tên phim hoặc dán link YouTube':'Tên bài hát, ca sĩ hoặc dán link YouTube'}
+function rmSeekHTML(){return '<div class="rm-seek" id="rmSeek"><span id="rmCur">0:00</span><input type="range" id="rmSeekR" min="0" max="1000" step="1" value="0" disabled aria-label="Tua video"><span id="rmDur">0:00</span></div><div class="rm-tools"><button class="rm-b" type="button" data-rm-act="back">⏪ 10 giây</button><button class="rm-b" type="button" data-rm-act="fwd">10 giây ⏩</button><button class="rm-b" type="button" data-rm-act="resync" title="Đồng bộ lại với phòng">↻ Đồng bộ lại</button><button class="rm-b" type="button" data-rm-act="theater" id="rmTheaterB">'+(RMS.theater?'▭ Thu nhỏ':'▭ Chế độ rạp')+'</button></div>'}
+function rmFmt(s){s=Math.max(0,Math.floor(s||0));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=String(s%60).padStart(2,'0');return h?h+':'+String(m).padStart(2,'0')+':'+x:m+':'+x}
+function rmPos(){const d=RMS.state;if(!d||!d.track)return 0;return d.playing?d.pos+(Date.now()-RMS.recvAt)/1000:d.pos}
+function rmTick(){
+  const r=$('rmSeekR');if(!r)return;
+  const p=RMS.ytp,d=RMS.state,t=d&&d.track,ok=!!(p&&RMS.ytReady&&t&&typeof p.getDuration==='function');
+  r.disabled=!(ok&&getTok());
+  if(!ok)return;
+  const dur=p.getDuration()||0,cur=p.getCurrentTime()||0;
+  if(!RMS.drag&&dur>0)r.value=String(Math.round(cur/dur*1000));
+  const c=$('rmCur'),du=$('rmDur');
+  if(c)c.textContent=rmFmt(RMS.drag?(+r.value/1000*dur):cur);
+  if(du)du.textContent=rmFmt(dur);
+}
+function rmSeekTo(pos){
+  if(!RMS.id)return;
+  if(!getTok())return toast('Đăng nhập để tua video.',false);
+  if(!RMS.state||!RMS.state.track)return;
+  rmCall('POST','/api/rooms/'+RMS.id+'/play',{action:'seek',pos:Math.max(0,pos)});
+}
+function rmSeekBy(delta){const p=RMS.ytp,dur=p&&p.getDuration?p.getDuration():0;let pos=rmPos()+delta;if(dur>0)pos=Math.min(pos,dur-1);rmSeekTo(pos)}
+function rmResync(){const p=RMS.ytp;if(!p||!RMS.ytReady||!RMS.state||!RMS.state.track)return;p.seekTo(Math.max(0,rmPos()),true);rmSync();toast('Đã đồng bộ lại với phòng.')}
+function rmKind(k){
+  RMS.kind=k;
+  const a=$('rmKM'),b=$('rmKV'),q=$('rmQ');
+  if(a)a.classList.toggle('on',k!=='movie');if(b)b.classList.toggle('on',k==='movie');
+  if(q){q.placeholder=rmPh();const v=q.value.trim();if(v.length>=2&&!ytLooksLink(v))rmSearch()}
+}
+function rmTheater(){
+  RMS.theater=!RMS.theater;
+  const w=$('rmWrap'),b=$('rmTheaterB');
+  if(w)w.classList.toggle('theater',RMS.theater);
+  if(b)b.textContent=RMS.theater?'▭ Thu nhỏ':'▭ Chế độ rạp';
+}
+function rmStop(){if(RMS.tick){clearInterval(RMS.tick);RMS.tick=null}vcLeave();if(RMS.es){RMS.es.close();RMS.es=null}if(RMS.ytp&&RMS.ytp.destroy){try{RMS.ytp.destroy()}catch(e){}}RMS.ytp=null;RMS.ytReady=false;RMS.loaded='';if(RMS.timer){clearInterval(RMS.timer);RMS.timer=null}}
 function rmOpen(id){
   rmStop();
   RMS.id=id;RMS.state=null;
@@ -6299,6 +6344,7 @@ function rmOpen(id){
   RMS.es=new EventSource('/api/rooms/'+encodeURIComponent(id)+'/events');
   RMS.es.onmessage=ev=>{if(RMS.id!==id)return;try{RMS.state=JSON.parse(ev.data);RMS.recvAt=Date.now();rmUpdate()}catch(e){}};
   RMS.timer=setInterval(()=>{if(!$('rmRoot'))rmStop()},3000);
+  RMS.tick=setInterval(rmTick,500);
   rmPlayer();
 }
 async function rmSend(){const inp=$('rmChatIn');if(!inp||!RMS.id)return;const text=inp.value.trim();if(!text)return;const r=await rmCall('POST','/api/rooms/'+RMS.id+'/chat',{text});if(r.ok)inp.value=''}
@@ -6315,7 +6361,7 @@ async function rmSearch(){
   const q=(($('rmQ')||{}).value||'').trim();
   if(q.length<2)return toast('Nhập ít nhất 2 ký tự.',false);
   const box=$('rmRes');if(box)box.innerHTML='<p class="hint" style="grid-column:1/-1">'+(ytLooksLink(q)?'Đang lấy thông tin video...':'Đang tìm...')+'</p>';
-  const r=await api('GET','/api/youtube/search?q='+encodeURIComponent(q));
+  const r=await api('GET','/api/youtube/search?q='+encodeURIComponent(q)+(RMS.kind==='movie'&&!ytLooksLink(q)?'&kind=movie':''));
   if(!$('rmRes'))return;
   if(!r.ok){$('rmRes').innerHTML='<p class="hint" style="grid-column:1/-1">'+esc((r.data&&r.data.error)||'Không tìm được.')+'</p>';return}
   RMS.search=((r.data&&r.data.items)||[]).filter(x=>/^[\w-]{11}$/.test(String(x.id||'')));
@@ -6333,8 +6379,13 @@ function rmClick(e){
   if(vc){const n=vc.dataset.vc;if(n==='join')vcJoin();else if(n==='mute')vcMute();else if(n==='leave')vcLeave();return}
   const act=t.closest&&t.closest('[data-rm-act]'),name=act?act.dataset.rmAct:'';
   if(name==='create')return rmCreate();
+  if(name==='kmusic'||name==='kmovie')return rmKind(name==='kmovie'?'movie':'music');
+  if(name==='theater')return rmTheater();
   if(!RMS.id||!name)return;
   if(name==='toggle')return rmCall('POST','/api/rooms/'+RMS.id+'/play',{action:'toggle'});
+  if(name==='back')return rmSeekBy(-10);
+  if(name==='fwd')return rmSeekBy(10);
+  if(name==='resync')return rmResync();
   if(name==='leave'){rmStop();RMS.id=null;RMS.state=null;rmList();return}
   if(name==='send')return rmSend();
   if(name==='search')return rmSearch();

@@ -1264,7 +1264,8 @@ async function handleApi(req, res, url) {
     if (q.length < 2) return fail(res, 400, 'Nhập ít nhất 2 ký tự.');
     if (!YT_KEY) return fail(res, 503, 'Máy chủ chưa cấu hình khóa YouTube (YOUTUBE_API_KEY).');
 
-    const cacheKey = q.toLowerCase();
+    const kind = url.searchParams.get('kind') === 'movie' ? 'movie' : 'music';
+    const cacheKey = kind + ':' + q.toLowerCase();
     const hit = ytCache.get(cacheKey);
     if (hit && Date.now() - hit.t < YT_CACHE_MS) return send(res, 200, { items: hit.items });
 
@@ -1279,6 +1280,7 @@ async function handleApi(req, res, url) {
     });
     let data;
     try {
+      if (kind === 'movie') params.set('videoDuration', 'long'); // tab Phim: chỉ video dài hơn 20 phút
       const r = await fetch('https://www.googleapis.com/youtube/v3/search?' + params);
       data = await r.json();
       if (!r.ok) {
