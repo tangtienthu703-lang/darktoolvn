@@ -983,6 +983,21 @@ async function handleApi(req, res, url) {
     });
   }
 
+  if (m === 'GET' && p === '/api/tasks') {
+    const me = authUser(req);
+    if (!me) return fail(res, 401, 'Cần đăng nhập để xem nhiệm vụ.');
+    const st = taskState(me);
+    return send(res, 200, { day: st.day, earned: st.earned, cap: TASK_DAILY_CAP, done: st.done, xu: TASK_XU });
+  }
+  if (m === 'POST' && p === '/api/tasks/claim') {
+    const me = authUser(req);
+    if (!me) return fail(res, 401, 'Cần đăng nhập để nhận xu.');
+    const b = await readBody(req);
+    if (b.id === 'post') return fail(res, 400, 'Nhiệm vụ đăng bài được tính tự động khi bạn đăng bài.');
+    const r = taskAward(me, String(b.id || ''));
+    if (!r.ok) return fail(res, 400, r.error);
+    return send(res, 200, { ok: true, xu: r.xu, balance: xuBalance(me) });
+  }
   if (m === 'POST' && p === '/api/community') {
     const me = authUser(req);
     if (!me) return fail(res, 401, 'Cần đăng nhập để gửi góp ý.');
@@ -996,6 +1011,7 @@ async function handleApi(req, res, url) {
       tool: clean(b.tool, 60), text, created: Date.now(), votes: [me],
     };
     db.posts.unshift(post);
+    taskAward(me, 'post');
     save();
     return send(res, 201, { ok: true, id: post.id });
   }
@@ -1829,6 +1845,27 @@ function xuAdd(u, amount, reason) {
   w.xu += amount;
   w.ledger.unshift({ t: Date.now(), delta: amount, reason });
   w.ledger = w.ledger.slice(0, 100);
+}
+// Nhiệm vụ hằng ngày: điểm danh 6 xu, đăng bài 12 xu, ghép đôi App 18 xu; tối đa 36 xu mỗi ngày (giờ Việt Nam).
+const TASK_XU = { checkin: 6, post: 12, pair: 18 };
+const TASK_DAILY_CAP = 36;
+const taskDay = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
+function taskState(u) {
+  db.tasks = db.tasks || {};
+  const r = db.tasks[u];
+  if (!r || r.day !== taskDay()) return { day: taskDay(), done: {}, earned: 0 };
+  return r;
+}
+function taskAward(u, id) {
+  if (!Object.prototype.hasOwnProperty.call(TASK_XU, id)) return { ok: false, error: 'Nhiệm vụ không tồn tại.' };
+  const st = taskState(u);
+  if (st.done[id]) return { ok: false, error: 'Hôm nay bạn đã nhận nhiệm vụ này rồi.' };
+  if (st.earned + TASK_XU[id] > TASK_DAILY_CAP) return { ok: false, error: 'Đã đạt giới hạn ' + TASK_DAILY_CAP + ' xu mỗi ngày.' };
+  st.done[id] = true; st.earned += TASK_XU[id];
+  db.tasks[u] = st;
+  xuAdd(u, TASK_XU[id], 'Nhiệm vụ hằng ngày: ' + id);
+  save();
+  return { ok: true, xu: TASK_XU[id] };
 }
 function xuSpend(u, amount, reason) {
   if (xuBalance(u) < amount) return false;

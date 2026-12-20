@@ -6105,11 +6105,31 @@ function renderGrid(){
 
 /* ===== Ví xu: nạp xu qua VietQR tự động ===== */
 const WL={cfg:null,balance:0,orders:[],ledger:[],bank:'',xu:25,order:null,timer:null};
+const TASK_LABEL={checkin:['Điểm danh hằng ngày',6],post:['Đăng 1 bài trong ngày',12],pair:['Ghép đôi App máy tính',18]};
+async function tasksLoad(){
+  const box=$('taskCard');if(!box||!SRV.on)return;
+  const r=await api('GET','/api/tasks');
+  if(!$('taskCard'))return;
+  if(!r.ok){box.innerHTML='<p class="hint">'+esc((r.data&&r.data.error)||'Không tải được nhiệm vụ.')+'</p>';return}
+  const d=r.data;
+  box.innerHTML='<h3 style="margin:0 0 6px">Nhiệm vụ hôm nay</h3><p class="hint">Tối đa '+d.cap+' xu mỗi ngày. Đã nhận '+d.earned+'/'+d.cap+' xu.</p>'+Object.keys(TASK_LABEL).map(id=>{
+    const name=TASK_LABEL[id][0],xu=TASK_LABEL[id][1],done=!!d.done[id];
+    const btn=done?'<span class="hint">Đã nhận</span>':id==='post'?'<span class="hint">Tự động khi đăng bài</span>':'<button class="btn-ghost" type="button" data-task="'+id+'">Nhận '+xu+' xu</button>';
+    return '<div class="wc-row"><div><b>'+esc(name)+'</b> · '+xu+' xu</div>'+btn+'</div>';
+  }).join('');
+}
+async function taskClaim(id,quiet){
+  const r=await api('POST','/api/tasks/claim',{id});
+  if(!r.ok){if(!quiet)toast((r.data&&r.data.error)||'Không nhận được xu.',false);return}
+  toast('Đã nhận '+r.data.xu+' xu.');
+  tasksLoad();
+}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-task]');if(b&&$('taskCard')&&$('taskCard').contains(b))taskClaim(b.dataset.task)});
 function walletHTML(){
   return `<div class="page-head"><span class="pill">${ic('bank',14)} VÍ XU</span>
     <h1 style="margin-top:12px">Nạp <span class="grad">xu</span> qua VietQR</h1>
     <p>Hệ thống nhận chuyển khoản tự động và cộng xu vào ví ngay khi tiền về. Đăng một tool tốn 5 xu.</p></div>
-    <div class="wl-grid"><section class="card wl-left" id="wlLeft"><p class="hint">Đang tải...</p></section>
+    <section class="card" id="taskCard" style="margin-top:16px"><p class="hint">Đang tải nhiệm vụ...</p></section><div class="wl-grid"><section class="card wl-left" id="wlLeft"><p class="hint">Đang tải...</p></section>
     <section class="card wl-right" id="wlRight"></section></div>
     ${wcGiftCardHTML()}<div id="wlAdmin"></div><div class="sec"><h2>Lịch sử ví</h2></div><div id="wlLedger"></div>
     <div class="sec"><h2>Đơn nạp gần đây</h2></div><div id="wlOrders"></div>`;
@@ -6157,6 +6177,7 @@ function wlRender(){
   $('wlOrders').innerHTML=`<div class="card" style="padding:0">${od||'<p class="hint" style="padding:16px">Chưa có đơn nạp nào.</p>'}</div>`;
 }
 async function wlLoad(){
+  if($('taskCard'))tasksLoad();
   const [c,me]=await Promise.all([api('GET','/api/xu/config'),api('GET','/api/xu/me')]);
   if(!$('wlLeft'))return;
   if(c.ok){WL.cfg=c.data;WL.err=''}
@@ -6334,7 +6355,7 @@ function enPair(){
 }
 function enOnMsg(m){
   if(m.type==='hello'){EN.hello=m;enPaintStatus()}
-  else if(m.type==='paired'){EN.token=m.token;enSetState('paired');enSetMsg('Đã ghép đôi. Có thể gửi tác vụ.');enSend({type:'list'})}
+  else if(m.type==='paired'){EN.token=m.token;enSetState('paired');taskClaim('pair',true);enSetMsg('Đã ghép đôi. Có thể gửi tác vụ.');enSend({type:'list'})}
   else if(m.type==='error'){enSetMsg(m.message,true);if(m.code==='unauthorized'){EN.token='';enSetState('connected')}}
   else if(m.type==='job_added'||m.type==='job_update'){EN.jobs[m.job.id]=m.job;if(!EN.order.includes(m.job.id))EN.order.push(m.job.id);enPaintJobs()}
   else if(m.type==='job_list'){EN.jobs={};EN.order=[];for(const j of m.jobs){EN.jobs[j.id]=j;EN.order.push(j.id)}enPaintJobs()}

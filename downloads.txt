@@ -1,0 +1,2 @@
+mkdir C:\darktool-repo\downloads
+copy C:\darktool-repo\engine\dist\DarkTool-Engine.exe C:\darktool-repo\downloads\
