@@ -1449,6 +1449,44 @@ async function handleApi(req, res, url) {
     });
   }
 
+  // Quản lý thành viên (trang Website Control): danh sách có lọc và phân trang, hồ sơ chi tiết của một người
+  if (m === 'GET' && p === '/api/admin/members') {
+    const me = authUser(req);
+    if (!me || !isAdmin(me)) return fail(res, 403, 'Chỉ quản trị viên mới xem được.');
+    const q = clean(url.searchParams.get('q') || '', 60).toLowerCase();
+    const f = url.searchParams.get('filter') || 'all';
+    const limit = Math.min(200, Math.max(1, parseInt(url.searchParams.get('limit') || '50', 10) || 50));
+    const offset = Math.max(0, parseInt(url.searchParams.get('offset') || '0', 10) || 0);
+    const posts = postCountMap();
+    const rows = Object.keys(db.users).map(k => memberRow(k, posts));
+    const hits = rows
+      .filter(r => (f === 'active' ? !r.banned : f === 'banned' ? r.banned : f === 'admin' ? r.admin : true))
+      .filter(r => !q || [r.username, r.email, r.name].some(x => x.toLowerCase().includes(q)))
+      .sort((a, b) => b.created - a.created);
+    return send(res, 200, {
+      items: hits.slice(offset, offset + limit),
+      total: hits.length,
+      counts: { total: rows.length, banned: rows.filter(r => r.banned).length, admins: rows.filter(r => r.admin).length },
+    });
+  }
+  const mdet = p.match(/^\/api\/admin\/members\/([A-Za-z0-9_.\-]{1,40})$/);
+  if (m === 'GET' && mdet) {
+    const me = authUser(req);
+    if (!me || !isAdmin(me)) return fail(res, 403, 'Chỉ quản trị viên mới xem được.');
+    const k = key(mdet[1]);
+    if (!db.users[k]) return fail(res, 404, 'Không tìm thấy thành viên này.');
+    const w = db.xu.wallets[k] || { xu: 0, ledger: [] };
+    return send(res, 200, {
+      member: memberRow(k, postCountMap()),
+      ledger: (w.ledger || []).slice(0, 20),
+      posts: db.posts.filter(x => x.author === k).slice(0, 10).map(x => ({
+        id: x.id, tool: x.tool || '', text: String(x.text || '').slice(0, 200), created: x.created, votes: (x.votes || []).length,
+      })),
+      allRoles: roleList().map(r => ({ id: r.id, name: r.name, color: r.color, icon: r.icon })),
+      allBadges: badgeList().map(b => ({ id: b.id, name: b.name, color: b.color, icon: b.icon })),
+    });
+  }
+
   if (m === 'POST' && p === '/api/admin/ban') {
     const me = authUser(req);
     if (!me || !isAdmin(me)) return fail(res, 403, 'Chỉ quản trị viên.');
@@ -2033,6 +2071,29 @@ const ADMINS = (process.env.ADMIN_USERS || '').split(',').map(x => x.trim().toLo
 // Admin theo email (mặc định darktoolvn@gmail.com, đổi bằng ADMIN_EMAILS) hoặc theo tên đăng nhập trong ADMIN_USERS
 const ADMIN_EMAILS = (process.env.ADMIN_EMAILS || 'darktoolvn@gmail.com').split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
 const isAdmin = k => ADMINS.includes(k) || ADMIN_EMAILS.includes(String((db.users[k] || {}).email || ''));
+
+// Thông tin một thành viên cho trang Quản lý thành viên (không bao giờ gửi mật khẩu)
+function memberRow(k, postCount) {
+  const u = db.users[k] || {};
+  return {
+    username: k,
+    name: clean((u.profile || {}).name || '', 60),
+    email: u.email || '',
+    created: u.created || 0,
+    banned: !!u.banned,
+    admin: isAdmin(k),
+    google: !!u.google,
+    xu: xuBalance(k),
+    posts: postCount[k] || 0,
+    tags: userRoles(k),
+  };
+}
+// Số góp ý của từng thành viên, tính một lần cho cả danh sách
+function postCountMap() {
+  const c = {};
+  db.posts.forEach(x => { c[x.author] = (c[x.author] || 0) + 1; });
+  return c;
+}
 const AT_MAX = 50;
 const AT_URL_RE = /^https?:\/\/[^\s]{3,300}$/i;
 const AI_FAQ = [

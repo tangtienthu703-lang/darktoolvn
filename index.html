@@ -3389,7 +3389,7 @@ let CATS=uniq(TOOLS.map(t=>t.g));
 const WC_KEY='darktool_wc_v1',WC_UNLOCK='darktool_wc_unlock';
 const WC_DEF=()=>({ts:0,pin:'',ui:{c1:'',c2:'',c3:'',radius:'',zoom:100,brand:'',title:'',fav:'',font:'',calm:false,hideSig:false,css:''},cats:{off:[]},tools:{off:[]},pages:{off:[]},popup:{on:false,title:'',text:'',btn:'',link:'',id:1},event:{on:false,title:'',text:'',start:'',end:'',id:1},notices:[],maint:{on:false,title:'Website đang bảo trì',msg:'Chúng tôi đang nâng cấp hệ thống. Vui lòng quay lại sau ít phút.',eta:''},ver:{current:'',history:[]},gifts:[]});
 const WC_PRESETS=[['Mặc định','#8b5cf6','#3b82f6','#22d3ee'],['Đỏ cam','#ef4444','#f97316','#facc15'],['Xanh lá','#10b981','#22c55e','#84cc16'],['Hồng tím','#ec4899','#a855f7','#f472b6'],['Xanh dương','#2563eb','#0ea5e9','#22d3ee']];
-const WC_TABS=[['overview','Tổng quan','settings'],['ui','Giao diện','palette'],['cats','Danh mục tool','layers'],['tools','Từng tool','layers'],['adtools','Tool online','tag'],['shop','Shop DT','tag'],['roles','Vai trò','tag'],['bdgadm','Huy hiệu','star'],['tickets','Ticket','mail'],['mailstock','Kho mã','key'],['bugs','Báo lỗi tool','tag'],['faq','Câu hỏi AI','tag'],['pages','Ẩn/hiện trang','list'],['notice','Thông báo','bell'],['popup','Popup','bell'],['maint','Bảo trì','alert'],['ver','Phiên bản','list'],['gift','Giftcode','tag'],['data','Cấu hình','download'],['log','Nhật ký','list']];
+const WC_TABS=[['overview','Tổng quan','settings'],['ui','Giao diện','palette'],['cats','Danh mục tool','layers'],['tools','Từng tool','layers'],['adtools','Tool online','tag'],['shop','Shop DT','tag'],['roles','Vai trò','tag'],['members','Thành viên','user'],['bdgadm','Huy hiệu','star'],['tickets','Ticket','mail'],['mailstock','Kho mã','key'],['bugs','Báo lỗi tool','tag'],['faq','Câu hỏi AI','tag'],['pages','Ẩn/hiện trang','list'],['notice','Thông báo','bell'],['popup','Popup','bell'],['maint','Bảo trì','alert'],['ver','Phiên bản','list'],['gift','Giftcode','tag'],['data','Cấu hình','download'],['log','Nhật ký','list']];
 let WC_REMOTE=null,WC_SRV_MAINT=null,WC_TAB='overview',WC_DEPLOY=null,WC_TQ='',WC_TC='';
 function wcMerge(s){
   const b=WC_DEF();s=s||{};
@@ -3818,6 +3818,120 @@ document.addEventListener('click',async e=>{
     WC_ROLES=r.data.roles;wcTab();refreshMe();toast('Đã gỡ vai trò.');
   }
 });
+/* Thành viên trong Website Control: tìm, lọc, xem hồ sơ, khóa, cộng xu, gắn vai trò và huy hiệu */
+let WC_MEM=null,WC_MEM_DET=null,WC_MEM_SEL='',WC_MEM_F='all',WC_MEM_Q='',WC_MEM_TOTAL=0,WC_MEM_COUNTS={total:0,banned:0,admins:0};
+const WC_MEM_FILTERS=[['all','Tất cả'],['active','Đang hoạt động'],['banned','Đã khóa'],['admin','Quản trị viên']];
+const memDate=t=>t?new Date(t).toLocaleDateString('vi-VN'):'—';
+const memXu=n=>(n>0?'+':'')+n;
+const memQS=(limit,offset)=>new URLSearchParams({q:WC_MEM_Q,filter:WC_MEM_F,limit:String(limit||50),offset:String(offset||0)}).toString();
+async function wcMemLoad(append){
+  const off=append&&WC_MEM?WC_MEM.length:0;
+  const r=await api('GET','/api/admin/members?'+memQS(50,off));
+  if(!r.ok){toast(r.data.error||'Không tải được danh sách thành viên.',false);if(!WC_MEM)WC_MEM=[];wcTab();return}
+  WC_MEM=append?WC_MEM.concat(r.data.items):r.data.items;
+  WC_MEM_TOTAL=r.data.total;WC_MEM_COUNTS=r.data.counts;
+  wcTab();
+}
+async function wcMemRefresh(){
+  const n=Math.min(200,Math.max(50,(WC_MEM||[]).length));
+  const r=await api('GET','/api/admin/members?'+memQS(n,0));
+  if(r.ok){WC_MEM=r.data.items;WC_MEM_TOTAL=r.data.total;WC_MEM_COUNTS=r.data.counts}
+  if(WC_MEM_SEL){
+    const d=await api('GET','/api/admin/members/'+encodeURIComponent(WC_MEM_SEL));
+    if(d.ok)WC_MEM_DET=d.data;else{WC_MEM_SEL='';WC_MEM_DET=null}
+  }
+  refreshMe();
+  wcTab();
+}
+async function wcMemOpen(u){
+  WC_MEM_SEL=u;WC_MEM_DET=null;wcTab();
+  const r=await api('GET','/api/admin/members/'+encodeURIComponent(u));
+  if(WC_MEM_SEL!==u)return;
+  if(!r.ok){WC_MEM_SEL='';toast(r.data.error||'Không tải được hồ sơ thành viên.',false);wcTab();return}
+  WC_MEM_DET=r.data;wcTab();
+}
+function wcMemDetail(){
+  const d=WC_MEM_DET;
+  if(!d)return '<section class="card wc-form" style="margin-top:16px"><p class="hint">Đang tải hồ sơ…</p></section>';
+  const m=d.member,u=m.username;
+  const have=new Set(m.tags.map(t=>t.id));
+  const roles=m.tags.filter(t=>!t.badge),badges=m.tags.filter(t=>t.badge);
+  const chipsOf=(arr,kind)=>arr.length?arr.map(t=>`<span class="role-badge" style="--rc:${esc(t.color)}">${esc(t.icon||'')} ${esc(t.name)} <button class="btn-ghost" style="padding:0 6px" type="button" data-mem-rm="${kind}" data-mem-rid="${esc(t.id)}" aria-label="Gỡ">×</button></span>`).join(' '):'<small class="hint">Chưa có.</small>';
+  const addRow=(opts,selId,btnId,label)=>opts.length?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><select class="inp" id="${selId}" style="max-width:280px">${opts.map(o=>`<option value="${esc(o.id)}">${esc(o.icon||'')} ${esc(o.name)}</option>`).join('')}</select><button class="btn" type="button" id="${btnId}">${label}</button></div>`:'<small class="hint" style="display:block;margin-top:6px">Không còn mục nào để gắn thêm. Tạo thêm ở tab Vai trò hoặc Huy hiệu.</small>';
+  const banRow=m.admin?'<small class="hint">Không thể khóa tài khoản quản trị viên.</small>':`<button class="${m.banned?'btn':'btn-danger'}" type="button" id="wcMemBan" data-banned="${m.banned?'0':'1'}">${m.banned?'Mở khóa':'Khóa tài khoản'}</button>`;
+  const ledger=(d.ledger||[]).map(x=>`<div class="wc-row" style="margin-top:6px"><span><b>${memXu(x.delta)} xu</b> · ${esc(x.reason||'')}</span><small class="hint">${new Date(x.t).toLocaleString('vi-VN')}</small></div>`).join('')||'<p class="hint">Chưa có giao dịch xu nào.</p>';
+  const posts=(d.posts||[]).map(x=>`<div class="wc-row" style="margin-top:6px"><div class="wc-row-main"><b>${esc(x.tool||'Góp ý')}</b><small>${esc(x.text)}</small></div><small class="hint">${memDate(x.created)} · ${x.votes} bình chọn</small></div>`).join('')||'<p class="hint">Chưa có góp ý nào.</p>';
+  return `<section class="card wc-form" style="margin-top:16px;border-color:var(--violet)">
+    <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><h3 style="margin:0">${ic('user',16)} @${esc(u)}${m.admin?' <span class="pill">quản trị</span>':''}${m.banned?' <span class="pill">đã khóa</span>':''}</h3><button class="btn-ghost" type="button" id="wcMemClose">Đóng</button></div>
+    <div class="wc-stats" style="margin-top:12px"><div class="wc-stat"><small>Số dư xu</small><b>${m.xu}</b></div><div class="wc-stat"><small>Góp ý đã đăng</small><b>${m.posts}</b></div><div class="wc-stat"><small>Ngày tham gia</small><b style="font-size:16px">${memDate(m.created)}</b></div><div class="wc-stat"><small>Cách đăng nhập</small><b style="font-size:16px">${m.google?'Google':'Mật khẩu'}</b></div></div>
+    <div class="wc-row" style="margin-top:12px"><div style="min-width:0"><b>Email</b><br><small style="color:var(--muted);word-break:break-all">${esc(m.email||'Chưa có email')}</small></div><a class="btn-ghost" href="#/user/${encodeURIComponent(u)}">Xem hồ sơ công khai</a></div>
+    <div class="wc-row" style="margin-top:8px"><div><b>Khóa tài khoản</b><br><small style="color:var(--muted)">Người bị khóa không đăng nhập được cho đến khi được mở khóa.</small></div>${banRow}</div>
+    <div style="margin-top:16px"><b>Vai trò</b><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">${chipsOf(roles,'role')}</div>${addRow((d.allRoles||[]).filter(r=>!have.has(r.id)),'wcMemRoleSel','wcMemRoleAdd','Gắn vai trò')}</div>
+    <div style="margin-top:16px"><b>Huy hiệu</b><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">${chipsOf(badges,'badge')}</div>${addRow((d.allBadges||[]).filter(b=>!have.has(b.id)),'wcMemBdgSel','wcMemBdgAdd','Gắn huy hiệu')}</div>
+    <div style="margin-top:16px"><b>Cộng hoặc trừ xu</b><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><input class="inp" id="wcMemXu" type="number" step="1" placeholder="Số xu (âm để trừ)" style="max-width:180px"><input class="inp" id="wcMemXuR" maxlength="120" placeholder="Lý do (người nhận sẽ thấy trong ví)" autocomplete="off" style="flex:1;min-width:200px"><button class="btn" id="wcMemXuGo" type="button">Áp dụng</button></div></div>
+    <div style="margin-top:16px"><b>Lịch sử xu gần đây</b>${ledger}</div>
+    <div style="margin-top:16px"><b>Góp ý gần đây</b>${posts}</div>
+  </section>`;
+}
+function wcMembersTab(){
+  const c=WC_MEM_COUNTS||{total:0,banned:0,admins:0};
+  const list=WC_MEM||[];
+  const chips=WC_MEM_FILTERS.map(([k,l])=>`<button class="chip ${WC_MEM_F===k?'on':''}" type="button" data-mem-f="${k}">${l}</button>`).join('');
+  const rows=list.length?list.map(x=>`<div class="wc-row" style="flex-wrap:wrap;${WC_MEM_SEL===x.username?'border-color:var(--violet)':''}"><div class="wc-row-main" style="min-width:0"><b>@${esc(x.username)}${x.admin?' <span class="pill">quản trị</span>':''}${x.banned?' <span class="pill">đã khóa</span>':''}</b><small>${esc(x.email||'Chưa có email')} · ${memDate(x.created)} · ${x.xu} xu · ${x.posts} góp ý</small></div><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">${x.tags.slice(0,3).map(t=>`<span class="role-badge" style="--rc:${esc(t.color)}">${esc(t.icon||'')} ${esc(t.name)}</span>`).join('')}<button class="btn-ghost" type="button" data-mem-open="${esc(x.username)}">Chi tiết</button></div></div>`).join(''):'<p class="hint">Không có thành viên nào khớp bộ lọc.</p>';
+  const more=list.length<WC_MEM_TOTAL?`<div class="btn-row" style="margin-top:12px"><button class="btn-ghost" type="button" id="wcMemMore">Tải thêm (${list.length}/${WC_MEM_TOTAL})</button></div>`:'';
+  return `<section class="card wc-form"><h3>${ic('user',16)} Quản lý thành viên</h3>
+    <p class="hint">Tìm, khóa, cộng xu và gắn vai trò hoặc huy hiệu cho từng thành viên.</p>
+    <div class="wc-stats"><div class="wc-stat"><small>Tổng thành viên</small><b>${c.total}</b></div><div class="wc-stat"><small>Đang bị khóa</small><b>${c.banned}</b></div><div class="wc-stat"><small>Quản trị viên</small><b>${c.admins}</b></div></div>
+    <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap"><input class="inp" id="wcMemQ" maxlength="60" value="${esc(WC_MEM_Q)}" placeholder="Tìm theo tên đăng nhập, email hoặc tên hiển thị" style="flex:1;min-width:220px"><button class="btn" id="wcMemGo" type="button">Tìm</button></div>
+    <div class="chips" style="margin-top:10px">${chips}</div>
+    <div style="margin-top:8px">${rows}</div>${more}
+  </section>${WC_MEM_SEL?wcMemDetail():''}`;
+}
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.id==='wcMemQ'){WC_MEM_Q=e.target.value.trim();WC_MEM=null;wcTab()}});
+document.addEventListener('click',async e=>{
+  const t=e.target,q=s=>t.closest(s);let b;
+  if((b=q('[data-mem-f]'))){WC_MEM_F=b.dataset.memF;WC_MEM=null;wcTab();return}
+  if(q('#wcMemGo')){WC_MEM_Q=($('wcMemQ')?$('wcMemQ').value:'').trim();WC_MEM=null;wcTab();return}
+  if((b=q('[data-mem-open]'))){wcMemOpen(b.dataset.memOpen);return}
+  if(q('#wcMemClose')){WC_MEM_SEL='';WC_MEM_DET=null;wcTab();return}
+  if(q('#wcMemMore')){wcMemLoad(true);return}
+  if(!WC_MEM_DET)return;
+  const u=WC_MEM_DET.member.username;
+  if(q('#wcMemBan')){
+    const ban=q('#wcMemBan').dataset.banned==='1';
+    if(ban&&!confirm(`Khóa tài khoản @${u}? Người này sẽ không đăng nhập được cho đến khi bạn mở khóa.`))return;
+    const r=await api('POST','/api/admin/ban',{username:u,banned:ban});
+    if(!r.ok)return toast(r.data.error||'Không cập nhật được trạng thái.',false);
+    toast(ban?'Đã khóa tài khoản.':'Đã mở khóa tài khoản.');
+    return wcMemRefresh();
+  }
+  if(q('#wcMemXuGo')){
+    const amount=Math.round(+$('wcMemXu').value),reason=$('wcMemXuR').value.trim();
+    if(!amount)return toast('Nhập số xu khác 0.',false);
+    if(amount<0&&!confirm(`Trừ ${-amount} xu của @${u}?`))return;
+    const r=await api('POST','/api/admin/xu/grant',{username:u,amount,reason});
+    if(!r.ok)return toast(r.data.error||'Không cập nhật được xu.',false);
+    toast(`Đã ${r.data.delta>0?'cộng':'trừ'} ${Math.abs(r.data.delta)} xu. Số dư hiện tại: ${r.data.balance} xu.`);
+    return wcMemRefresh();
+  }
+  if(q('#wcMemRoleAdd')||q('#wcMemBdgAdd')){
+    const isRole=!!q('#wcMemRoleAdd');
+    const id=$(isRole?'wcMemRoleSel':'wcMemBdgSel').value;
+    const r=await api('POST',`/api/admin/${isRole?'roles':'badges'}/${encodeURIComponent(id)}/members`,{username:u});
+    if(!r.ok)return toast(r.data.error||'Không gắn được.',false);
+    WC_ROLES=null;WC_BADGES=null;
+    toast(`Đã gắn ${isRole?'vai trò':'huy hiệu'} cho @${u}.`);
+    return wcMemRefresh();
+  }
+  if((b=q('[data-mem-rm]'))){
+    const isRole=b.dataset.memRm==='role';
+    const r=await api('DELETE',`/api/admin/${isRole?'roles':'badges'}/${encodeURIComponent(b.dataset.memRid)}/members/${encodeURIComponent(u)}`);
+    if(!r.ok)return toast(r.data.error||'Không gỡ được.',false);
+    WC_ROLES=null;WC_BADGES=null;
+    toast(`Đã gỡ ${isRole?'vai trò':'huy hiệu'} khỏi @${u}.`);
+    return wcMemRefresh();
+  }
+});
 /* Kho mã trong Website Control: tồn kho, nạp mã, thu hồi, tra đơn, đổi mã, hoàn xu, nhật ký */
 const WC_MS={stock:null,orders:null,q:'',log:null};
 async function wcMsLoad(){const r=await api('GET','/api/mail-portal/admin/stock');WC_MS.stock=r.ok?(r.data.items||[]):[];if(!r.ok)toast(r.data.error||'Không tải được kho mã.',false);wcTab()}
@@ -3985,11 +4099,12 @@ function wcTab(){
   if(WC_TAB==='overview')setTimeout(wcHealthLoad,0);
   if(WC_TAB==='shop'&&WC_SHOP===null)return wcShopLoad();
   if(WC_TAB==='roles'&&WC_ROLES===null)return wcRolesLoad();
+  if(WC_TAB==='members'&&WC_MEM===null)return wcMemLoad();
   if(WC_TAB==='bdgadm'&&WC_BADGES===null)return wcBadgesLoad();
   if(WC_TAB==='tickets'&&WC_TK===null)return wcTkLoad();
   if(WC_TAB==='mailstock'&&WC_MS.stock===null)return wcMsLoad();
   document.querySelectorAll('[data-wc-tab]').forEach(b=>b.classList.toggle('on',b.dataset.wcTab===WC_TAB));
-  p.innerHTML=wcDeployHTML()+({overview:wcOverviewTab,tools:wcToolsTab,adtools:wcAdToolsTab,shop:wcShopTab,roles:wcRolesTab,bdgadm:wcBadgesTab,tickets:wcTicketsTab,mailstock:wcMailStockTab,bugs:wcBugsTab,faq:wcFaqTab,pages:wcPagesTab,popup:wcPopupTab,log:wcLogTab,ui:wcUiTab,cats:wcCatsTab,notice:wcNoticeTab,maint:wcMaintTab,ver:wcVerTab,gift:wcGiftTab,data:wcDataTab}[WC_TAB]||wcOverviewTab)();
+  p.innerHTML=wcDeployHTML()+({overview:wcOverviewTab,members:wcMembersTab,tools:wcToolsTab,adtools:wcAdToolsTab,shop:wcShopTab,roles:wcRolesTab,bdgadm:wcBadgesTab,tickets:wcTicketsTab,mailstock:wcMailStockTab,bugs:wcBugsTab,faq:wcFaqTab,pages:wcPagesTab,popup:wcPopupTab,log:wcLogTab,ui:wcUiTab,cats:wcCatsTab,notice:wcNoticeTab,maint:wcMaintTab,ver:wcVerTab,gift:wcGiftTab,data:wcDataTab}[WC_TAB]||wcOverviewTab)();
 }
 const wcSw=(on,attr)=>`<button class="wc-sw ${on?'on':''}" type="button" role="switch" aria-checked="${on?'true':'false'}" ${attr}></button>`;
 function wcUiTab(){
