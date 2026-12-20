@@ -5886,7 +5886,7 @@ function parseHash(){
   const um=h.match(/^\/user\/([A-Za-z0-9_.\-]{1,40})$/);
   if(um)return{page:'user',name:um[1]};
   if(h==='/music')return{page:'dashboard'};
-  if(['/insights','/image','/pdf','/builder','/launch','/online','/partner','/wallet','/leaderboard','/badges','/engine','/packs','/gaming','/devstudio','/os','/video','/donate','/apps','/privacy','/terms','/admin','/giftcode','/support','/mail'].includes(h))return{page:h.slice(1)};
+  if(['/insights','/image','/pdf','/builder','/launch','/online','/partner','/wallet','/rooms','/leaderboard','/badges','/engine','/packs','/gaming','/devstudio','/os','/video','/donate','/apps','/privacy','/terms','/admin','/giftcode','/support','/mail'].includes(h))return{page:h.slice(1)};
   const p=h.replace(/^\//,'');
   if(['favorites','history','contact','profile','settings','languages','community','shop'].includes(p))return{page:p};
   if(p==='chat')return{page:'community'};
@@ -5975,7 +5975,7 @@ function route(){
   updateActive();crumbs(r);closeMenu();
   if(wcPageClosed(r.page))$('view').innerHTML=wcClosedHTML(r.page);else render(r);window.scrollTo(0,0);
 }
-const PAGE_NAMES={shop:'Shop DT',dashboard:'Khám Phá',os:'DarkTool OS',devstudio:'Dark Dev Studio',gaming:'Dark Gaming Center',engine:'App máy tính',packs:'Gói tool',user:'Hồ sơ',wallet:'Nạp xu',leaderboard:'Bảng xếp hạng',giftcode:'Nhập Giftcode',badges:'Huy hiệu',support:'Hỗ trợ · Ticket',mail:'Cổng mã',online:'Tool online',partner:'Sản phẩm đối tác',launch:'Đăng & Ra mắt tool',favorites:'Yêu thích',history:'Lịch sử',contact:'Liên hệ & Mạng xã hội',profile:'Hồ sơ',settings:'Cài đặt',novamail:'NovaMails · Dịch vụ Mail',languages:'Ngôn ngữ thế giới',community:'Cộng đồng & Góp ý',multi:'Chế độ Đa nhiệm',insights:'Dashboard thông minh',builder:'Tạo tool của bạn',video:'Video Studio',donate:'Ủng hộ DARKTOOL',apps:'Ứng dụng máy tính',chat:'Chat chung',privacy:'Chính sách bảo mật',terms:'Điều khoản sử dụng',admin:'Quản trị',image:'Image Studio',pdf:'PDF Studio','404':'Không tìm thấy'};
+const PAGE_NAMES={shop:'Shop DT',dashboard:'Khám Phá',os:'DarkTool OS',devstudio:'Dark Dev Studio',gaming:'Dark Gaming Center',engine:'App máy tính',packs:'Gói tool',user:'Hồ sơ',wallet:'Nạp xu',rooms:'Phòng nghe',leaderboard:'Bảng xếp hạng',giftcode:'Nhập Giftcode',badges:'Huy hiệu',support:'Hỗ trợ · Ticket',mail:'Cổng mã',online:'Tool online',partner:'Sản phẩm đối tác',launch:'Đăng & Ra mắt tool',favorites:'Yêu thích',history:'Lịch sử',contact:'Liên hệ & Mạng xã hội',profile:'Hồ sơ',settings:'Cài đặt',novamail:'NovaMails · Dịch vụ Mail',languages:'Ngôn ngữ thế giới',community:'Cộng đồng & Góp ý',multi:'Chế độ Đa nhiệm',insights:'Dashboard thông minh',builder:'Tạo tool của bạn',video:'Video Studio',donate:'Ủng hộ DARKTOOL',apps:'Ứng dụng máy tính',chat:'Chat chung',privacy:'Chính sách bảo mật',terms:'Điều khoản sử dụng',admin:'Quản trị',image:'Image Studio',pdf:'PDF Studio','404':'Không tìm thấy'};
 function crumbs(r){
   const t=r.page==='tool'&&TOOLS.find(x=>x.id===r.id);
   $('crumbs').innerHTML=t?`<span>${PAGE_NAMES.dashboard}</span> / <b>${esc(t.name)}</b>`:`<b>${PAGE_NAMES[r.page]}</b>`;
