@@ -644,7 +644,7 @@ function voiceIce() {
   return iceServers;
 }
 
-const roomPublic = r => ({ id: r.id, name: r.name, track: r.track, playing: r.playing, pos: roomNow(r), now: Date.now(), chat: r.chat, listeners: roomListeners(r.id), voice: voiceList(r.id) });
+const roomPublic = r => ({ id: r.id, name: r.name, track: r.track, playing: r.playing, pos: roomNow(r), now: Date.now(), chat: r.chat, listeners: roomListeners(r.id), voice: voiceList(r.id), at: r.at });
 function roomPush(id) {
   const r = db.rooms[id], set = roomClients.get(id);
   if (!r || !set) return;

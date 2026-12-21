@@ -6876,8 +6876,19 @@ function rmSync(){
   const d=RMS.state,p=RMS.ytp;
   if(!d||!d.track||!p||!RMS.ytReady||typeof p.getPlayerState!=='function')return;
   const target=d.playing?d.pos+(Date.now()-RMS.recvAt)/1000:d.pos;
+  if(!isFinite(target))return;
+  const sig=d.track.id+'|'+(d.at||0)+'|'+(d.playing?1:0);
+  const now=Date.now();
+  // Chỉ có tin nhắn hoặc người nghe mới: không có thao tác phát nào đổi, nên không đụng vào trình phát.
+  if(RMS.loaded===d.track.id&&RMS.sig===sig){
+    const st=p.getPlayerState();
+    if(d.playing&&st===1&&now-RMS.syncAt>5000&&Math.abs(p.getCurrentTime()-target)>5){RMS.syncAt=now;p.seekTo(Math.max(0,target),true)}
+    return;
+  }
+  // Có bài mới, tua, tạm dừng hoặc phát tiếp: đồng bộ theo trạng thái của phòng.
+  RMS.sig=sig;RMS.syncAt=now;
   if(RMS.loaded!==d.track.id){RMS.loaded=d.track.id;p.loadVideoById({videoId:d.track.id,startSeconds:Math.max(0,target)})}
-  else if(Math.abs(p.getCurrentTime()-target)>2)p.seekTo(Math.max(0,target),true);
+  else p.seekTo(Math.max(0,target),true);
   const st=p.getPlayerState();
   if(d.playing&&st!==1&&st!==3)p.playVideo();
   if(!d.playing&&(st===1||st===3))p.pauseVideo();
@@ -6917,7 +6928,7 @@ function rmTheater(){
   if(w)w.classList.toggle('theater',RMS.theater);
   if(b)b.textContent=RMS.theater?'▭ Thu nhỏ':'▭ Chế độ rạp';
 }
-function rmStop(){if(RMS.tick){clearInterval(RMS.tick);RMS.tick=null}vcLeave();if(RMS.es){RMS.es.close();RMS.es=null}if(RMS.ytp&&RMS.ytp.destroy){try{RMS.ytp.destroy()}catch(e){}}RMS.ytp=null;RMS.ytReady=false;RMS.loaded='';if(RMS.timer){clearInterval(RMS.timer);RMS.timer=null}}
+function rmStop(){if(RMS.tick){clearInterval(RMS.tick);RMS.tick=null}vcLeave();if(RMS.es){RMS.es.close();RMS.es=null}if(RMS.ytp&&RMS.ytp.destroy){try{RMS.ytp.destroy()}catch(e){}}RMS.ytp=null;RMS.ytReady=false;RMS.loaded='';RMS.sig='';RMS.syncAt=0;if(RMS.timer){clearInterval(RMS.timer);RMS.timer=null}}
 function rmOpen(id){
   rmStop();
   RMS.id=id;RMS.state=null;
