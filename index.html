@@ -1015,6 +1015,44 @@ html[data-accent="pinkneon"][data-theme="light"]{--bg:#fff4f9;--bg2:#ffe6f1;--su
 .cp-stk button span{font-size:34px;line-height:1}
 .chat-stk{font-size:56px;line-height:1.1;padding:4px 0;align-self:flex-start}
 .chat-msg.mine .chat-stk{align-self:flex-end}
+/* Khung chat và kiểu chữ (Nitro): mở theo bậc gói 1, 3, 12 tháng. Nền dùng !important vì giao diện có quy tắc * { background-image:none!important } */
+@keyframes cfFlick{0%,100%{box-shadow:0 0 10px rgba(249,115,22,.55),0 0 22px rgba(239,68,68,.3)}50%{box-shadow:0 0 18px rgba(249,115,22,.85),0 0 34px rgba(239,68,68,.5)}}
+@keyframes cfShift{from{background-position:0 0,0% 50%}to{background-position:0 0,200% 50%}}
+@keyframes ctShift{from{background-position:0% 50%}to{background-position:200% 50%}}
+.chat-msg.cf-neon{border:1px solid #22d3ee;box-shadow:0 0 0 1px rgba(34,211,238,.35),0 0 18px rgba(34,211,238,.45)}
+.chat-msg.cf-dash{border:2px dashed #a78bfa}
+.chat-msg.cf-gold{border:2px solid #facc15;box-shadow:inset 0 0 0 2px var(--surface-hi),inset 0 0 0 3px #facc15}
+.chat-msg.cf-glass{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.28);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.chat-msg.cf-aurora{border:2px solid transparent;background:linear-gradient(var(--surface-solid),var(--surface-solid)) padding-box,linear-gradient(115deg,#22d3ee,#8b5cf6,#f472b6,#34d399,#22d3ee) border-box!important;background-size:auto,300% 300%;animation:cfShift 6s ease-in-out infinite}
+.chat-msg.cf-pixel{border:3px solid #f472b6;border-radius:4px;box-shadow:4px 4px 0 #8b5cf6}
+.chat-msg.cf-fire{border:2px solid #f97316;animation:cfFlick 1.6s ease-in-out infinite}
+.chat-msg.cf-galaxy{border:1px solid #6d28d9;background:radial-gradient(circle,#fff 1px,transparent 1.6px) 0 0/22px 22px,radial-gradient(circle at 30% 20%,#7c3aed,#0f172a 70%)!important}
+.chat-msg.cf-rainbow{border:2px solid transparent;background:linear-gradient(var(--surface-solid),var(--surface-solid)) padding-box,linear-gradient(90deg,#f43f5e,#f59e0b,#84cc16,#06b6d4,#8b5cf6,#f43f5e) border-box!important;background-size:auto,200% 100%;animation:cfShift 4s linear infinite}
+.chat-text.ct-grad{background:linear-gradient(90deg,#a78bfa,#22d3ee)!important;-webkit-background-clip:text!important;background-clip:text!important;color:transparent;font-weight:600}
+.chat-text.ct-serif{font-family:Georgia,'Times New Roman',serif;font-style:italic;font-size:15px}
+.chat-text.ct-glow{color:#e0f2fe;text-shadow:0 0 6px rgba(34,211,238,.85),0 0 14px rgba(34,211,238,.5)}
+.chat-text.ct-shine{background:linear-gradient(100deg,#9ca3af 35%,#fff 50%,#9ca3af 65%) 0 0/300% 100%!important;-webkit-background-clip:text!important;background-clip:text!important;color:transparent;animation:ctShift 3s linear infinite}
+.chat-text.ct-mono{font-family:'Courier New',Consolas,monospace;font-weight:700;letter-spacing:.02em}
+.chat-text.ct-outline{color:transparent;-webkit-text-stroke:1px #22d3ee;font-weight:700}
+.chat-text.ct-impact{font-family:Impact,'Arial Black',sans-serif;letter-spacing:.04em;text-transform:uppercase}
+.chat-text.ct-fire{background:linear-gradient(90deg,#fde047,#f97316,#ef4444,#fde047) 0 0/200% 100%!important;-webkit-background-clip:text!important;background-clip:text!important;color:transparent;font-weight:700;animation:ctShift 2.4s linear infinite}
+.chat-text.ct-rainbow{background:linear-gradient(90deg,#f43f5e,#f59e0b,#84cc16,#06b6d4,#8b5cf6,#f43f5e) 0 0/200% 100%!important;-webkit-background-clip:text!important;background-clip:text!important;color:transparent;font-weight:700;animation:ctShift 4s linear infinite}
+@media (prefers-reduced-motion:reduce){.chat-msg[class*="cf-"],.chat-text[class*="ct-"]{animation:none!important}}
+.ns-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
+.ns-item{display:grid;gap:8px;text-align:left;padding:10px;border-radius:14px;border:1px solid var(--border);background:var(--surface-hi);color:var(--text);font:inherit;cursor:pointer}
+.ns-item.on{border-color:rgba(var(--vr),.7)}
+.ns-item:disabled{opacity:.55;cursor:not-allowed}
+.ns-item .chat-msg{max-width:none;margin:0;align-self:stretch}
+.ns-item .chat-text{white-space:normal}
+.ns-tier{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.ns-plan{display:grid;gap:6px;padding:12px;border-radius:14px;border:1px solid var(--border);background:var(--surface-solid)}
+.ns-plan.on{border-color:rgba(var(--vr),.7)}
+.auth-stack{margin:auto;display:flex;flex-direction:column;align-items:center;gap:18px;width:100%;max-width:1040px}
+.guest-chat{width:100%;max-width:560px;display:grid;gap:8px}
+@media (min-width:1024px){.auth-stack{flex-direction:row;justify-content:center;gap:32px}.guest-chat{width:min(520px,44vw);max-width:none}}
+.guest-chat-head{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;padding:0 4px}
+.guest-chat-head small{color:var(--muted)}
+.guest-chat-list{height:300px;min-height:0}
 /* DarkTool OS (phạm vi .dos) */
 .dos{--bg:#09090b;--p:#111115;--p2:#18181b;--b:#27272a;--t:#e4e4e7;--m:#a1a1aa;--a:#8b5cf6;--c:#22d3ee;--ok:#34d399;--bad:#fb7185}
 .dos *{box-sizing:border-box}
@@ -1215,7 +1253,7 @@ html[data-accent="navy"]{--grad:linear-gradient(135deg,var(--violet),var(--blue)
       <li><span class="fi" data-ic="braces" data-s="18"></span>Hơn 320 công cụ Dev, Toán học, Văn bản, Màu sắc &amp; Bảo mật</li>
     </ul>
   </div>
-  <div class="auth-form">
+  <div class="auth-stack"><div class="auth-form">
   <button class="icon-btn auth-theme" id="authTheme" type="button" aria-label="Đổi giao diện"></button>
   <div class="card auth-card">
     <h3 id="authTitle">Chào mừng trở lại</h3>
@@ -1280,6 +1318,11 @@ html[data-accent="navy"]{--grad:linear-gradient(135deg,var(--violet),var(--blue)
       <summary><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.2 8.2-8 9-4.8-.8-8-4.5-8-9V6l8-3z"/><path d="M9 12l2 2 4-4"/></svg>Được bảo vệ chống DDoS<span class="sh-dot" aria-hidden="true"></span></summary>
       <div class="shield-pop"><b>DARKTOOL Shield</b> đang bảo vệ trang web này.<ul><li>Giới hạn số yêu cầu của mỗi địa chỉ IP</li><li>Tự khóa tạm các IP gửi yêu cầu bất thường</li><li>Ngắt các kết nối treo và dữ liệu quá lớn</li></ul><div data-shield-stat style="margin-top:6px"></div></div>
     </details></div>
+  </div>
+</div>
+  <div class="guest-chat" id="guestChatCard">
+    <div class="guest-chat-head"><b>Chat chung</b><small>Xem tin nhắn không cần đăng nhập. Đăng nhập để tham gia trò chuyện.</small></div>
+    <section class="card chat-card"><div class="chat-list guest-chat-list" id="guestChatList"><div class="chat-empty">Đang tải tin nhắn...</div></div></section>
   </div>
 </div>
 </section>
@@ -4786,9 +4829,10 @@ function logout(){localStorage.removeItem(SESSION_KEY);store.set(TOKEN_KEY,'');s
 function showAuth(){
   setTimeout(wcMaintCheck,0);
   $('app').classList.add('hidden');$('auth').classList.remove('hidden');
-  ['lPass','rPass','rPass2'].forEach(i=>$(i).value='');authTab(true);emApplyFlag();if(RESET_TOK)authSpecial('reset');
+  ['lPass','rPass','rPass2'].forEach(i=>$(i).value='');authTab(true);emApplyFlag();if(RESET_TOK)authSpecial('reset');startGuestChat();
 }
 function showApp(){
+  clearInterval(guestChatTimer);
   $('auth').classList.add('hidden');$('app').classList.remove('hidden');
   sbAvatarRender();
   applyCollapse(!!store.get(COLLAPSE_KEY,false));
@@ -5994,10 +6038,10 @@ function chatUpload(file){
 function chatTime(t){return new Date(t).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'})}
 const CHAT_EMO=['😀','😁','😂','🤣','😊','😍','😘','😎','🤔','😅','😢','😭','😡','🥳','😴','🤗','🙄','😏','🤩','😇','🥰','😜','🤯','🥺','😱','🤝','👍','👎','👏','🙏','💪','❤️','🔥','✨','🎉','🎂','🌟','💯','✅','❌','⭐','🌈','☕','🍀','🌙','🚀','🎮','💻','📌','💡','🎵','🐱','🐶','🦊','🍉','🍕','🍜'];
 const CHAT_STK={wave:['👋','Chào'],thanks:['🙏','Cảm ơn'],haha:['😂','Haha'],ok:['👍','OK'],party:['🎉','Chúc mừng'],fire:['🔥','Hot'],love:['❤️','Thương'],cry:['😭','Buồn'],sleep:['😴','Buồn ngủ'],think:['🤔','Hmm'],gg:['🏆','GG'],power:['💪','Cố lên']};
-function chatBody(text){
+function chatBody(text,txt){
   const m=/^:stk:([a-z]+):$/.exec(text);
   const s=m&&CHAT_STK[m[1]];
-  return s?`<div class="chat-stk" title="${esc(s[1])}" aria-label="${esc(s[1])}">${s[0]}</div>`:`<div class="chat-text">${esc(text)}</div>`;
+  return s?`<div class="chat-stk" title="${esc(s[1])}" aria-label="${esc(s[1])}">${s[0]}</div>`:`<div class="chat-text${txt?' '+txt:''}">${esc(text)}</div>`;
 }
 function chatPick(kind){
   const box=$('chatPick');if(!box)return;
@@ -6034,16 +6078,32 @@ document.addEventListener('click',e=>{
   const st=t.closest('[data-cstk]');
   if(st&&$('chatPick')?.contains(st)){chatPick(null);chatSendRaw(':stk:'+st.dataset.cstk+':');return}
 });
-function renderChat(list){
-  const box=$('chatList');if(!box)return;
+function renderChat(list,boxId){
+  const box=$(boxId||'chatList');if(!box)return;
   const canDel=!!(MEP&&(MEP.admin||(MEP.perms||[]).includes('chat')));
-  const key=list.map(x=>x.id).join(',')+(canDel?'|a':'');
+  const key=list.map(x=>x.id+(x.frame||'')+(x.txt||'')).join(',')+(canDel?'|a':'');
   if(key===chatKey&&!chatForceBottom)return;
   const atBottom=box.scrollHeight-box.scrollTop-box.clientHeight<80;
   chatKey=key;
-  box.innerHTML=list.length?list.map(x=>`<div class="chat-msg${x.author===me?' mine':''}"><div class="chat-meta"><b>${uLink(x.author,x.author)}</b><small>${chatTime(x.t)}</small>${canDel?`<button class="chat-del" data-cdel="${esc(x.id)}" type="button" title="Xóa tin nhắn" aria-label="Xóa tin nhắn">✕</button>`:''}</div>${x.file?chatFileBody(x.file):chatBody(x.text)}</div>`).join(''):'<div class="chat-empty">Chưa có tin nhắn nào. Hãy là người đầu tiên lên tiếng!</div>';
+  box.innerHTML=list.length?list.map(x=>`<div class="chat-msg${x.author===me?' mine':''}${x.frame?' '+x.frame:''}"><div class="chat-meta"><b>${uLink(x.author,x.author)}</b><small>${chatTime(x.t)}</small>${canDel?`<button class="chat-del" data-cdel="${esc(x.id)}" type="button" title="Xóa tin nhắn" aria-label="Xóa tin nhắn">✕</button>`:''}</div>${x.file?chatFileBody(x.file):chatBody(x.text,x.txt)}</div>`).join(''):'<div class="chat-empty">Chưa có tin nhắn nào. Hãy là người đầu tiên lên tiếng!</div>';
   if(atBottom||chatForceBottom)box.scrollTop=box.scrollHeight;
   chatForceBottom=false;
+}
+let guestChatTimer=null;
+async function guestChatPoll(){
+  if(!$('guestChatList'))return;
+  const r=await api('GET','/api/chat');
+  if(r.ok)renderChat(r.data.messages||[],'guestChatList');
+  else{const b=$('guestChatList');if(b)b.innerHTML='<div class="chat-empty">Không tải được tin nhắn. Thử lại sau.</div>'}
+}
+function startGuestChat(){
+  const card=$('guestChatCard');if(!card)return;
+  if(!SRV.on){card.classList.add('hidden');return}
+  card.classList.remove('hidden');
+  chatKey='';chatForceBottom=true;
+  clearInterval(guestChatTimer);
+  guestChatPoll();
+  guestChatTimer=setInterval(()=>{if(!$('guestChatList')){clearInterval(guestChatTimer);return}guestChatPoll()},4000);
 }
 async function pollChat(){
   const r=await api('GET','/api/chat');
@@ -6210,19 +6270,40 @@ function shopCardHTML(d){
 }
 /* Nitro Booster trong Shop DT: thẻ mua, tùy chỉnh trang cá nhân */
 function nitroCard(){
-  const n=SHOP.nitro||{},act=!!n.active,left=act?Math.max(1,Math.ceil((n.until-Date.now())/86400000)):0;
+  const n=SHOP.nitro||{},act=!!n.active,tier=n.tier||0,left=act?Math.max(1,Math.ceil((n.until-Date.now())/86400000)):0;
+  const TN={1:'1 tháng',2:'3 tháng',3:'12 tháng'};
   const opts=[['','Không (dùng ảnh bìa)'],['aurora','Cực quang chuyển động'],['stars','Bầu trời sao'],['wave','Sóng màu'],['neon','Neon nhấp nháy']];
   const sel=`<select class="inp" id="nitroBfx" style="max-width:240px">${opts.map(([v,l])=>`<option value="${v}"${((MEP&&MEP.bannerFx)||'')===v?' selected':''}>${l}</option>`).join('')}</select>`;
   const editor=act?`<div class="card" style="grid-column:1/-1;display:grid;gap:12px"><b>Tùy chỉnh trang cá nhân (Nitro)</b><div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center"><span class="hint">Banner chuyển động</span>${sel}<span class="hint">Màu nhấn</span><input class="inp" type="color" id="nitroAccent" value="${esc((MEP&&MEP.accent)||'#8b5cf6')}" style="width:70px;padding:4px"><button class="btn" data-nitro-save type="button">Lưu trang cá nhân</button></div><small class="hint">Banner GIF tải bằng nút Đổi banner trong trang cá nhân. Banner chuyển động phủ lên ảnh bìa của bạn, không thay thế ảnh. Viền avatar, banner và màu nhấn chỉ hiện khi Nitro còn hiệu lực.</small></div>`:'';
-  return `<div class="card shop-item nitro-card${act?' on':''}" style="grid-column:1/-1;text-align:left;display:grid;grid-template-columns:auto 1fr auto;gap:16px;align-items:center"><div class="nitro-badge">⚡</div><div><b style="font-size:18px">Nitro Booster · ${n.days||30} ngày</b><div class="hint" style="margin-top:6px;line-height:1.7">• Đưa tool của bạn lên đầu mục Tool Online<br>• Banner chuyển động và banner GIF<br>• Viền avatar cầu vồng chuyển động<br>• Tùy chỉnh màu nhấn trang cá nhân</div><small class="hint">${act?`Đang kích hoạt, còn khoảng ${left} ngày`:'Chưa kích hoạt'}</small></div><button class="btn" data-nitro-buy type="button">${act?'Gia hạn':'Mua'} · ${n.xu||300} xu</button></div>${editor}`;
+  const plans=(n.plans&&n.plans.length)?n.plans:[{id:'n1',name:'Nitro 1 tháng',days:30,xu:n.xu||300,tier:1}];
+  const planHTML=plans.map(p=>{
+    const on=act&&tier===p.tier, nf=(n.frames||[]).filter(f=>f.tier<=p.tier).length, nt=(n.texts||[]).filter(t=>t.tier<=p.tier).length;
+    return `<div class="ns-plan${on?' on':''}"><b>${esc(p.name)}</b><small class="hint">${p.days} ngày · mở ${nf} khung chat và ${nt} kiểu chữ</small><button class="${on?'btn-ghost':'btn'}" data-nitro-buy="${esc(p.id)}" type="button">${act?'Gia hạn':'Mua'} · ${p.xu} xu</button></div>`;
+  }).join('');
+  const item=(kind,f)=>{
+    const locked=!act||f.tier>tier, on=act&&!!n.chat&&n.chat[kind]===f.id;
+    const demo=kind==='frame'?`<div class="chat-msg ${esc(f.id)}"><div class="chat-text">Xem trước</div></div>`:`<div class="chat-msg"><div class="chat-text ${esc(f.id)}">Xem trước</div></div>`;
+    const why=!act?'Mua Nitro để mở':(f.tier>tier?`Cần gói ${TN[f.tier]}`:(on?'Đang dùng · bấm để bỏ':'Bấm để dùng'));
+    return `<button class="ns-item${on?' on':''}" type="button" data-nitro-style="${kind}" data-id="${esc(f.id)}"${locked?' disabled':''}>${demo}<small class="hint">${esc(f.name)} · ${why}</small></button>`;
+  };
+  const styles=`<div class="card" style="grid-column:1/-1;display:grid;gap:12px"><b>Khung chat</b><div class="ns-grid">${(n.frames||[]).map(f=>item('frame',f)).join('')}</div><b>Kiểu chữ trong chat</b><div class="ns-grid">${(n.texts||[]).map(t=>item('text',t)).join('')}</div><small class="hint">Khung và kiểu chữ hiện trong chat chung khi Nitro còn hiệu lực. Gói càng dài càng mở được nhiều mục.</small></div>`;
+  return `<div class="card shop-item nitro-card${act?' on':''}" style="grid-column:1/-1;text-align:left;display:grid;gap:14px"><div style="display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center"><div class="nitro-badge">⚡</div><div><b style="font-size:18px">Nitro Booster · chọn gói</b><div class="hint" style="margin-top:6px;line-height:1.7">• Đưa tool của bạn lên đầu mục Tool Online<br>• Banner chuyển động và banner GIF<br>• Viền avatar cầu vồng chuyển động<br>• Tùy chỉnh màu nhấn trang cá nhân<br>• Khung chat và kiểu chữ đẹp, gói càng dài càng nhiều</div><small class="hint">${act?`Đang dùng gói ${TN[tier]||''}, còn khoảng ${left} ngày`:'Chưa kích hoạt'}</small></div></div><div class="ns-tier">${planHTML}</div>${styles}${editor}</div>`;
 }
 async function rawDataURL(f){return new Promise((ok,bad)=>{const rd=new FileReader();rd.onload=()=>ok(rd.result);rd.onerror=()=>bad(new Error('Không đọc được ảnh.'));rd.readAsDataURL(f)})}
 document.addEventListener('click',async e=>{
   if(e.target.closest('[data-nitro-buy]')){
-    const r=await api('POST','/api/shop/nitro');
+    const r=await api('POST','/api/shop/nitro',{plan:e.target.closest('[data-nitro-buy]').dataset.nitroBuy});
     if(!r.ok)return toast(r.data.error||'Không mua được Nitro.',false);
     Object.assign(SHOP,{items:r.data.items,balance:r.data.balance,equipped:r.data.equipped,nitro:r.data.nitro,err:''});
     shopRender();toast('Đã kích hoạt Nitro Booster');return;
+  }
+  const ns=e.target.closest('[data-nitro-style]');
+  if(ns&&!ns.disabled){
+    const kind=ns.dataset.nitroStyle,id=ns.dataset.id,cur=((SHOP.nitro&&SHOP.nitro.chat)||{})[kind];
+    const r=await api('POST','/api/nitro/style',{kind,id:cur===id?'':id});
+    if(!r.ok)return toast(r.data.error||'Không đổi được khung chat.',false);
+    Object.assign(SHOP,{items:r.data.items,balance:r.data.balance,equipped:r.data.equipped,nitro:r.data.nitro,err:''});
+    shopRender();toast(cur===id?'Đã bỏ chọn.':'Đã áp dụng cho chat.');return;
   }
   if(e.target.closest('[data-nitro-save]')){
     const r=await api('PUT','/api/profile',{name:(MEP&&MEP.name)||me,web:(MEP&&MEP.web)||'',bio:(MEP&&MEP.bio)||'',bannerFx:$('nitroBfx').value,accent:$('nitroAccent').value});
@@ -9092,7 +9173,6 @@ function contactHTML(){
   const socials=[
     {name:'Bio Link · Zyo.lol',handle:'zyo.lol/tienthu',url:'https://zyo.lol/tienthu',bg:'linear-gradient(135deg,#8b5cf6,#ec4899)',badge:'ZYO'},
     {name:'Facebook',handle:'facebook.com/tien.thu.1008',url:'https://www.facebook.com/tien.thu.1008',bg:'linear-gradient(135deg,#1877f2,#3b82f6)',badge:'FB'},
-    {name:'GitHub',handle:'github.com/tangtienthu703-lang',url:'https://github.com/tangtienthu703-lang',bg:'linear-gradient(135deg,#334155,#0f172a)',badge:'GH'},
     {name:'Telegram Channel',handle:'t.me/novamails',url:'https://t.me/novamails',bg:'linear-gradient(135deg,#0ea5e9,#0284c7)',badge:'TG'},
     {name:'Email hỗ trợ',handle:'darktoolvn@gmail.com',url:'mailto:darktoolvn@gmail.com',bg:'linear-gradient(135deg,#334155,#0f172a)',badge:'@'},
     {name:'Discord hỗ trợ',handle:'discord.gg/4mqSXs3Gjt',url:'https://discord.gg/4mqSXs3Gjt',bg:'linear-gradient(135deg,#5865f2,#3c45a5)',badge:'DC'}

@@ -572,7 +572,39 @@ const shopCatalog = () => db.shop.catalog || (db.shop.catalog = DECOS.map(d => (
 // Nitro Booster: gói thời hạn, mặc định 300 xu / 30 ngày
 const nitroCfg = () => db.shop.nitro || (db.shop.nitro = { xu: 300, days: 30 });
 const nitroActive = u => !!(db.users[u] && (db.users[u].nitroUntil || 0) > Date.now());
-const nitroInfo = u => ({ xu: nitroCfg().xu, days: nitroCfg().days, active: nitroActive(u), until: (db.users[u] && db.users[u].nitroUntil) || 0 });
+// Gói Nitro: mỗi gói có bậc (1 = gói 1 tháng, 2 = gói 3 tháng, 3 = gói 12 tháng); bậc càng cao mở càng nhiều khung chat và kiểu chữ
+const NITRO_TIER_NAME = { 1: '1 tháng', 2: '3 tháng', 3: '12 tháng' };
+const nitroPlans = () => db.shop.nitroPlans || [
+  { id: 'n1', name: 'Nitro 1 tháng', days: nitroCfg().days, xu: nitroCfg().xu, tier: 1 },
+  { id: 'n3', name: 'Nitro 3 tháng', days: 90, xu: 800, tier: 2 },
+  { id: 'n12', name: 'Nitro 12 tháng', days: 365, xu: 2800, tier: 3 },
+];
+// Khung chat và kiểu chữ: [id, tên, bậc tối thiểu]
+const CHAT_FRAMES = [
+  ['cf-neon', 'Neon xanh', 1], ['cf-dash', 'Viền đứt', 1], ['cf-gold', 'Viền vàng', 1],
+  ['cf-glass', 'Kính mờ', 2], ['cf-aurora', 'Cực quang', 2], ['cf-pixel', 'Pixel', 2],
+  ['cf-fire', 'Lửa', 3], ['cf-galaxy', 'Thiên hà', 3], ['cf-rainbow', 'Cầu vồng', 3],
+];
+const CHAT_TEXTS = [
+  ['ct-grad', 'Chữ chuyển màu', 1], ['ct-serif', 'Serif nghiêng', 1], ['ct-glow', 'Chữ phát sáng', 1],
+  ['ct-shine', 'Chữ lấp lánh', 2], ['ct-mono', 'Mono đậm', 2], ['ct-outline', 'Chữ viền', 2],
+  ['ct-impact', 'Đậm mạnh', 3], ['ct-fire', 'Chữ lửa', 3], ['ct-rainbow', 'Cầu vồng chữ', 3],
+];
+const nitroTierOf = u => (nitroActive(u) ? (db.users[u].nitroTier || 1) : 0);
+// Mục người dùng đã chọn; chỉ có hiệu lực khi Nitro còn hạn và đủ bậc
+const chatStyleOf = (u, kind) => {
+  const id = ((db.users[u] && db.users[u].chatStyle) || {})[kind];
+  if (!id || !nitroActive(u)) return '';
+  const it = (kind === 'frame' ? CHAT_FRAMES : CHAT_TEXTS).find(x => x[0] === id);
+  return it && it[2] <= nitroTierOf(u) ? id : '';
+};
+const nitroInfo = u => ({
+  xu: nitroCfg().xu, days: nitroCfg().days, active: nitroActive(u), until: (db.users[u] && db.users[u].nitroUntil) || 0,
+  tier: nitroTierOf(u), plans: nitroPlans(),
+  frames: CHAT_FRAMES.map(([id, name, tier]) => ({ id, name, tier })),
+  texts: CHAT_TEXTS.map(([id, name, tier]) => ({ id, name, tier })),
+  chat: { frame: chatStyleOf(u, 'frame'), text: chatStyleOf(u, 'text') },
+});
 function shopState(me) {
   const owned = shopOwned(me), cur = decoOf(me);
   return { items: shopCatalog().map(d => ({ id: d.id, name: d.name, xu: d.xu, owned: owned.includes(d.id), equipped: cur === d.id })), balance: xuBalance(me), equipped: cur, nitro: nitroInfo(me) };
@@ -1564,8 +1596,8 @@ async function handleApi(req, res, url) {
 
   // Chat chung: cần đăng nhập để xem và gửi; mỗi người tối đa 5 tin trong 10 giây
   if (m === 'GET' && p === '/api/chat') {
-    if (!authUser(req)) return fail(res, 401, 'Cần đăng nhập để xem chat.');
-    return send(res, 200, { maxFile: CHAT_FILE_MAX, messages: db.chat.slice(-100).map(x => ({ id: x.id, author: x.author, text: x.text, t: x.t, file: x.file ? { id: x.file.id, name: x.file.name, size: x.file.size, img: x.file.img || '' } : undefined })) });
+    // Chat chung đọc được cả khi chưa đăng nhập; gửi tin nhắn vẫn cần đăng nhập
+    return send(res, 200, { maxFile: CHAT_FILE_MAX, messages: db.chat.slice(-100).map(x => ({ id: x.id, author: x.author, text: x.text, t: x.t, frame: chatStyleOf(x.author, 'frame'), txt: chatStyleOf(x.author, 'text'), file: x.file ? { id: x.file.id, name: x.file.name, size: x.file.size, img: x.file.img || '' } : undefined })) });
   }
   if (m === 'POST' && p === '/api/chat') {
     const me = authUser(req);
@@ -1690,15 +1722,36 @@ async function handleApi(req, res, url) {
   // Shop DT: xem danh sách, mua và trang bị viền ảnh đại diện
   if (m === 'GET' && p === '/api/shop') {
     const me = authUser(req);
-    if (!me) return send(res, 200, { items: shopCatalog().map(d => ({ id: d.id, name: d.name, xu: d.xu, owned: false, equipped: false })), balance: 0, equipped: '', nitro: { xu: nitroCfg().xu, days: nitroCfg().days, active: false, until: 0 } });
+    if (!me) return send(res, 200, { items: shopCatalog().map(d => ({ id: d.id, name: d.name, xu: d.xu, owned: false, equipped: false })), balance: 0, equipped: '', nitro: nitroInfo(null) });
     return send(res, 200, shopState(me));
   }
   if (m === 'POST' && p === '/api/shop/nitro') {
     const me = authUser(req);
     if (!me) return fail(res, 401, 'Đăng nhập để mua Nitro Booster.');
-    const cfg = nitroCfg();
-    if (!xuSpend(me, cfg.xu, 'Mua Nitro Booster ' + cfg.days + ' ngày')) return fail(res, 402, `Không đủ xu: cần ${cfg.xu} xu, bạn đang có ${xuBalance(me)} xu.`);
-    db.users[me].nitroUntil = Math.max(Date.now(), db.users[me].nitroUntil || 0) + cfg.days * 86400000;
+    const b = await readBody(req);
+    const plan = nitroPlans().find(x => x.id === b.plan) || nitroPlans()[0];
+    const wasTier = nitroTierOf(me);
+    if (!xuSpend(me, plan.xu, 'Mua ' + plan.name)) return fail(res, 402, `Không đủ xu: cần ${plan.xu} xu, bạn đang có ${xuBalance(me)} xu.`);
+    db.users[me].nitroUntil = Math.max(Date.now(), db.users[me].nitroUntil || 0) + plan.days * 86400000;
+    db.users[me].nitroTier = Math.max(wasTier, plan.tier);
+    save();
+    return send(res, 200, shopState(me));
+  }
+  if (m === 'POST' && p === '/api/nitro/style') {
+    const me = authUser(req);
+    if (!me) return fail(res, 401, 'Đăng nhập để chọn khung chat.');
+    if (!nitroActive(me)) return fail(res, 403, 'Cần Nitro Booster còn hiệu lực để dùng khung chat và kiểu chữ.');
+    const b = await readBody(req);
+    const kind = b.kind === 'frame' || b.kind === 'text' ? b.kind : '';
+    if (!kind) return fail(res, 400, 'Loại không hợp lệ.');
+    const list = kind === 'frame' ? CHAT_FRAMES : CHAT_TEXTS;
+    const id = String(b.id || '');
+    if (id) {
+      const it = list.find(x => x[0] === id);
+      if (!it) return fail(res, 404, 'Không tìm thấy mục này.');
+      if (it[2] > nitroTierOf(me)) return fail(res, 403, `Cần gói Nitro ${NITRO_TIER_NAME[it[2]]} trở lên để dùng mục này.`);
+    }
+    db.users[me].chatStyle = { ...(db.users[me].chatStyle || {}), [kind]: id };
     save();
     return send(res, 200, shopState(me));
   }
