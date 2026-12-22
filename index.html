@@ -10179,5 +10179,208 @@ bootSession();
   setInterval(loadShield,120000);
 })();
 </script>
+<!-- ===== FX: cuộn mượt + 3D (muốn tắt thì xóa cả khối này) ===== -->
+<style id="fx3d">
+#fxRing{position:fixed;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border:1.5px solid rgba(var(--vr,139,92,246),.8);border-radius:50%;pointer-events:none;z-index:2147483000;opacity:0;transition:opacity .2s,width .18s,height .18s,margin .18s,background-color .18s;will-change:transform}
+#fxRing.on{opacity:1}
+#fxRing.hot{width:46px;height:46px;margin:-23px 0 0 -23px;background-color:rgba(var(--vr,139,92,246),.14)}
+.grid-tools{perspective:1200px}
+.grid-tools>.fx-tilt{transition:none!important;will-change:transform}
+@media (prefers-reduced-motion:no-preference){
+  @supports (animation-timeline:view()){
+    .grid-tools>*{animation:fxIn linear both;animation-timeline:view();animation-range:entry 0% entry 100%;transform-origin:50% 100%}
+  }
+}
+@keyframes fxIn{from{opacity:.25;rotate:x -32deg;translate:0 36px -90px;scale:.94}to{opacity:1;rotate:x 0deg;translate:0 0 0;scale:1}}
+</style>
+<script>
+(function(){
+  const mq=q=>matchMedia(q).matches;
+  if(mq('(prefers-reduced-motion: reduce)'))return;
+  const calm=()=>{try{return !!wcCfg().ui.calm}catch(e){return false}};
+  if(calm())return;
+  const fine=mq('(hover: hover) and (pointer: fine)');
+  const root=document.scrollingElement||document.documentElement;
+  // hệ số làm mượt không phụ thuộc tần số quét (60Hz hay 144Hz đều như nhau)
+  const ease=(speed,dt)=>1-Math.exp(-speed*dt);
+
+  /* 1. Cuộn mượt bằng con lăn chuột */
+  let target=0,pos=0,last=0,raf=0,t0=0;
+  const stop=()=>{cancelAnimationFrame(raf);raf=0};
+  const step=now=>{
+    if(Math.abs(root.scrollTop-last)>3){raf=0;return} // có nơi khác vừa cuộn trang
+    const dt=Math.min((now-t0)/1000,.05);t0=now;
+    pos+=(target-pos)*ease(12,dt);
+    if(Math.abs(target-pos)<.5)pos=target;
+    window.scrollTo({top:pos,behavior:'instant'});
+    last=root.scrollTop;
+    raf=pos===target?0:requestAnimationFrame(step);
+  };
+  // vùng có thanh cuộn riêng hoặc hộp nổi thì để trình duyệt tự cuộn
+  const ownScroll=el=>{
+    for(;el&&el!==document.body&&el!==root;el=el.parentElement){
+      const s=getComputedStyle(el);
+      if(s.position==='fixed')return true;
+      if(/(auto|scroll)/.test(s.overflowY)&&el.scrollHeight>el.clientHeight+1)return true;
+    }
+    return false;
+  };
+  if(fine){
+    addEventListener('wheel',e=>{
+      if(e.defaultPrevented||e.ctrlKey||e.shiftKey||Math.abs(e.deltaX)>Math.abs(e.deltaY))return;
+      if(getComputedStyle(document.body).overflowY==='hidden'||ownScroll(e.target))return;
+      const d=e.deltaY*(e.deltaMode===1?40:e.deltaMode===2?innerHeight:1);
+      if(!raf){pos=target=last=root.scrollTop}
+      target=Math.max(0,Math.min(root.scrollHeight-root.clientHeight,target+d));
+      e.preventDefault();
+      if(!raf){t0=performance.now();raf=requestAnimationFrame(step)}
+    },{passive:false});
+    ['keydown','pointerdown','hashchange'].forEach(n=>addEventListener(n,stop,{passive:true}));
+  }
+  if(!fine)return;
+
+  /* 2. Vòng sáng bám chuột + 3. Thẻ công cụ nghiêng 3D */
+  const ring=document.createElement('div');ring.id='fxRing';ring.setAttribute('aria-hidden','true');
+  document.body.appendChild(ring);
+  let mx=0,my=0,rx=0,ry=0,card=null,ax=0,ay=0,loop=0,prev=0;
+  const drop=()=>{if(card){card.classList.remove('fx-tilt');card.style.transform='';card=null;ax=ay=0}};
+  const tick=now=>{
+    const dt=Math.min((now-prev)/1000,.05);prev=now;
+    const k=ease(20,dt);
+    rx+=(mx-rx)*k;ry+=(my-ry)*k;
+    ring.style.transform='translate3d('+rx+'px,'+ry+'px,0)';
+    let busy=Math.abs(mx-rx)+Math.abs(my-ry)>.2;
+    if(card){
+      if(!card.isConnected)drop();
+      else{
+        const r=card.getBoundingClientRect();
+        const tx=Math.max(-.5,Math.min(.5,(mx-r.left)/r.width-.5));
+        const ty=Math.max(-.5,Math.min(.5,(my-r.top)/r.height-.5));
+        const dx=-ty*10-ax,dy=tx*12-ay,c=ease(14,dt);
+        ax+=dx*c;ay+=dy*c;
+        card.style.transform='perspective(800px) rotateX('+ax+'deg) rotateY('+ay+'deg) translateZ(8px)';
+        busy=busy||Math.abs(dx)+Math.abs(dy)>.05;
+      }
+    }
+    loop=busy?requestAnimationFrame(tick):0; // đứng yên thì dừng, không tốn CPU
+  };
+  const wake=()=>{if(!loop){prev=performance.now();loop=requestAnimationFrame(tick)}};
+  const pick=el=>{
+    const c=el&&el.closest?el.closest('.grid-tools>*'):null;
+    if(c!==card){drop();card=c;if(c)c.classList.add('fx-tilt')}
+    ring.classList.toggle('hot',!!(el&&el.closest&&el.closest('a,button,label,select,summary,.tcard')));
+  };
+  addEventListener('pointermove',e=>{
+    if(e.pointerType!=='mouse')return;
+    mx=e.clientX;my=e.clientY;
+    if(!ring.classList.contains('on')){rx=mx;ry=my;ring.classList.add('on')}
+    pick(e.target);wake();
+  },{passive:true});
+  addEventListener('scroll',()=>{if(ring.classList.contains('on')){pick(document.elementFromPoint(mx,my));wake()}},{passive:true});
+  document.documentElement.addEventListener('mouseleave',()=>{ring.classList.remove('on');drop()});
+})();
+</script>
+<!-- FX: cuộn mượt + 3D + lướt sóng (xóa khối này để tắt) -->
+<style id="fx3dStyle">
+#fxWave{position:fixed;left:0;bottom:0;width:100%;height:150px;z-index:-1;pointer-events:none}
+.fx3d{transform:perspective(900px) translate3d(0,calc(var(--fy,0px) + var(--fh,0px)),0) rotateX(var(--fr,0deg)) rotateY(var(--fz,0deg)) scale(var(--fs,1))!important;transform-origin:50% 100%;transition-property:border-color,box-shadow!important}
+.fx3d:hover{--fh:-4px}
+</style>
+<script id="fx3dScript">
+(()=>{
+if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+const root=document.scrollingElement,view=document.getElementById('view');
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+
+/* 1. Cuộn quán tính cho chuột/touchpad (cảm ứng giữ nguyên quán tính của máy) */
+let goal=0,cur=0,gliding=false;
+const nativeArea=el=>{
+  for(;el&&el!==document.body&&el!==root;el=el.parentElement){
+    const s=getComputedStyle(el);
+    if(s.position==='fixed'||(/auto|scroll/.test(s.overflowY)&&el.scrollHeight>el.clientHeight+1))return true;
+  }
+  return false;
+};
+if(matchMedia('(pointer: fine)').matches)addEventListener('wheel',e=>{
+  if(e.defaultPrevented||e.ctrlKey||e.shiftKey||Math.abs(e.deltaX)>Math.abs(e.deltaY)||getComputedStyle(document.body).overflowY==='hidden'||nativeArea(e.target)){gliding=false;return}
+  e.preventDefault();
+  if(!gliding){goal=cur=scrollY;gliding=true}
+  const unit=e.deltaMode===1?32:e.deltaMode===2?innerHeight:1;
+  goal=clamp(goal+e.deltaY*unit,0,root.scrollHeight-innerHeight);
+},{passive:false});
+const stop=()=>gliding=false;
+['mousedown','keydown','touchstart','hashchange'].forEach(n=>addEventListener(n,stop,{passive:true}));
+
+/* 2. Thẻ lật 3D khi vào màn hình */
+const seen=new Set();
+const io=new IntersectionObserver(list=>list.forEach(x=>x.isIntersecting?seen.add(x.target):seen.delete(x.target)),{rootMargin:'120px 0px'});
+let queued=false;
+const scan=()=>{
+  queued=false;
+  seen.forEach(el=>{if(!el.isConnected)seen.delete(el)});
+  view.querySelectorAll('.grid-tools>*,.stats-row>*,.hero,.sec').forEach(el=>{
+    if(!el.classList.contains('fx3d')){el.classList.add('fx3d');io.observe(el)}
+  });
+};
+if(view){new MutationObserver(()=>{if(!queued){queued=true;requestAnimationFrame(scan)}}).observe(view,{childList:true,subtree:true});scan()}
+
+/* 3. Sóng nền */
+const cv=document.createElement('canvas');cv.id='fxWave';cv.setAttribute('aria-hidden','true');document.body.appendChild(cv);
+const cx=cv.getContext('2d');let W=0,H=150;
+const size=()=>{const d=Math.min(devicePixelRatio||1,1.5);W=innerWidth;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0)};
+addEventListener('resize',size);size();
+const LAYERS=[['139,92,246',.20,26,.006,.9,62],['59,130,246',.18,20,.009,-1.3,82],['34,211,238',.16,14,.013,1.8,104]];
+const wave=(t,surf)=>{
+  cx.clearRect(0,0,W,H);
+  for(const [rgb,a,amp,f,sp,base] of LAYERS){
+    cx.beginPath();cx.moveTo(0,H);
+    for(let x=0;x<=W+12;x+=12){
+      const p=x*f+t*sp+scrollY*.006*Math.sign(sp);
+      cx.lineTo(x,base+Math.sin(p)*amp*(.6+surf)+Math.sin(p*.47+t)*6);
+    }
+    cx.lineTo(W,H);cx.fillStyle=`rgba(${rgb},${a})`;cx.fill();
+  }
+};
+
+/* 4. Một vòng lặp chung */
+let last=performance.now(),prevY=scrollY,vel=0,t=0,lastDraw=0;
+const frame=now=>{
+  requestAnimationFrame(frame);
+  const dt=Math.min(now-last,50);last=now;
+  if(gliding){
+    if(Math.abs(scrollY-cur)>3)gliding=false;
+    else{
+      cur+=(goal-cur)*(1-Math.exp(-dt/110));
+      if(Math.abs(goal-cur)<.5){cur=goal;gliding=false}
+      scrollTo({top:cur,behavior:'instant'});
+    }
+  }
+  const y=scrollY,raw=(y-prevY)/(dt||16);prevY=y;
+  vel+=(clamp(raw,-3,3)-vel)*(1-Math.exp(-dt/130));
+  const surf=Math.min(Math.abs(vel)*.6,1.2);
+  t+=dt/1000*(1+surf*2);
+  if(surf>.02||now-lastDraw>33){wave(t,surf);lastDraw=now}
+
+  const vh=innerHeight,left=root.scrollHeight-vh-y;
+  const items=[...seen].map(el=>[el,el.getBoundingClientRect()]);
+  for(const [el,r] of items){
+    const top=r.top-(el._fy||0),col=(r.left+r.width/2)/innerWidth;
+    let p=clamp(Math.max((vh-top)/(vh*.32)-col*.25,1-left/240),0,1);
+    p=1-Math.pow(1-p,3);
+    const ride=Math.sin(col*7-t*5)*surf;           /* con sóng chạy ngang các thẻ */
+    const fy=(1-p)*55+ride*11;
+    const fr=(1-p)*38-vel*4;
+    const key=fy.toFixed(1)+'|'+fr.toFixed(1)+'|'+ride.toFixed(2);
+    if(el._k===key)continue;
+    el._k=key;el._fy=fy;
+    el.style.setProperty('--fy',fy.toFixed(1)+'px');
+    el.style.setProperty('--fr',fr.toFixed(2)+'deg');
+    el.style.setProperty('--fz',(ride*4).toFixed(2)+'deg');
+    el.style.setProperty('--fs',(.9+.1*p).toFixed(3));
+  }
+};
+requestAnimationFrame(frame);
+})();
+</script>
 </body>
 </html>
