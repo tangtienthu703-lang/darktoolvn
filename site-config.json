@@ -1,5 +1,5 @@
 {
-  "ts": 1797745973554,
+  "ts": 1797947961034,
   "pin": "",
   "ui": {
     "c1": "#ff0000",
@@ -34,7 +34,23 @@
     "link": "https://www.darktoolvn.qd.je/",
     "id": 1797229790912
   },
+  "event": {
+    "on": false,
+    "title": "",
+    "text": "",
+    "start": "",
+    "end": "",
+    "id": 1
+  },
   "notices": [],
+  "fx": {
+    "on": true,
+    "smooth": true,
+    "cards": true,
+    "wave": true,
+    "power": 200,
+    "speed": 200
+  },
   "maint": {
     "on": false,
     "title": "Website đang bảo trì",
