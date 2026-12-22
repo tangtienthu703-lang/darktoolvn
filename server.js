@@ -2302,6 +2302,11 @@ const XU_USD_VND = Number(process.env.XU_USD_VND) || 25000;
 const XU_VND = Number(process.env.XU_VND) || 400;
 const XU_MIN = 25, XU_MAX = 31250; // nạp tối thiểu 25 xu (10.000đ), tối đa 31.250 xu (12.500.000đ)
 const LAUNCH_COST_XU = Number(process.env.LAUNCH_COST_XU) || 5;
+// Đẩy tool lên đầu Tool Online: trừ LAUNCH_BOOST_XU xu cho mỗi LAUNCH_BOOST_DAYS ngày (mặc định 10 xu / 7 ngày)
+const LAUNCH_BOOST_XU = Number(process.env.LAUNCH_BOOST_XU) || 10;
+const LAUNCH_BOOST_DAYS = Number(process.env.LAUNCH_BOOST_DAYS) || 7;
+// Sửa tool đã duyệt và có hiệu lực ngay: trừ LAUNCH_EDIT_XU xu (gửi chờ duyệt thì miễn phí)
+const LAUNCH_EDIT_XU = Number(process.env.LAUNCH_EDIT_XU) || 5;
 const XU_EXPIRE_MS = 30 * 60 * 1000;   // đơn nạp hết hạn sau 30 phút
 const XU_BANKS = [
   { id: 'cake', label: 'Cake by VPBank', bin: process.env.XU_CAKE_BIN || 'VPB', account: process.env.XU_CAKE_ACCOUNT || '', holder: process.env.XU_CAKE_HOLDER || '' },
@@ -2315,7 +2320,7 @@ const LAUNCH_IMG_LIMIT = { logo: 400 * 1024, shot: 700 * 1024 };
 const LAUNCH_IMG_DIR = path.join(path.dirname(DATA_FILE), 'launch-img');
 const LAUNCH_ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const LAUNCH_IMG_RE = /^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/;
-const LAUNCH_FILE_RE = /^\/api\/launch\/img\/([a-f0-9]{12}-(?:logo|s[0-4])\.(?:png|jpg|webp))$/;
+const LAUNCH_FILE_RE = /^\/api\/launch\/img\/([a-f0-9]{12}-(?:logo|s[0-4])(?:-[a-z0-9]{1,12})?\.(?:png|jpg|webp))$/;
 const LAUNCH_MIME = { png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp' };
 // Ảnh đính kèm báo lỗi: tối đa 3 ảnh, mỗi ảnh tối đa 500 KB, lưu thành file riêng
 const BUG_IMG_MAX = 3;
@@ -2376,7 +2381,8 @@ function launchBadgeSvg(item) {
 const launchPublic = i => ({
   id: i.id, name: i.name, tagline: i.tagline, desc: i.desc, url: i.url, video: i.video,
   logo: i.logo, cats: i.cats, model: i.model, shots: i.shots, status: i.status, code: i.code,
-  fee: i.fee, claimed: i.claimed, created: i.created, paidAt: i.paidAt, reason: i.reason,
+  fee: i.fee, claimed: i.claimed, created: i.created, paidAt: i.paidAt, reason: i.reason, boostUntil: i.boostUntil || 0,
+  pending: i.pending ? { name: i.pending.name, tagline: i.pending.tagline, desc: i.pending.desc, url: i.pending.url, video: i.pending.video, cats: i.pending.cats, model: i.pending.model, logo: i.pending.logo, shots: i.pending.shots } : null,
 });
 const xuBalance = u => (db.xu.wallets[u] && db.xu.wallets[u].xu) || 0;
 function xuAdd(u, amount, reason) {
@@ -2450,6 +2456,30 @@ function rateOk(map, key, max, windowMs) {
   arr.push(now); map.set(key, arr);
   return true;
 }
+// Chỉnh sửa tool đã duyệt: bản đang chờ duyệt nằm ở item.pending, bản hiện tại vẫn hiển thị
+function applyLaunchEdit(item, next) {
+  const keep = new Set([next.logo, ...next.shots]);
+  [item.logo, ...(item.shots || []), ...(item.pending ? [item.pending.logo, ...(item.pending.shots || [])] : [])]
+    .filter(u => u && !keep.has(u)).forEach(dropLaunchImg);
+  Object.assign(item, { name: next.name, tagline: next.tagline, desc: next.desc, url: next.url, video: next.video, cats: next.cats, model: next.model, logo: next.logo, shots: next.shots, updated: Date.now(), pending: null });
+}
+// Bỏ bản chờ duyệt, xóa file ảnh chỉ bản đó dùng (giữ lại ảnh nằm trong keepUrls và ảnh đang hiển thị)
+function discardLaunchPending(item, keepUrls = []) {
+  if (!item.pending) return;
+  const live = new Set([item.logo, ...(item.shots || [])]);
+  const keep = new Set(keepUrls);
+  [item.pending.logo, ...(item.pending.shots || [])].filter(u => u && !live.has(u) && !keep.has(u)).forEach(dropLaunchImg);
+  item.pending = null;
+}
+// Hàng chờ của quản trị: tool chờ thanh toán, chờ duyệt, và chỉnh sửa tool đã duyệt đang chờ duyệt
+function adminQueue() {
+  return db.launch.items.filter(x => x.status === 'pending_review' || x.status === 'await_payment' || (x.status === 'approved' && x.pending))
+    .sort((a, b) => a.created - b.created)
+    .map(i => i.status === 'approved' && i.pending
+      ? { ...launchPublic({ ...i, name: i.pending.name, tagline: i.pending.tagline, desc: i.pending.desc, url: i.pending.url, video: i.pending.video, cats: i.pending.cats, model: i.pending.model, logo: i.pending.logo, shots: i.pending.shots, status: 'pending_edit', pending: null, code: '', reason: '' }), owner: i.owner }
+      : { ...launchPublic(i), owner: i.owner });
+}
+const launchBoosted = i => (i.boostUntil || 0) > Date.now() || nitroActive(i.owner);
 const launchApproved = i => ({ id: i.id, name: i.name, tagline: i.tagline, url: i.url, logo: i.logo, cats: i.cats, model: i.model, owner: i.owner, created: i.created, comments: db.launch.comments.filter(c => c.item === i.id).length });
 
 function launchCode() {
@@ -2484,6 +2514,10 @@ function saveLaunchImg(id, name, img) {
   return '/api/launch/img/' + file;
 }
 
+function dropLaunchImg(u) {
+  if (!u) return;
+  try { fs.unlinkSync(path.join(LAUNCH_IMG_DIR, path.basename(u))); } catch (e) { /* file đã mất thì bỏ qua */ }
+}
 function removeLaunchImgs(item) {
   [item.logo, ...(item.shots || [])].forEach(u => {
     if (!u) return;
@@ -2504,7 +2538,7 @@ function purgeLaunch(user) {
   db.xu.orders = db.xu.orders.filter(o => o.owner !== user);
 }
 
-function launchValidate(b) {
+function launchValidate(b, cur) {
   const name = clean(b.name, 60), tagline = clean(b.tagline, 120), desc = clean(b.desc, 2000);
   if (!name) return 'Nhập tên sản phẩm.';
   if (!tagline) return 'Nhập tagline ngắn gọn.';
@@ -2518,13 +2552,17 @@ function launchValidate(b) {
   const cats = [...new Set(Array.isArray(b.cats) ? b.cats.filter(c => LAUNCH_CATS.includes(c)) : [])];
   if (cats.length < 1 || cats.length > 2) return 'Chọn 1–2 danh mục hợp lệ.';
   if (!LAUNCH_MODELS.includes(b.model)) return 'Chọn mô hình định giá.';
-  const logoImg = decodeLaunchImg(b.logo, LAUNCH_IMG_LIMIT.logo);
-  if (!logoImg) return 'Logo không hợp lệ hoặc quá lớn (PNG, JPG hoặc WebP, tối đa 400KB).';
+  const curShots = cur ? (cur.shots || []) : [];
+  // Khi sửa: giữ logo cũ nếu không gửi logo mới
+  const logoKeep = !!cur && (!b.logo || b.logo === cur.logo);
+  const logoImg = logoKeep ? null : decodeLaunchImg(b.logo, LAUNCH_IMG_LIMIT.logo);
+  if (!logoKeep && !logoImg) return 'Logo không hợp lệ hoặc quá lớn (PNG, JPG hoặc WebP, tối đa 400KB).';
   const shotsRaw = Array.isArray(b.shots) ? b.shots : [];
   if (shotsRaw.length > 5) return 'Tối đa 5 ảnh chụp.';
-  const shotImgs = shotsRaw.map(s => decodeLaunchImg(s, LAUNCH_IMG_LIMIT.shot));
-  if (shotImgs.some(x => !x)) return 'Ảnh chụp không hợp lệ hoặc quá lớn (tối đa 700KB mỗi ảnh).';
-  return { name, tagline, desc, url: url.href, video, cats, model: b.model, logoImg, shotImgs };
+  // Ảnh cũ giữ nguyên bằng đường dẫn; ảnh mới là chuỗi data URL
+  const shotPlan = shotsRaw.map(x => (typeof x === 'string' && curShots.includes(x)) ? x : decodeLaunchImg(x, LAUNCH_IMG_LIMIT.shot));
+  if (shotPlan.some(x => !x)) return 'Ảnh chụp không hợp lệ hoặc quá lớn (tối đa 700KB mỗi ảnh).';
+  return { name, tagline, desc, url: url.href, video, cats, model: b.model, logoImg, logoKeep: logoKeep ? cur.logo : '', shotPlan };
 }
 
 // Khóa webhook: null = chưa cấu hình, true = đúng, false = sai
@@ -2616,7 +2654,7 @@ async function handleLaunchApi(req, res, url) {
     return true;
   }
   if (m === 'GET' && p === '/api/launch/config') {
-    send(res, 200, { costXu: LAUNCH_COST_XU });
+    send(res, 200, { costXu: LAUNCH_COST_XU, boostXu: LAUNCH_BOOST_XU, boostDays: LAUNCH_BOOST_DAYS, editXu: LAUNCH_EDIT_XU });
     return true;
   }
   const likeM = p.match(/^\/api\/launch\/([a-f0-9]{6,32})\/like$/);
@@ -2635,8 +2673,8 @@ async function handleLaunchApi(req, res, url) {
 
   if (m === 'GET' && p === '/api/launch/approved') {
     const me = authUser(req);
-    send(res, 200, { items: db.launch.items.filter(i => i.status === 'approved').sort((a, b) => (nitroActive(b.owner) - nitroActive(a.owner)) || (b.created - a.created)).slice(0, 100)
-      .map(i => ({ ...launchApproved(i), likes: (i.likes || []).length, liked: !!me && (i.likes || []).includes(me), boosted: nitroActive(i.owner) })) });
+    send(res, 200, { items: db.launch.items.filter(i => i.status === 'approved').sort((a, b) => (launchBoosted(b) - launchBoosted(a)) || (b.created - a.created)).slice(0, 100)
+      .map(i => ({ ...launchApproved(i), likes: (i.likes || []).length, liked: !!me && (i.likes || []).includes(me), boosted: launchBoosted(i) })) });
     return true;
   }
 
@@ -2690,7 +2728,7 @@ async function handleLaunchApi(req, res, url) {
     const item = {
       id, owner: me, name: v.name, tagline: v.tagline, desc: v.desc, url: v.url, video: v.video,
       logo: saveLaunchImg(id, 'logo', v.logoImg), cats: v.cats, model: v.model,
-      shots: v.shotImgs.map((img, i) => saveLaunchImg(id, 's' + i, img)),
+      shots: v.shotPlan.map((img, i) => saveLaunchImg(id, 's' + i, img)),
       status: 'pending_review', code: '',
       fee: 0, costXu: cost, refunded: false, claimed: false, created: Date.now(), paidAt: 0, txId: '', reason: '',
     };
@@ -2776,8 +2814,7 @@ async function handleLaunchApi(req, res, url) {
   if (m === 'DELETE' && mm) {
     const item = db.launch.items.find(x => x.id === mm[1] && x.owner === me);
     if (!item) { fail(res, 404, 'Không tìm thấy tool.'); return true; }
-    if (item.status === 'approved') { fail(res, 400, 'Tool đã được duyệt không thể xóa tại đây.'); return true; }
-    refundLaunch(item);
+    if (item.status !== 'approved') refundLaunch(item);
     removeLaunchImgs(item);
     db.launch.items = db.launch.items.filter(x => x !== item);
     db.launch.comments = db.launch.comments.filter(c => c.item !== item.id);
@@ -2786,14 +2823,72 @@ async function handleLaunchApi(req, res, url) {
     return true;
   }
 
+  // Chủ tool: sửa thông tin. Tool đã duyệt: sửa ngay (trừ LAUNCH_EDIT_XU xu) hoặc gửi chờ admin duyệt (miễn phí, bản cũ vẫn hiển thị)
+  mm = p.match(/^\/api\/launch\/([a-f0-9]{12})$/);
+  if (m === 'PUT' && mm) {
+    const item = db.launch.items.find(x => x.id === mm[1] && x.owner === me);
+    if (!item) { fail(res, 404, 'Không tìm thấy tool.'); return true; }
+    const b = await readBody(req, LAUNCH_BODY_MAX);
+    const instant = item.status !== 'approved' || b.instant === true;
+    if (instant && item.status === 'approved' && xuBalance(me) < LAUNCH_EDIT_XU) {
+      fail(res, 402, `Không đủ xu: sửa ngay cần ${LAUNCH_EDIT_XU} xu, bạn đang có ${xuBalance(me)} xu. Có thể gửi chờ duyệt miễn phí.`); return true;
+    }
+    // Khi sửa, ảnh cũ được nhận diện theo bản đang chờ duyệt (nếu có) hoặc bản hiện tại
+    const v = launchValidate(b, item.pending || item);
+    if (typeof v === 'string') { fail(res, 400, v); return true; }
+    const tag = Date.now().toString(36);
+    const next = {
+      name: v.name, tagline: v.tagline, desc: v.desc, url: v.url, video: v.video, cats: v.cats, model: v.model,
+      logo: v.logoImg ? saveLaunchImg(item.id, 'logo-' + tag, v.logoImg) : v.logoKeep,
+      shots: v.shotPlan.map((x, i) => typeof x === 'string' ? x : saveLaunchImg(item.id, 's' + i + '-' + tag, x)),
+    };
+    if (instant) {
+      if (item.status === 'approved') xuSpend(me, LAUNCH_EDIT_XU, 'Sửa tool ngay: ' + item.name);
+      applyLaunchEdit(item, next);
+    } else {
+      discardLaunchPending(item, [next.logo, ...next.shots]);
+      item.pending = { ...next, updated: Date.now() };
+    }
+    save();
+    send(res, 200, launchPublic(item));
+    return true;
+  }
+
+  // Chủ tool: đẩy tool đã duyệt lên đầu Tool Online trong LAUNCH_BOOST_DAYS ngày
+  const boostM = p.match(/^\/api\/launch\/([a-f0-9]{12})\/boost$/);
+  if (m === 'POST' && boostM) {
+    const item = db.launch.items.find(x => x.id === boostM[1] && x.owner === me && x.status === 'approved');
+    if (!item) { fail(res, 404, 'Chỉ đẩy lên đầu được tool đã duyệt của bạn.'); return true; }
+    if (!xuSpend(me, LAUNCH_BOOST_XU, 'Đẩy tool lên đầu: ' + item.name)) {
+      fail(res, 402, `Không đủ xu: cần ${LAUNCH_BOOST_XU} xu, bạn đang có ${xuBalance(me)} xu.`); return true;
+    }
+    item.boostUntil = Math.max(Date.now(), item.boostUntil || 0) + LAUNCH_BOOST_DAYS * 86400000;
+    save();
+    send(res, 200, launchPublic(item));
+    return true;
+  }
+
   // Quản trị viên
   if (p.startsWith('/api/admin/launch')) {
     if (!isAdmin(me)) { fail(res, 403, 'Chỉ quản trị viên mới dùng được chức năng này.'); return true; }
     if (m === 'GET' && p === '/api/admin/launch') {
       send(res, 200, {
-        items: db.launch.items.filter(x => x.status === 'pending_review' || x.status === 'await_payment')
-          .sort((a, b) => a.created - b.created).map(i => ({ ...launchPublic(i), owner: i.owner })),
+        items: adminQueue(),
       });
+      return true;
+    }
+    mm = p.match(/^\/api\/admin\/launch\/([a-f0-9]{12})$/);
+    if (m === 'DELETE' && mm) {
+      const item = db.launch.items.find(x => x.id === mm[1]);
+      if (!item) { fail(res, 404, 'Không tìm thấy tool.'); return true; }
+      if (item.status !== 'approved') refundLaunch(item);
+      discardLaunchPending(item);
+      removeLaunchImgs(item);
+      db.launch.items = db.launch.items.filter(x => x !== item);
+      db.launch.comments = db.launch.comments.filter(c => c.item !== item.id);
+      notifyUser(item.owner, 'DARKTOOL: tool của bạn đã bị gỡ', `<p>Tool <b>${eh(item.name)}</b> đã bị quản trị viên gỡ khỏi DARKTOOL.</p>${item.status !== 'approved' ? '<p>Xu đã được hoàn lại.</p>' : ''}`);
+      save();
+      send(res, 200, { ok: true });
       return true;
     }
     mm = p.match(/^\/api\/admin\/launch\/([a-f0-9]{12})\/decide$/);
@@ -2804,6 +2899,19 @@ async function handleLaunchApi(req, res, url) {
       if (b.decision === 'mark_paid') {
         if (item.status !== 'await_payment') { fail(res, 400, 'Tool không ở trạng thái chờ thanh toán.'); return true; }
         item.status = 'pending_review'; item.paidAt = Date.now(); item.txId = 'thu-cong:' + me;
+        save();
+        send(res, 200, launchPublic(item));
+        return true;
+      }
+      if (item.status === 'approved' && item.pending) {
+        if (b.decision === 'approve') {
+          applyLaunchEdit(item, item.pending);
+          notifyUser(item.owner, 'DARKTOOL: chỉnh sửa tool đã được duyệt', `<p>Bản chỉnh sửa của <b>${eh(item.name)}</b> đã được duyệt và hiển thị trong Tool Online.</p>`);
+        } else if (b.decision === 'reject') {
+          const why = clean(b.reason, 300);
+          discardLaunchPending(item);
+          notifyUser(item.owner, 'DARKTOOL: chỉnh sửa tool chưa được duyệt', `<p>Chỉnh sửa của <b>${eh(item.name)}</b> chưa được duyệt${why ? ': ' + eh(why) : '.'}</p><p>Tool vẫn hiển thị với nội dung cũ.</p>`);
+        } else { fail(res, 400, 'Quyết định không hợp lệ.'); return true; }
         save();
         send(res, 200, launchPublic(item));
         return true;

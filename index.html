@@ -4836,7 +4836,7 @@ function showApp(){
   $('auth').classList.add('hidden');$('app').classList.remove('hidden');
   sbAvatarRender();
   applyCollapse(!!store.get(COLLAPSE_KEY,false));
-  loadCustomTools();buildNav();route();
+  loadCaiCfg().finally(()=>{loadCustomTools();buildNav();route()});
 }
 
 /* Giao diện */
@@ -6407,7 +6407,7 @@ function aiHubHTML(){
   return `<div class="page-head"><span class="pill">${ic('sparkle',14)} AI HUB</span>
     <h1 style="margin-top:12px">Kho <span class="grad">công cụ & mô hình AI</span></h1>
     <p>Tổng hợp các công cụ và mô hình AI phổ biến, liên kết thẳng tới trang chính thức. Thông tin và gói dùng có thể đổi, hãy xem trên trang của từng dịch vụ.</p></div>
-    <div class="ah-links"><a class="ah-card" href="#/codeai"><b>${ic('code',16)} Trợ lý code</b><p>Viết, giải thích, sửa lỗi và đánh giá code ngay trong DARKTOOL.</p></a><a class="ah-card" href="#/analytics"><b>${ic('star',16)} Thống kê</b><p>Biểu đồ lượt truy cập, thành viên mới, góp ý và tool trong 30 ngày.</p></a></div>
+    <div class="ah-links">${(CAI.cfg&&CAI.cfg.enabled)?`<a class="ah-card" href="#/codeai"><b>${ic('code',16)} Trợ lý code</b><p>Viết, giải thích, sửa lỗi và đánh giá code ngay trong DARKTOOL.</p></a>`:''}<a class="ah-card" href="#/analytics"><b>${ic('star',16)} Thống kê</b><p>Biểu đồ lượt truy cập, thành viên mới, góp ý và tool trong 30 ngày.</p></a></div>
     <div class="ah-bar"><input class="inp" id="ahQ" maxlength="60" placeholder="Tìm công cụ hoặc mô hình AI..." autocomplete="off"></div>
     <div class="ah-chips" id="ahCats">${cats.map(c=>`<button class="mk-tab ${c===AH.cat?'on':''}" data-ahcat="${esc(c)}" type="button">${esc(c)}</button>`).join('')}</div>
     <div class="ah-grid" id="ahGrid"></div>`;
@@ -6428,6 +6428,14 @@ function initAiHub(){
 /* --- Trợ lý code: gọi máy chủ, mỗi lượt trừ xu --- */
 const CAI={mode:'write',busy:false,blocks:[],cfg:null};
 const CAI_MODES=[['write','Viết code'],['explain','Giải thích'],['fix','Sửa lỗi'],['review','Đánh giá']];
+async function loadCaiCfg(){
+  let r={ok:false};try{r=await api('GET','/api/ai/code/config')}catch(e){}
+  CAI.cfg=r.ok?r.data:null;
+  if(!(CAI.cfg&&CAI.cfg.enabled)){
+    const i=PAGES.findIndex(p=>p.h==='#/codeai');if(i>=0)PAGES.splice(i,1);
+    const j=TN_TABS.findIndex(t=>t[0]==='#/codeai');if(j>=0)TN_TABS.splice(j,1);
+  }
+}
 function codeAiHTML(){
   aiCss();
   return `<div class="page-head"><span class="pill">${ic('code',14)} TRỢ LÝ CODE</span>
@@ -6597,7 +6605,7 @@ function render(r){
   else if(r.page==='mail'){v.innerHTML=mailPageHTML();initMailPage()}
   else if(r.page==='shop'){v.innerHTML=shopHTML();initShop()}
   else if(r.page==='aihub'){v.innerHTML=aiHubHTML();initAiHub()}
-  else if(r.page==='codeai'){v.innerHTML=codeAiHTML();initCodeAi()}
+  else if(r.page==='codeai'){if(!(CAI.cfg&&CAI.cfg.enabled))location.hash='#/aihub';else{v.innerHTML=codeAiHTML();initCodeAi()}}
   else if(r.page==='analytics'){v.innerHTML=analyticsHTML();initAnalytics()}
   else if(r.page==='history')v.innerHTML=histHTML();
   else if(r.page==='contact')v.innerHTML=contactHTML();
@@ -8801,8 +8809,8 @@ const LN_MODELS=[
   {k:'freemium',l:'Dùng Thử (Freemium)',tag:'FREEMIUM',ico:'layers',d:'Có gói miễn phí và nâng cấp trả phí.'},
   {k:'paid',l:'Thương Mại (Paid)',tag:'PAID',ico:'bank',d:'Yêu cầu thanh toán để sử dụng. Đăng tool trả phí cần nộp phí đăng.'}
 ];
-const LN_STATUS={await_payment:['Chờ thanh toán','ln-st-await'],pending_review:['Chờ duyệt','ln-st-pending'],approved:['Đã duyệt','ln-st-ok'],rejected:['Từ chối','ln-st-no']};
-const LN={step:1,f:null,showPay:'',cfg:null,remote:[],approved:[],queue:[],balance:0};
+const LN_STATUS={pending_edit:['Chờ duyệt chỉnh sửa','ln-st-pending'],await_payment:['Chờ thanh toán','ln-st-await'],pending_review:['Chờ duyệt','ln-st-pending'],approved:['Đã duyệt','ln-st-ok'],rejected:['Từ chối','ln-st-no']};
+const LN={step:1,f:null,showPay:'',cfg:null,remote:[],approved:[],queue:[],balance:0,editId:''};
 const lnKey=()=>'darktool_launch_'+me;
 const lnBlank=()=>({url:'',name:'',tagline:'',desc:'',logo:'',cats:[],model:'',video:'',shots:[]});
 const lnCfg=()=>(SRV.on&&LN.cfg)?LN.cfg:LAUNCH_CFG;
@@ -8810,7 +8818,7 @@ const lnFee=()=>(lnCfg().costXu||5)+' xu';
 const lnList=()=>store.get(lnKey()+'_list',[]);
 const lnItems=()=>SRV.on?LN.remote:lnList();
 function lnSave(key,val){try{store.set(key,val);return true}catch(e){toast('Bộ nhớ trình duyệt đã đầy. Hãy giảm số ảnh chụp rồi thử lại.',false);return false}}
-function lnDraft(){lnSave(lnKey()+'_draft',LN.f)}
+function lnDraft(){if(LN.editId)return;lnSave(lnKey()+'_draft',LN.f)}
 function lnLoadDraft(){const d=store.get(lnKey()+'_draft',null);return d&&typeof d==='object'?Object.assign(lnBlank(),d):lnBlank()}
 
 function lnUrl(raw){
@@ -8927,6 +8935,7 @@ async function lnSync(){
 async function lnSubmit(){
   const bad=lnValidateStep(1)||lnValidateStep(2);
   if(bad)return toast(bad,false);
+  if(LN.editId)return lnSaveEdit(true);
   if(!SRV.on)return toast('Đăng tool cần chạy qua máy chủ DARKTOOL để trừ xu trong ví.',false);
   const f=LN.f,cost=lnCfg().costXu||5;
   if((LN.balance||0)<cost)return toast('Không đủ xu: cần '+cost+' xu. Hãy nạp thêm xu.',false);
@@ -8949,17 +8958,56 @@ async function lnClaim(id){
   lnRender();
   toast('Đã ghi nhận. Tool sẽ chuyển sang duyệt khi hệ thống xác nhận tiền đã về.');
 }
+function lnBoostBtn(r){
+  const c=lnCfg(),xu=c.boostXu||10,days=c.boostDays||7,bu=r.boostUntil||0,on=bu>Date.now();
+  return `<button class="btn-ghost" data-ln-boost="${r.id}" type="button">${on?`⚡ Đang đẩy lên đầu (còn ${Math.ceil((bu-Date.now())/86400000)} ngày) · gia hạn ${xu} xu`:`⚡ Đẩy lên đầu · ${xu} xu / ${days} ngày`}</button>`;
+}
+function lnStartEdit(id){
+  const r=lnItems().find(x=>x.id===id);if(!r)return;
+  LN.editId=id;
+  const src=r.pending||r;LN.f={url:src.url||'',name:src.name||'',tagline:src.tagline||'',desc:src.desc||'',logo:src.logo||'',cats:[...(src.cats||[])],model:src.model||'',video:src.video||'',shots:[...(src.shots||[])]};
+  LN.step=1;LN.showPay='';lnRender();window.scrollTo({top:0,behavior:'smooth'});
+}
+function lnCancelEdit(){LN.editId='';LN.f=lnLoadDraft();LN.step=1;lnRender()}
+async function lnSaveEdit(instant){
+  const f=LN.f,xu=lnCfg().editXu||5,body={name:f.name.trim(),tagline:f.tagline.trim(),desc:f.desc.trim(),url:lnUrl(f.url).href,video:f.video.trim(),cats:[...f.cats],model:f.model,shots:[...f.shots],instant:!!instant};
+  if(String(f.logo||'').startsWith('data:'))body.logo=f.logo;
+  const r=await api('PUT','/api/launch/'+LN.editId,body);
+  if(!r.ok)return toast(r.data.error||'Không lưu được thay đổi.',false);
+  const wasApproved=lnItems().some(x=>x.id===LN.editId&&x.status==='approved');
+  LN.editId='';LN.f=lnLoadDraft();LN.step=1;LN.showPay='';
+  await lnSync();lnRender();
+  toast(wasApproved&&instant?'Đã sửa ngay, trừ '+xu+' xu.':wasApproved?'Đã gửi chỉnh sửa, chờ admin duyệt. Tool vẫn hiển thị bản cũ.':'Đã lưu thay đổi.');
+}
+async function lnBoost(id){
+  const c=lnCfg(),xu=c.boostXu||10,days=c.boostDays||7;
+  if(!window.confirm(`Đẩy tool này lên đầu Tool Online trong ${days} ngày, trừ ${xu} xu?`))return;
+  const r=await api('POST','/api/launch/'+id+'/boost');
+  if(!r.ok)return toast(r.data.error||'Không đẩy được tool lên đầu.',false);
+  await lnSync();lnRender();toast('Đã đẩy tool lên đầu. Trừ '+xu+' xu.');
+}
 async function lnRemove(id){
-  if(!window.confirm('Xóa tool này khỏi danh sách đã gửi?'))return;
+  const it=lnItems().find(x=>x.id===id);if(!window.confirm(it&&it.status==='approved'?'Xóa tool đã duyệt này khỏi Tool Online? Không hoàn xu.':'Xóa tool này khỏi danh sách đã gửi?'))return;
   if(SRV.on){
     const r=await api('DELETE','/api/launch/'+id);
     if(!r.ok)return toast(r.data.error||'Không xóa được.',false);
     if(LN.showPay===id)LN.showPay='';
+    if(LN.editId===id){LN.editId='';LN.f=lnLoadDraft();LN.step=1}
     await lnSync();return lnRender();
   }
   lnSave(lnKey()+'_list',lnList().filter(x=>x.id!==id));
   if(LN.showPay===id)LN.showPay='';
   lnRender();
+}
+function lnAdminApprovedHTML(){
+  const a=LN.approved||[];
+  return `<div class="sec"><h2>Gỡ tool đã duyệt (quản trị)</h2></div><div class="ln-list">${a.length?a.map(x=>`<div class="ln-item"><div class="ln-lg">${x.logo?`<img src="${x.logo}" alt="">`:ic('img',20)}</div><div style="min-width:0"><b>${esc(x.name)}</b><small>${esc(x.tagline)}</small><div class="mk-stat" style="margin-top:4px">@${esc(x.owner)}</div></div><div class="ln-item-act"><button class="btn-danger" data-ln-admrm="${x.id}" type="button">Gỡ tool</button></div></div>`).join(''):'<p class="hint">Chưa có tool nào được duyệt.</p>'}</div>`;
+}
+async function lnAdminRemove(id){
+  if(!window.confirm('Gỡ tool này khỏi Tool Online? Tool đã duyệt không hoàn xu.'))return;
+  const r=await api('DELETE','/api/admin/launch/'+id);
+  if(!r.ok)return toast(r.data.error||'Không gỡ được tool.',false);
+  await lnSync();lnRender();toast('Đã gỡ tool.');
 }
 async function lnDecide(id,decision){
   let reason='';
@@ -8995,13 +9043,16 @@ function lnListHTML(){
       <div style="min-width:0">
         <div class="ln-item-top"><b>${esc(r.name)}</b><span class="ln-status ${cls}">${lb}</span></div>
         <small>${esc(r.tagline)}</small>
+        ${r.pending?'<p class="hint" style="color:#f59e0b">Có bản chỉnh sửa đang chờ admin duyệt. Tool vẫn hiển thị bản cũ.</p>':''}
         <div class="mk-badges" style="margin-top:8px">${r.cats.map(c=>`<span class="mk-free">${esc(c)}</span>`).join('')}${m?`<span class="mk-free">${m.tag}</span>`:''}<span class="mk-stat">${new Date(r.created).toLocaleDateString('vi-VN')}</span></div>
         ${r.status==='rejected'&&r.reason?`<p class="hint" style="color:var(--err)">Lý do: ${esc(r.reason)}</p>`:''}
         ${open?lnPayHTML(r):''}
       </div>
       <div class="ln-item-act">
         ${pending?`<button class="btn-ghost" data-ln-show="${r.id}" type="button">${open?'Ẩn mã thanh toán':'Xem mã thanh toán'}</button>`:''}
-        ${r.status!=='approved'?`<button class="btn-danger" data-ln-rm="${r.id}" type="button">Xóa</button>`:''}
+        ${r.status==='approved'?lnBoostBtn(r):''}
+        ${SRV.on?`<button class="btn-ghost" data-ln-edit="${r.id}" type="button">Sửa</button>`:''}
+        <button class="btn-danger" data-ln-rm="${r.id}" type="button">Xóa</button>
       </div>
     </div>`;
   }).join('');
@@ -9009,7 +9060,7 @@ function lnListHTML(){
 function lnApprovedHTML(){
   if(!SRV.on)return '<p class="hint">Danh sách tool đã duyệt hiển thị khi chạy qua máy chủ DARKTOOL.</p>';
   if(!LN.approved.length)return '<p class="hint">Chưa có tool nào được duyệt.</p>';
-  return `<div class="ln-appr">${LN.approved.map(a=>`<a class="ln-acard" href="${esc(a.url)}" target="_blank" rel="noopener noreferrer"><div class="ln-lg">${a.logo?`<img src="${a.logo}" alt="">`:ic('img',20)}</div><div style="min-width:0"><b>${esc(a.name)}</b><small>${esc(a.tagline)}</small><div class="mk-badges" style="margin-top:6px">${a.cats.map(c=>`<span class="mk-free">${esc(c)}</span>`).join('')}</div></div></a>`).join('')}</div>`;
+  return `<div class="ln-appr">${LN.approved.map(a=>`<a class="ln-acard" href="${esc(a.url)}" target="_blank" rel="noopener noreferrer"><div class="ln-lg">${a.logo?`<img src="${a.logo}" alt="">`:ic('img',20)}</div><div style="min-width:0"><b>${esc(a.name)}</b><small>${esc(a.tagline)}</small><div class="mk-badges" style="margin-top:6px">${a.cats.map(c=>`<span class="mk-free">${esc(c)}</span>`).join('')}${a.boosted?'<span class="mk-free">⚡ Đẩy lên đầu</span>':''}</div></div></a>`).join('')}</div>`;
 }
 function lnQueueHTML(){
   if(!SRV.on||!(MEP&&MEP.admin))return '';
@@ -9024,7 +9075,7 @@ function lnQueueHTML(){
       <div class="ln-item-act">${r.status==='await_payment'
         ?`<button class="btn-ghost" data-ln-dec="mark_paid" data-ln-id="${r.id}" type="button">Xác nhận đã nhận tiền</button>`
         :`<button class="btn-ok" data-ln-dec="approve" data-ln-id="${r.id}" type="button">Duyệt</button><button class="btn-danger" data-ln-dec="reject" data-ln-id="${r.id}" type="button">Từ chối</button>`}</div></div>`;
-  }).join(''):'<p class="hint">Không có tool nào đang chờ duyệt.</p>'}</div>`;
+  }).join(''):'<p class="hint">Không có tool nào đang chờ duyệt.</p>'}</div>${lnAdminApprovedHTML()}`;
 }
 function lnStep1(){
   const f=LN.f;
@@ -9075,6 +9126,10 @@ function lnStep3(){
   const f=LN.f,m=LN_MODELS.find(x=>x.k===f.model),u=lnUrl(f.url);
   const cost=lnCfg().costXu||5,bal=LN.balance||0,enough=bal>=cost;
   const sum=`<div class="ln-kv"><span>Tên</span><b>${esc(f.name||'—')}</b><span>Website</span><b>${esc(u.href||f.url||'—')}</b><span>Tagline</span><b>${esc(f.tagline||'—')}</b><span>Danh mục</span><b>${esc(f.cats.join(', ')||'—')}</b><span>Mô hình</span><b>${esc(m?m.l:'—')}</b><span>Video</span><b>${esc(f.video||'Không có')}</b><span>Ảnh chụp</span><b>${f.shots.length} ảnh</b></div>`;
+  if(LN.editId){
+    const cur=lnItems().find(x=>x.id===LN.editId)||{},xu=lnCfg().editXu||5,approved=cur.status==='approved';
+    return `<section class="card"><h3>Xem lại thông tin</h3>${sum}</section><section class="card"><h3>${approved?'Lưu chỉnh sửa':'Lưu thay đổi'}</h3>${approved?`<p class="hint">Sửa ngay: trừ ${xu} xu, có hiệu lực luôn. Gửi chờ duyệt: miễn phí, tool vẫn hiển thị bản cũ cho đến khi admin duyệt.</p><div class="btn-row"><button class="btn" id="lnSaveInstant" type="button">Sửa ngay (−${xu} xu)</button><button class="btn-ghost" id="lnSaveReview" type="button">Gửi chờ duyệt (miễn phí)</button><button class="btn-ghost" id="lnCancelEdit" type="button">Hủy sửa</button></div>`:`<p class="hint">Chỉnh sửa không tốn xu.</p><div class="btn-row"><button class="btn" id="lnSendFree" type="button">Lưu thay đổi</button><button class="btn-ghost" id="lnCancelEdit" type="button">Hủy sửa</button></div>`}</section>`;
+  }
   const action=`<div class="ln-feebox"><b>Đăng tool tốn ${cost} xu.</b> Xu được trừ ngay khi gửi. Nếu tool không được duyệt, xu sẽ được hoàn lại.</div>
     <p class="hint">Số dư ví: <b>${bal} xu</b></p>
     <div class="btn-row">${enough?`<button class="btn" id="lnSendFree" type="button">Đăng tool (−${cost} xu)</button>`:`<a class="btn" href="#/wallet">Nạp xu để đăng tool</a>`}</div>`;
@@ -9147,10 +9202,16 @@ document.addEventListener('click',e=>{
   if(d.lnShow!==undefined){LN.showPay=LN.showPay===d.lnShow?'':d.lnShow;lnRender();return}
   if(d.lnClaim!==undefined)return lnClaim(d.lnClaim);
   if(d.lnRm!==undefined)return lnRemove(d.lnRm);
+  if(d.lnEdit!==undefined)return lnStartEdit(d.lnEdit);
+  if(d.lnBoost!==undefined)return lnBoost(d.lnBoost);
+  if(d.lnAdmrm!==undefined)return lnAdminRemove(d.lnAdmrm);
   if(d.lnDec!==undefined)return lnDecide(d.lnId,d.lnDec);
   if(el.id==='lnAuto')return lnAutoFill();
   if(el.id==='lnNext'){const err=lnValidateStep(LN.step);if(err)return toast(err,false);LN.step++;lnRender();window.scrollTo({top:0,behavior:'smooth'});return}
   if(el.id==='lnBack'){LN.step--;lnRender();window.scrollTo({top:0,behavior:'smooth'});return}
+  if(el.id==='lnCancelEdit')return lnCancelEdit();
+  if(el.id==='lnSaveInstant')return lnSaveEdit(true);
+  if(el.id==='lnSaveReview')return lnSaveEdit(false);
   if(el.id==='lnMakePay'||el.id==='lnSendFree')return lnSubmit();
 });
 
