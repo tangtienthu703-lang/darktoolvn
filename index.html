@@ -10451,5 +10451,15 @@ document.addEventListener('click',e=>{
 });
 })();
 </script>
+<!-- Thanh cuộn theo giao diện -->
+<style>
+html,html *{scrollbar-width:auto!important;scrollbar-color:auto!important}
+::-webkit-scrollbar{width:10px!important;height:10px!important}
+::-webkit-scrollbar-button{display:none!important}
+::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:var(--bg,#070914)!important}
+::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#3b2a73,#1e3a6e)!important;border-radius:99px!important;border:2px solid var(--bg,#070914)!important}
+::-webkit-scrollbar-thumb:hover,::-webkit-scrollbar-thumb:active{background:linear-gradient(180deg,#a78bfa,#38bdf8)!important;border-width:1px!important;box-shadow:inset 0 0 6px #fff,0 0 10px #8b5cf6!important}
+@supports not selector(::-webkit-scrollbar){html,html *{scrollbar-width:thin!important;scrollbar-color:#4c3a99 var(--bg,#070914)!important}}
+</style>
 </body>
 </html>
