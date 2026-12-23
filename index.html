@@ -3588,13 +3588,13 @@ let TOOLS=BASE_TOOLS;
 let CATS=uniq(TOOLS.map(t=>t.g));
 /* ===== WEBSITE CONTROL: giao diện, danh mục, thông báo, bảo trì, phiên bản, giftcode ===== */
 const WC_KEY='darktool_wc_v1',WC_UNLOCK='darktool_wc_unlock';
-const WC_DEF=()=>({ts:0,pin:'',ui:{c1:'',c2:'',c3:'',radius:'',zoom:100,brand:'',title:'',fav:'',font:'',calm:false,hideSig:false,css:''},cats:{off:[]},tools:{off:[]},pages:{off:[]},popup:{on:false,title:'',text:'',btn:'',link:'',id:1},event:{on:false,title:'',text:'',start:'',end:'',id:1},notices:[],maint:{on:false,title:'Website đang bảo trì',msg:'Chúng tôi đang nâng cấp hệ thống. Vui lòng quay lại sau ít phút.',eta:''},ver:{current:'',history:[]},gifts:[]});
+const WC_DEF=()=>({ts:0,pin:'',ui:{c1:'',c2:'',c3:'',radius:'',zoom:100,brand:'',title:'',fav:'',font:'',calm:false,hideSig:false,css:''},cats:{off:[]},tools:{off:[]},pages:{off:[]},popup:{on:false,title:'',text:'',btn:'',link:'',id:1},event:{on:false,title:'',text:'',start:'',end:'',id:1},notices:[],fx:{on:true,smooth:true,cards:true,wave:true,power:100,speed:100},maint:{on:false,title:'Website đang bảo trì',msg:'Chúng tôi đang nâng cấp hệ thống. Vui lòng quay lại sau ít phút.',eta:''},ver:{current:'',history:[]},gifts:[]});
 const WC_PRESETS=[['Mặc định','#8b5cf6','#3b82f6','#22d3ee'],['Đỏ cam','#ef4444','#f97316','#facc15'],['Xanh lá','#10b981','#22c55e','#84cc16'],['Hồng tím','#ec4899','#a855f7','#f472b6'],['Xanh dương','#2563eb','#0ea5e9','#22d3ee']];
-const WC_TABS=[['overview','Tổng quan','settings'],['ui','Giao diện','palette'],['cats','Danh mục tool','layers'],['tools','Từng tool','layers'],['adtools','Tool online','tag'],['shop','Shop DT','tag'],['roles','Vai trò','tag'],['members','Thành viên','user'],['bdgadm','Huy hiệu','star'],['tickets','Ticket','mail'],['mailstock','Kho mã','key'],['bugs','Báo lỗi tool','tag'],['faq','Câu hỏi AI','tag'],['pages','Ẩn/hiện trang','list'],['notice','Thông báo','bell'],['popup','Popup','bell'],['maint','Bảo trì','alert'],['ver','Phiên bản','list'],['gift','Giftcode','tag'],['data','Cấu hình','download'],['log','Nhật ký','list']];
+const WC_TABS=[['overview','Tổng quan','settings'],['ui','Giao diện','palette'],['fx','Hiệu ứng','star'],['plus','Tiện ích','bell'],['stats','Thống kê','list'],['cats','Danh mục tool','layers'],['tools','Từng tool','layers'],['adtools','Tool online','tag'],['shop','Shop DT','tag'],['roles','Vai trò','tag'],['members','Thành viên','user'],['bdgadm','Huy hiệu','star'],['tickets','Ticket','mail'],['mailstock','Kho mã','key'],['bugs','Báo lỗi tool','tag'],['faq','Câu hỏi AI','tag'],['pages','Ẩn/hiện trang','list'],['notice','Thông báo','bell'],['popup','Popup','bell'],['maint','Bảo trì','alert'],['ver','Phiên bản','list'],['gift','Giftcode','tag'],['data','Cấu hình','download'],['log','Nhật ký','list']];
 let WC_REMOTE=null,WC_SRV_MAINT=null,WC_TAB='overview',WC_DEPLOY=null,WC_TQ='',WC_TC='';
 function wcMerge(s){
   const b=WC_DEF();s=s||{};
-  const c={...b,...s,ui:{...b.ui,...(s.ui||{})},cats:{...b.cats,...(s.cats||{})},tools:{...b.tools,...(s.tools||{})},pages:{...b.pages,...(s.pages||{})},popup:{...b.popup,...(s.popup||{})},event:{...b.event,...(s.event||{})},maint:{...b.maint,...(s.maint||{})},ver:{...b.ver,...(s.ver||{})}};
+  const c={...b,...s,ui:{...b.ui,...(s.ui||{})},cats:{...b.cats,...(s.cats||{})},tools:{...b.tools,...(s.tools||{})},pages:{...b.pages,...(s.pages||{})},popup:{...b.popup,...(s.popup||{})},event:{...b.event,...(s.event||{})},fx:{...b.fx,...(s.fx||{})},maint:{...b.maint,...(s.maint||{})},ver:{...b.ver,...(s.ver||{})}};
   ['notices','gifts'].forEach(k=>{if(!Array.isArray(c[k]))c[k]=[]});
   [c.cats,c.tools,c.pages].forEach(o=>{if(!Array.isArray(o.off))o.off=[]});
   if(!Array.isArray(c.ver.history))c.ver.history=[];
@@ -3646,7 +3646,8 @@ function wcApplyUI(u){
 function wcMaintCheck(){
   const m=wcCfg().maint;let el=$('wcMaint');
   let peek=false;try{peek=sessionStorage.getItem('wc_peek')==='1'}catch(e){}
-  const block=m.on&&!wcAdmin()&&!(SRV.on&&!me&&peek);
+  const h=wcPlus().sched,timed=!!(h.from&&h.to)&&wcInTime(h.from,h.to);
+  const block=(m.on||timed)&&!wcAdmin()&&!(SRV.on&&!me&&peek);
   if(!block){if(el)el.remove();return}
   if(!el){el=document.createElement('div');el.id='wcMaint';document.body.appendChild(el)}
   const act=SRV.on?(me?'<button class="btn-ghost" id="wcMOut" type="button">Đăng xuất</button>':'<button class="btn-ghost" id="wcPeek" type="button">Quản trị viên đăng nhập</button>')
@@ -4320,9 +4321,40 @@ function wcTab(){
   if(WC_TAB==='tickets'&&WC_TK===null)return wcTkLoad();
   if(WC_TAB==='mailstock'&&WC_MS.stock===null)return wcMsLoad();
   document.querySelectorAll('[data-wc-tab]').forEach(b=>b.classList.toggle('on',b.dataset.wcTab===WC_TAB));
-  p.innerHTML=wcDeployHTML()+({overview:wcOverviewTab,members:wcMembersTab,tools:wcToolsTab,adtools:wcAdToolsTab,shop:wcShopTab,roles:wcRolesTab,bdgadm:wcBadgesTab,tickets:wcTicketsTab,mailstock:wcMailStockTab,bugs:wcBugsTab,faq:wcFaqTab,pages:wcPagesTab,popup:wcPopupTab,log:wcLogTab,ui:wcUiTab,cats:wcCatsTab,notice:wcNoticeTab,maint:wcMaintTab,ver:wcVerTab,gift:wcGiftTab,data:wcDataTab}[WC_TAB]||wcOverviewTab)();
+  p.innerHTML=wcDeployHTML()+({overview:wcOverviewTab,members:wcMembersTab,tools:wcToolsTab,adtools:wcAdToolsTab,shop:wcShopTab,roles:wcRolesTab,bdgadm:wcBadgesTab,tickets:wcTicketsTab,mailstock:wcMailStockTab,bugs:wcBugsTab,faq:wcFaqTab,pages:wcPagesTab,popup:wcPopupTab,log:wcLogTab,fx:wcFxTab,plus:wcPlusTab,stats:wcStatsTab,ui:wcUiTab,cats:wcCatsTab,notice:wcNoticeTab,maint:wcMaintTab,ver:wcVerTab,gift:wcGiftTab,data:wcDataTab}[WC_TAB]||wcOverviewTab)();
 }
 const wcSw=(on,attr)=>`<button class="wc-sw ${on?'on':''}" type="button" role="switch" aria-checked="${on?'true':'false'}" ${attr}></button>`;
+function wcFxTab(){
+  const f=wcCfg().fx,ck=(id,k,l)=>`<label class="check"><input type="checkbox" id="${id}" ${f[k]?'checked':''}> ${l}</label>`;
+  const rg=(id,k,l,max)=>`<div><label class="lbl" for="${id}">${l}: <b>${+f[k]}</b>%</label><input type="range" id="${id}" min="20" max="${max}" step="10" value="${+f[k]}" oninput="this.parentNode.querySelector('b').textContent=this.value"></div>`;
+  return `<section class="card wc-form"><h3>${ic('star',16)} Hiệu ứng 3D và lướt sóng</h3>
+    ${ck('wcFxOn','on','Bật toàn bộ hiệu ứng')}
+    ${ck('wcFxSmooth','smooth','Cuộn mượt kiểu quán tính (máy tính)')}
+    ${ck('wcFxCards','cards','Thẻ lật 3D khi cuộn')}
+    ${ck('wcFxWave','wave','Sóng nền ở đáy màn hình')}
+    <div class="two">${rg('wcFxPower','power','Độ mạnh',200)}${rg('wcFxSpeed','speed','Tốc độ sóng',200)}</div>
+    <p class="hint">Bấm Lưu để áp dụng. Hiệu ứng luôn tắt khi bật “Giảm hiệu ứng chuyển động” ở mục Giao diện hoặc trên máy người xem.</p>
+    <div class="btn-row"><button class="btn" id="wcFxSave" type="button">Lưu hiệu ứng</button><button class="btn-ghost" id="wcFxReset" type="button">Đặt lại mặc định</button></div>
+  </section>`;
+}
+const wcPlus=()=>{const c=wcCfg();return {banner:{on:false,text:'',link:'',from:'',to:'',...c.banner},sched:{from:'',to:'',...c.sched},nav:{progress:true,top:true,...c.nav}}};
+const wcInTime=(a,b)=>(!a||Date.now()>=Date.parse(a))&&(!b||Date.now()<=Date.parse(b));
+function wcPlusTab(){
+  const {banner:n,sched:h,nav:v}=wcPlus();
+  const inp=(id,l,val,type='text')=>`<div><label class="lbl" for="${id}">${l}</label><input class="inp" id="${id}" type="${type}" value="${esc(val)}"></div>`;
+  const ck=(id,val,l)=>`<label class="check"><input type="checkbox" id="${id}" ${val?'checked':''}> ${l}</label>`;
+  return `<section class="card wc-form"><h3>${ic('bell',16)} Banner sự kiện ở trang chủ</h3>${ck('wcBnOn',n.on,'Hiện banner')}${inp('wcBnText','Nội dung',n.text)}${inp('wcBnLink','Liên kết (https://… hoặc #/…)',n.link)}
+    <div class="two">${inp('wcBnFrom','Hiện từ',n.from,'datetime-local')}${inp('wcBnTo','Đến',n.to,'datetime-local')}</div></section>
+  <section class="card wc-form" style="margin-top:16px"><h3>${ic('alert',16)} Hẹn giờ bảo trì</h3><div class="two">${inp('wcScFrom','Bắt đầu',h.from,'datetime-local')}${inp('wcScTo','Kết thúc',h.to,'datetime-local')}</div><p class="hint">Cần điền cả hai ô. Để trống nếu không hẹn. Giờ tính theo đồng hồ máy người xem.</p></section>
+  <section class="card wc-form" style="margin-top:16px"><h3>${ic('settings',16)} Điều hướng</h3>${ck('wcNvBar',v.progress,'Thanh tiến độ cuộn')}${ck('wcNvTop',v.top,'Nút lên đầu trang')}
+    <div class="btn-row"><button class="btn" id="wcPlusSave" type="button">Lưu tiện ích</button></div></section>`;
+}
+function wcStatsTab(){
+  const l=Object.entries(store.get('darktool_use',{})).sort((a,b)=>b[1]-a[1]).slice(0,10),max=l.length?l[0][1]:1;
+  return `<section class="card"><h3>${ic('list',16)} 10 tool mở nhiều nhất</h3><p class="hint">Chỉ đếm trên trình duyệt này, không phải toàn bộ người truy cập.</p>
+    ${l.map(([id,n])=>`<div style="margin-top:12px"><div style="display:flex;justify-content:space-between;gap:12px;font-size:13px"><span>${esc(id)}</span><b>${+n}</b></div><div style="height:10px;border-radius:9px;background:var(--grad);width:${Math.max(2,n/max*100)}%"></div></div>`).join('')||'<p class="hint">Chưa có dữ liệu. Hãy mở vài tool rồi quay lại.</p>'}
+    <div class="btn-row" style="margin-top:14px"><button class="btn-danger" type="button" id="wcStatClear">Xóa số liệu</button></div></section>`;
+}
 function wcUiTab(){
   const u=wcCfg().ui,col=(id,l,v,d)=>`<div><label class="lbl" for="${id}">${l}</label><input type="color" id="${id}" value="${wcHex(v)?v:d}"></div>`;
   const rad=u.radius===''?18:u.radius;
@@ -4459,6 +4491,8 @@ document.addEventListener('click',async e=>{
   if((b=q('[data-wc-preset]'))){
     const p=WC_PRESETS[+b.dataset.wcPreset];$('wcC1').value=p[1];$('wcC2').value=p[2];$('wcC3').value=p[3];wcApplyUI(wcReadUI());return;
   }
+  if(q('#wcFxSave')){const on=id=>$(id).checked;const fx={on:on('wcFxOn'),smooth:on('wcFxSmooth'),cards:on('wcFxCards'),wave:on('wcFxWave'),power:+$('wcFxPower').value,speed:+$('wcFxSpeed').value};cfgEdit(c=>{c.fx=fx});wcTab();toast('Đã lưu hiệu ứng.');return}
+  if(q('#wcFxReset')){cfgEdit(c=>{c.fx=WC_DEF().fx});wcTab();toast('Đã đặt lại hiệu ứng.');return}
   if(q('#wcUiSave')){cfgEdit(c=>{c.ui=wcReadUI()});wcTab();toast('Đã lưu giao diện.');return}
   if(q('#wcUiReset')){cfgEdit(c=>{c.ui=WC_DEF().ui});wcTab();toast('Đã đặt lại giao diện mặc định.');return}
   if(q('#wcTheme')){toggleTheme();return}
@@ -10227,7 +10261,7 @@ bootSession();
   };
   if(fine){
     addEventListener('wheel',e=>{
-      if(e.defaultPrevented||e.ctrlKey||e.shiftKey||Math.abs(e.deltaX)>Math.abs(e.deltaY))return;
+      if(window.DT_NOSMOOTH||e.defaultPrevented||e.ctrlKey||e.shiftKey||Math.abs(e.deltaX)>Math.abs(e.deltaY))return;
       if(getComputedStyle(document.body).overflowY==='hidden'||ownScroll(e.target))return;
       const d=e.deltaY*(e.deltaMode===1?40:e.deltaMode===2?innerHeight:1);
       if(!raf){pos=target=last=root.scrollTop}
@@ -10283,7 +10317,7 @@ bootSession();
 <!-- FX: cuộn mượt + 3D + lướt sóng (xóa khối này để tắt) -->
 <style id="fx3dStyle">
 #fxWave{position:fixed;left:0;bottom:0;width:100%;height:150px;z-index:-1;pointer-events:none}
-.fx3d{transform:perspective(900px) translate3d(0,calc(var(--fy,0px) + var(--fh,0px)),0) rotateX(var(--fr,0deg)) rotateY(var(--fz,0deg)) scale(var(--fs,1))!important;transform-origin:50% 100%;transition-property:border-color,box-shadow!important}
+.fx3d:not(.fx-tilt){transform:perspective(900px) translate3d(0,calc(var(--fy,0px) + var(--fh,0px)),0) rotateX(var(--fr,0deg)) rotateY(var(--fz,0deg)) scale(var(--fs,1))!important;transform-origin:50% 100%;transition-property:border-color,box-shadow!important}
 .fx3d:hover{--fh:-4px}
 </style>
 <script id="fx3dScript">
@@ -10292,24 +10326,9 @@ if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
 const root=document.scrollingElement,view=document.getElementById('view');
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 
-/* 1. Cuộn quán tính cho chuột/touchpad (cảm ứng giữ nguyên quán tính của máy) */
-let goal=0,cur=0,gliding=false;
-const nativeArea=el=>{
-  for(;el&&el!==document.body&&el!==root;el=el.parentElement){
-    const s=getComputedStyle(el);
-    if(s.position==='fixed'||(/auto|scroll/.test(s.overflowY)&&el.scrollHeight>el.clientHeight+1))return true;
-  }
-  return false;
-};
-if(matchMedia('(pointer: fine)').matches)addEventListener('wheel',e=>{
-  if(e.defaultPrevented||e.ctrlKey||e.shiftKey||Math.abs(e.deltaX)>Math.abs(e.deltaY)||getComputedStyle(document.body).overflowY==='hidden'||nativeArea(e.target)){gliding=false;return}
-  e.preventDefault();
-  if(!gliding){goal=cur=scrollY;gliding=true}
-  const unit=e.deltaMode===1?32:e.deltaMode===2?innerHeight:1;
-  goal=clamp(goal+e.deltaY*unit,0,root.scrollHeight-innerHeight);
-},{passive:false});
-const stop=()=>gliding=false;
-['mousedown','keydown','touchstart','hashchange'].forEach(n=>addEventListener(n,stop,{passive:true}));
+let cfg={on:true,smooth:true,cards:true,wave:true,power:100,speed:100};
+const readCfg=()=>{try{const c=wcCfg();cfg={...c.fx,on:c.fx.on&&!c.ui.calm};window.DT_NOSMOOTH=!(cfg.on&&cfg.smooth)}catch(e){}};
+readCfg();setInterval(readCfg,500);
 
 /* 2. Thẻ lật 3D khi vào màn hình */
 const seen=new Set();
@@ -10336,7 +10355,7 @@ const wave=(t,surf)=>{
     cx.beginPath();cx.moveTo(0,H);
     for(let x=0;x<=W+12;x+=12){
       const p=x*f+t*sp+scrollY*.006*Math.sign(sp);
-      cx.lineTo(x,base+Math.sin(p)*amp*(.6+surf)+Math.sin(p*.47+t)*6);
+      cx.lineTo(x,base+Math.sin(p)*amp*(.6+surf)*cfg.power/100+Math.sin(p*.47+t)*6);
     }
     cx.lineTo(W,H);cx.fillStyle=`rgba(${rgb},${a})`;cx.fill();
   }
@@ -10347,39 +10366,89 @@ let last=performance.now(),prevY=scrollY,vel=0,t=0,lastDraw=0;
 const frame=now=>{
   requestAnimationFrame(frame);
   const dt=Math.min(now-last,50);last=now;
-  if(gliding){
-    if(Math.abs(scrollY-cur)>3)gliding=false;
-    else{
-      cur+=(goal-cur)*(1-Math.exp(-dt/110));
-      if(Math.abs(goal-cur)<.5){cur=goal;gliding=false}
-      scrollTo({top:cur,behavior:'instant'});
-    }
-  }
   const y=scrollY,raw=(y-prevY)/(dt||16);prevY=y;
   vel+=(clamp(raw,-3,3)-vel)*(1-Math.exp(-dt/130));
   const surf=Math.min(Math.abs(vel)*.6,1.2);
-  t+=dt/1000*(1+surf*2);
+  t+=dt/1000*(1+surf*2)*cfg.speed/100;
   if(surf>.02||now-lastDraw>33){wave(t,surf);lastDraw=now}
 
+  const k=cfg.power/100,cards=cfg.on&&cfg.cards;
+  cv.style.display=cfg.on&&cfg.wave?'':'none';
   const vh=innerHeight,left=root.scrollHeight-vh-y;
-  const items=[...seen].map(el=>[el,el.getBoundingClientRect()]);
+  if(!cards)for(const el of seen){el.classList.remove('fx3d');el._k=null;el._fy=0}
+  const items=!cards?[]:[...seen].map(el=>[el,el.getBoundingClientRect()]);
   for(const [el,r] of items){
+    el.classList.add('fx3d');
     const top=r.top-(el._fy||0),col=(r.left+r.width/2)/innerWidth;
     let p=clamp(Math.max((vh-top)/(vh*.32)-col*.25,1-left/240),0,1);
     p=1-Math.pow(1-p,3);
     const ride=Math.sin(col*7-t*5)*surf;           /* con sóng chạy ngang các thẻ */
     const fy=(1-p)*55+ride*11;
     const fr=(1-p)*38-vel*4;
-    const key=fy.toFixed(1)+'|'+fr.toFixed(1)+'|'+ride.toFixed(2);
+    const key=k+'|'+fy.toFixed(1)+'|'+fr.toFixed(1)+'|'+ride.toFixed(2);
     if(el._k===key)continue;
-    el._k=key;el._fy=fy;
-    el.style.setProperty('--fy',fy.toFixed(1)+'px');
-    el.style.setProperty('--fr',fr.toFixed(2)+'deg');
-    el.style.setProperty('--fz',(ride*4).toFixed(2)+'deg');
-    el.style.setProperty('--fs',(.9+.1*p).toFixed(3));
+    el._k=key;el._fy=fy*k;
+    el.style.setProperty('--fy',(fy*k).toFixed(1)+'px');
+    el.style.setProperty('--fr',(fr*k).toFixed(2)+'deg');
+    el.style.setProperty('--fz',(ride*4*k).toFixed(2)+'deg');
+    el.style.setProperty('--fs',(1-.1*(1-p)*k).toFixed(3));
   }
 };
 requestAnimationFrame(frame);
+})();
+</script>
+<!-- Tiện ích: banner, tiến độ cuộn, lên đầu trang, thống kê -->
+<style>
+#dtBar{position:fixed;left:0;top:0;height:3px;width:100%;background:var(--grad);transform-origin:0 0;transform:scaleX(0);z-index:95;pointer-events:none}
+#dtTop{position:fixed;right:20px;bottom:84px;z-index:80;width:44px;height:44px;padding:0;border:0;background:none;color:var(--text);font-size:30px;line-height:1;text-shadow:0 1px 6px var(--bg);cursor:pointer;opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}
+#dtTop.show{opacity:1;visibility:visible}
+#dtBanner{display:block;margin:14px 26px 0;padding:14px 18px;border-radius:14px;background:var(--grad);color:#fff;font-weight:700;text-decoration:none}
+</style>
+<script>
+(()=>{
+const bar=document.createElement('div');bar.id='dtBar';
+const top=document.createElement('button');top.id='dtTop';top.type='button';top.textContent='↑';top.setAttribute('aria-label','Lên đầu trang');
+top.onclick=()=>scrollTo({top:0,behavior:'smooth'});
+const ban=document.createElement('a');ban.id='dtBanner';
+document.body.append(bar,top);
+const view=document.getElementById('view');view.before(ban);
+const scroll=()=>{
+  const v=wcPlus().nav,max=document.documentElement.scrollHeight-innerHeight;
+  bar.hidden=!v.progress;bar.style.transform='scaleX('+(max>0?scrollY/max:0)+')';
+  if(!v.top||scrollY<400)top.classList.remove('show');
+};
+const banner=()=>{
+  const n=wcPlus().banner,home=['','#/','#/dashboard'].includes(location.hash);
+  ban.hidden=!(home&&n.on&&n.text&&wcInTime(n.from,n.to));
+  ban.style.display=ban.hidden?'none':'';
+  ban.textContent=n.text;
+  if(/^(https?:\/\/|#\/)/i.test(n.link))ban.href=n.link;else ban.removeAttribute('href');
+};
+const count=()=>{
+  const m=location.hash.match(/^#\/tool\/([\w-]+)/);if(!m)return;
+  const u=store.get('darktool_use',{});u[m[1]]=(u[m[1]]||0)+1;store.set('darktool_use',u);
+};
+const all=()=>{banner();scroll();wcMaintCheck()};
+let idle=0;
+addEventListener('scroll',()=>{
+  scroll();
+  if(!wcPlus().nav.top||scrollY<400)return;
+  const f=document.querySelector('.sup-fab'),r=f&&f.getBoundingClientRect(); /* đặt phía trên cụm nút liên hệ */
+  top.style.bottom=(r&&r.height?innerHeight-r.top+10:84)+'px';
+  top.classList.add('show');clearTimeout(idle);
+  idle=setTimeout(()=>top.classList.remove('show'),1500);
+},{passive:true});
+addEventListener('hashchange',()=>{count();all()});
+setInterval(all,5000);count();all();
+document.addEventListener('click',e=>{
+  if(e.target.closest('#wcStatClear')){store.set('darktool_use',{});wcTab();return}
+  if(!e.target.closest('#wcPlusSave'))return;
+  const g=id=>document.getElementById(id),c=wcCfg();
+  c.banner={on:g('wcBnOn').checked,text:g('wcBnText').value.trim(),link:g('wcBnLink').value.trim(),from:g('wcBnFrom').value,to:g('wcBnTo').value};
+  c.sched={from:g('wcScFrom').value,to:g('wcScTo').value};
+  c.nav={progress:g('wcNvBar').checked,top:g('wcNvTop').checked};
+  wcSave(c);wcLog();all();wcTab();toast('Đã lưu tiện ích.');
+});
 })();
 </script>
 </body>
