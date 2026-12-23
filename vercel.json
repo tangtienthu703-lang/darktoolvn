@@ -1,6 +1,5 @@
 {
-  "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
-    { "source": "/(.*)", "destination": "https://darktoolvn.onrender.com/$1" }
+    { "source": "/:path*", "destination": "https://darktoolvn.onrender.com/:path*" }
   ]
 }

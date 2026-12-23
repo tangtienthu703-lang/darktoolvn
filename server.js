@@ -23,6 +23,10 @@ const GOOGLE_CLIENT_SECRET = process.env.GOOGLE_CLIENT_SECRET || '';
 const GOOGLE_TOKEN_URL = process.env.GOOGLE_TOKEN_URL || 'https://oauth2.googleapis.com/token';
 const GOOGLE_USERINFO_URL = process.env.GOOGLE_USERINFO_URL || 'https://openidconnect.googleapis.com/v1/userinfo';
 const oauthStates = new Map(); // state -> hạn dùng (chống giả mạo, dùng một lần)
+// Đăng nhập Discord: cần DISCORD_CLIENT_ID và DISCORD_CLIENT_SECRET. Địa chỉ callback lấy từ PUBLIC_URL như Google.
+const DISCORD_CLIENT_ID = process.env.DISCORD_CLIENT_ID || '';
+const DISCORD_CLIENT_SECRET = process.env.DISCORD_CLIENT_SECRET || '';
+const dStates = new Map(); // state đăng nhập Discord -> hạn dùng
 function googleBase(req) {
   if (process.env.PUBLIC_URL) return process.env.PUBLIC_URL.replace(/\/$/, '');
   const proto = String(req.headers['x-forwarded-proto'] || 'http').split(',')[0].trim();
@@ -981,7 +985,7 @@ async function handleApi(req, res, url) {
   }
 
   // ---------- Đăng nhập Google ----------
-  if (m === 'GET' && p === '/api/auth/config') return send(res, 200, { google: !!GOOGLE_CLIENT_ID, turnstile: TURNSTILE_SITE_KEY });
+  if (m === 'GET' && p === '/api/auth/config') return send(res, 200, { google: !!GOOGLE_CLIENT_ID, discord: !!(DISCORD_CLIENT_ID && DISCORD_CLIENT_SECRET), turnstile: TURNSTILE_SITE_KEY });
 
   if (m === 'GET' && p === '/api/auth/google') {
     if (!GOOGLE_CLIENT_ID) { res.writeHead(302, { Location: '/#gerr=' + encodeURIComponent('Chưa cấu hình đăng nhập Google.') }); res.end(); return; }
@@ -1029,6 +1033,62 @@ async function handleApi(req, res, url) {
       return;
     } catch (e) {
       return bail('Không kết nối được Google, hãy thử lại sau.');
+    }
+  }
+
+  if (m === 'GET' && p === '/api/auth/discord') {
+    if (!DISCORD_CLIENT_ID || !DISCORD_CLIENT_SECRET) { res.writeHead(302, { Location: '/#derr=' + encodeURIComponent('Chưa cấu hình đăng nhập Discord.') }); res.end(); return; }
+    const state = crypto.randomBytes(16).toString('hex');
+    for (const [s, v] of dStates) if (v < Date.now()) dStates.delete(s);
+    dStates.set(state, Date.now() + 10 * 60000);
+    const q = new URLSearchParams({
+      client_id: DISCORD_CLIENT_ID, redirect_uri: googleBase(req) + '/api/auth/discord/callback',
+      response_type: 'code', scope: 'identify email', state,
+    });
+    res.writeHead(302, { Location: 'https://discord.com/oauth2/authorize?' + q.toString() });
+    res.end();
+    return;
+  }
+
+  if (m === 'GET' && p === '/api/auth/discord/callback') {
+    const bail = msg => { res.writeHead(302, { Location: '/#derr=' + encodeURIComponent(msg) }); res.end(); };
+    if (!DISCORD_CLIENT_ID || !DISCORD_CLIENT_SECRET) return bail('Chưa cấu hình đăng nhập Discord.');
+    if (url.searchParams.get('error')) return bail('Bạn đã huỷ đăng nhập Discord.');
+    const state = url.searchParams.get('state') || '', code = url.searchParams.get('code') || '';
+    const okState = dStates.has(state) && dStates.get(state) > Date.now();
+    dStates.delete(state);
+    if (!code || !okState) return bail('Phiên đăng nhập Discord đã hết hạn, hãy thử lại.');
+    try {
+      const tr = await fetch('https://discord.com/api/oauth2/token', {
+        method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ client_id: DISCORD_CLIENT_ID, client_secret: DISCORD_CLIENT_SECRET,
+          grant_type: 'authorization_code', code, redirect_uri: googleBase(req) + '/api/auth/discord/callback' }),
+      });
+      const tj = await tr.json().catch(() => ({}));
+      if (!tr.ok || !tj.access_token) return bail('Discord từ chối đăng nhập, hãy thử lại.');
+      const ur = await fetch('https://discord.com/api/users/@me', { headers: { Authorization: 'Bearer ' + tj.access_token } });
+      const info = await ur.json().catch(() => ({}));
+      if (!ur.ok || !info.id) return bail('Không lấy được thông tin tài khoản Discord.');
+      let k = Object.keys(db.users).find(x => db.users[x].discord === info.id);
+      if (!k) {
+        // Chỉ dùng email khi Discord đã xác minh. Nếu email trùng tài khoản có sẵn thì gắn Discord vào tài khoản đó, không tạo trùng.
+        const email = info.verified && info.email ? String(info.email).trim().toLowerCase() : '';
+        const same = email ? findByEmail(email) : undefined;
+        if (same) {
+          k = same;
+          db.users[k].discord = info.id;
+        } else {
+          k = googleUsername((info.username || 'user') + '@discord'); // tên đăng nhập lấy từ tên Discord, tự thêm đuôi nếu trùng
+          db.users[k] = { discord: info.id, email, created: Date.now(), profile: { name: clean(info.global_name || info.username || '', 40) } };
+        }
+        save();
+      }
+      if (db.users[k].banned) return bail('Tài khoản này đã bị khóa.');
+      res.writeHead(302, { Location: '/#dtoken=' + encodeURIComponent(makeToken(k)) });
+      res.end();
+      return;
+    } catch (e) {
+      return bail('Không kết nối được Discord, hãy thử lại sau.');
     }
   }
 
