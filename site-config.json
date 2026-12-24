@@ -1,5 +1,5 @@
 {
-  "ts": 1798113212979,
+  "ts": 1798113320526,
   "pin": "",
   "ui": {
     "c1": "#ff0000",
@@ -45,11 +45,11 @@
   "notices": [],
   "fx": {
     "on": false,
-    "smooth": true,
+    "smooth": false,
     "cards": false,
     "wave": false,
-    "power": 200,
-    "speed": 200
+    "power": 50,
+    "speed": 20
   },
   "maint": {
     "on": false,
