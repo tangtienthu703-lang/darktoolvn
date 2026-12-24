@@ -1371,7 +1371,8 @@ html[data-accent="navy"]{--grad:linear-gradient(135deg,var(--violet),var(--blue)
             <a class="am-item" href="#/packs"><span class="fi" data-ic="layers" data-s="16"></span>Gói tool (xuất/nhập)</a>
             <a class="am-item" href="#/os"><span class="fi" data-ic="layers" data-s="16"></span>DarkTool OS</a>
             <a class="am-item" href="#/devstudio"><span class="fi" data-ic="pen" data-s="16"></span>Dark Dev Studio</a>
-            <a class="am-item" href="#/gaming"><span class="fi" data-ic="sparkle" data-s="16"></span>Dark Gaming Center</a>
+            <a class="am-item" href="#/tool/darkcode"><span class="fi" data-ic="pen" data-s="16"></span>DarkCode (viết code)</a>
+<a class="am-item" href="#/gaming"><span class="fi" data-ic="sparkle" data-s="16"></span>Dark Gaming Center</a>
             <a class="am-item" href="#/apps"><span class="fi" data-ic="layers" data-s="16"></span>Ứng dụng máy tính</a>
             <a class="am-item" href="#/donate"><span class="fi" data-ic="heart" data-s="16"></span>Ủng hộ</a>
             <a class="am-item" href="#/mail"><span class="fi" data-ic="key" data-s="16"></span>Cổng mã</a>
@@ -3605,7 +3606,162 @@ Email: anh@example.com, sdt 0912345678</textarea>
 
 const NEW_IDS=new Set(NEW_SPECS.map(s=>s[0]));
 const ALL_EXTRA=[...EXTRA_SPECS,...MORE_SPECS,...NEW_SPECS].map(([id,name,g,icon,desc,guide,ui,init])=>({id,name,g,icon,desc,guide,ui,init,isNew:NEW_IDS.has(id)}));
-const BASE_TOOLS=[...CORE_TOOLS,...ALL_EXTRA,...EXTRA_TOOLS];
+/* ===== TOOL DEV: chỉ giữ tool phục vụ lập trình + tool mới ===== */
+const DEV_KEEP=new Set(`thiepcuoi ytmovies nickgame crosshair edpi keytest logomaker pcbuild webfree dau case diff json b64 urlenc jwt hash ts regex color grad pw findrep extracturl htmlmin cssmin jsmin htmlent csvjson jsoncsv sqlfmt chmod metatag robots useragent mdprev keycode urlparse baseconv aspect imgb64 imgres boxshadow borderrad cron gitignore macgen ipv4 ascii placeholder binascii hexascii lorem devcode htmlpreview jsontools apitester regextest snippets
+xcamelcase xpascalcase xsnakecase xkebabcase xjsonsortkeys xcrc32 xhttpstatus xmimetype xrandomhex xmixcolor xlighten xsha384 xbase32enc xsemvercmp xjsonflatten xhmac256 xcssunit xcsvtomd xurlappend xipclass xurlhttps xdomainonly xcodepoints xunixdate xxorkey xrxtest xrxfindall xrxcount xrxremove xrxgroups xrxsplit xrxescape xrxcheck xrxurl xrxip xrxdate xjwtdecode xcidrrange xipint xportname xstatusclass xcurlcmd xfetchsnippet xenvtojson xcommitlint xsemverbump xbranchname xcssminify xjsonmin xjsonsize xmdtoc xurlparams xqueryencode xbase64utf8 xhexdump xhttpheaders xsqlinlist xbitcalc xmdtable2csv xfilepath xslugify xhtmlencode xhtmldecode xjsstring xcssmin xjsmin xhtmlmin xjsonvalidate xjsonkeys xjson2csv xcsv2json xxmlescape xsqlquote xmarkdownhtml xhtmltext xcssgradient xflexcenter xgridlayout xmediaquery xrobots xsitemap xuuidbulk xsha1 xsha256 xsha512 xhexencode xhexdecode xbinaryencode xbinarydecode xurlparse xqueryparse xtimestampnow xtimestampconvert xbinaryconvert xhexconvert xrgbhex xhexrgb xluminance xcontrast xbaseconvert`.split(/\s+/));
+const devIO=(ph,extra='')=>`<label class="lbl" for="dvIn">Đầu vào</label><textarea class="ta" id="dvIn" spellcheck="false" placeholder="${ph.replace(/"/g,'&quot;')}"></textarea>${extra}<label class="lbl" for="dvOut">Kết quả</label><textarea class="ta" id="dvOut" spellcheck="false" readonly style="min-height:180px"></textarea>`;
+const devRun=(fn,ids=['dvIn'])=>()=>{const run=()=>{try{$('dvOut').value=$(ids[0]).value.trim()?fn(...ids.map(i=>$(i).value)):''}catch(e){$('dvOut').value='Lỗi: '+e.message}};ids.forEach(i=>$(i).addEventListener('input',run));run()};
+function devTs(src){const out=[],used=new Set();
+ const nm=k=>{let b=String(k).replace(/[^A-Za-z0-9]+(.)?/g,(_,c)=>(c||'').toUpperCase()).replace(/^./,c=>c.toUpperCase())||'Item';if(/^\d/.test(b))b='T'+b;let n=b,i=2;while(used.has(n))n=b+i++;used.add(n);return n};
+ const type=(vals,key)=>{const u=new Set();const objs=vals.filter(v=>v&&typeof v==='object'&&!Array.isArray(v)),arrs=vals.filter(Array.isArray);
+  vals.forEach(v=>{if(v===null)u.add('null');else if(typeof v!=='object')u.add(typeof v)});
+  if(arrs.length){const all=arrs.flat();const t=all.length?type(all,key):'unknown';u.add(t.includes('|')?'('+t+')[]':t+'[]')}
+  if(objs.length){const n=nm(key);u.add(n);decl(n,objs)}
+  return [...u].join(' | ')};
+ const decl=(n,objs)=>{const keys=[...new Set(objs.flatMap(Object.keys))];const body=keys.map(k=>{const has=objs.filter(o=>Object.prototype.hasOwnProperty.call(o,k));return '  '+(/^[A-Za-z_$][\w$]*$/.test(k)?k:JSON.stringify(k))+(has.length<objs.length?'?':'')+': '+type(has.map(o=>o[k]),k)+';'});out.unshift('export interface '+n+' {\n'+body.join('\n')+'\n}')};
+ const v=JSON.parse(src);used.add('Root');
+ if(v&&typeof v==='object'&&!Array.isArray(v))decl('Root',[v]);else{const t=type([v],'RootItem');out.unshift('export type Root = '+t+';')}
+ return out.join('\n\n')}
+function devCurl(src){const tk=[];let cur='',q='',has=false;const s=src.replace(/\\\r?\n/g,' ');
+ for(let i=0;i<s.length;i++){const c=s[i];if(q){if(c===q)q='';else if(c==='\\'&&q==='"'&&'"\\$`'.includes(s[i+1]))cur+=s[++i];else cur+=c}else if(c==="'"||c==='"'){q=c;has=true}else if(c==='\\'){cur+=s[++i]||'';has=true}else if(/\s/.test(c)){if(has)tk.push(cur);cur='';has=false}else{cur+=c;has=true}}
+ if(q)throw Error('Thiếu dấu nháy đóng');if(has)tk.push(cur);if(tk[0]!=='curl')throw Error('Lệnh phải bắt đầu bằng curl');
+ let url='',method='',h={},data=[],skipped=[];
+ for(let i=1;i<tk.length;i++){const a=tk[i];if(a==='-X'||a==='--request')method=tk[++i];else if(a==='-H'||a==='--header'){const x=tk[++i]||'',p=x.indexOf(':');h[x.slice(0,p).trim()]=x.slice(p+1).trim()}else if(['-d','--data','--data-raw','--data-binary'].includes(a))data.push(tk[++i]);else if(a==='-u'||a==='--user')h.Authorization='Basic '+btoa(tk[++i]);else if(a==='--url')url=tk[++i];else if(['-L','--location','-s','--silent','--compressed'].includes(a))continue;else if(a.startsWith('-'))skipped.push(a);else url=a}
+ if(!url)throw Error('Không tìm thấy URL');method=(method||(data.length?'POST':'GET')).toUpperCase();
+ if(data.length&&!Object.keys(h).some(k=>k.toLowerCase()==='content-type'))h['Content-Type']='application/x-www-form-urlencoded';
+ const o={method};if(Object.keys(h).length)o.headers=h;if(data.length)o.body=data.join('&');
+ return (skipped.length?'// Chưa hỗ trợ tùy chọn: '+skipped.join(' ')+'\n':'')+'const res = await fetch('+JSON.stringify(url)+', '+JSON.stringify(o,null,2)+');\nif (!res.ok) throw new Error(`HTTP ${res.status}`);\nconst data = await res.text();'}
+function devCron(expr,from=new Date()){const p=expr.trim().split(/\s+/);if(p.length!==5)throw Error('Cần đúng 5 trường: phút giờ ngày tháng thứ');
+ const R=[[0,59],[0,23],[1,31],[1,12],[0,7]];
+ const set=p.map((f,i)=>{const [lo,hi]=R[i],s=new Set();f.split(',').forEach(part=>{const m=part.match(/^(\*|\d+(?:-\d+)?)(?:\/(\d+))?$/);if(!m)throw Error('Trường không hợp lệ: '+f);let a=lo,b=hi;if(m[1]!=='*'){const x=m[1].split('-').map(Number);a=x[0];b=x.length>1?x[1]:(m[2]?hi:a)}const st=m[2]?+m[2]:1;if(a<lo||b>hi||a>b||!st)throw Error('Giá trị ngoài phạm vi: '+f);for(let v=a;v<=b;v+=st)s.add(i===4?v%7:v)});return s});
+ const res=[],d=new Date(from);d.setSeconds(0,0);d.setMinutes(d.getMinutes()+1);const end=d.getTime()+5*366*864e5;
+ while(res.length<10&&d.getTime()<end){const dm=set[2].has(d.getDate()),dw=set[4].has(d.getDay());const day=(p[2].startsWith('*')||p[4].startsWith('*'))?dm&&dw:dm||dw;
+  if(!set[3].has(d.getMonth()+1)||!day){d.setDate(d.getDate()+1);d.setHours(0,0,0,0);continue}
+  if(!set[1].has(d.getHours())){d.setHours(d.getHours()+1,0,0,0);continue}
+  if(set[0].has(d.getMinutes()))res.push(d.toLocaleString('vi-VN'));d.setMinutes(d.getMinutes()+1)}
+ return res.length?res.join('\n'):'Không có lần chạy nào trong 5 năm tới'}
+function devJsonDiff(a,b){const out=[],walk=(x,y,p)=>{if(x===y)return;const o=v=>v&&typeof v==='object';
+ if(o(x)&&o(y)&&Array.isArray(x)===Array.isArray(y)){new Set([...Object.keys(x),...Object.keys(y)]).forEach(k=>{const q=p+(Array.isArray(x)?'['+k+']':'.'+k);const hx=Object.prototype.hasOwnProperty.call(x,k),hy=Object.prototype.hasOwnProperty.call(y,k);if(!hx)out.push('+ '+q+': '+JSON.stringify(y[k]));else if(!hy)out.push('- '+q+': '+JSON.stringify(x[k]));else walk(x[k],y[k],q)})}else out.push('~ '+p+': '+JSON.stringify(x)+' → '+JSON.stringify(y))};
+ walk(JSON.parse(a),JSON.parse(b),'$');return out.join('\n')||'Hai JSON giống nhau'}
+function devJsx(h){const camel=s=>s.startsWith('--')?s:s.replace(/-([a-z])/g,(_,c)=>c.toUpperCase());
+ const names={class:'className',for:'htmlFor',tabindex:'tabIndex',readonly:'readOnly',maxlength:'maxLength',autocomplete:'autoComplete',autofocus:'autoFocus',colspan:'colSpan',rowspan:'rowSpan'};
+ return h.replace(/<!--([\s\S]*?)-->/g,'{/*$1*/}').replace(/<([a-zA-Z][\w:-]*)((?:\s+[^\s=\/>]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+))?)*)\s*(\/?)>/g,(m,tag,at,sl)=>{
+  const a=at.replace(/(\s+)([^\s=\/>]+)(?:\s*=\s*("[^"]*"|'[^']*'|[^\s>]+))?/g,(_,sp,n,v)=>{const k=names[n.toLowerCase()]||(/^(data|aria)-/.test(n)?n:camel(n));if(v===undefined)return sp+k;let x=/^["']/.test(v)?v.slice(1,-1):v;
+   if(n.toLowerCase()==='style'){const o=x.split(';').map(d=>{const i=d.indexOf(':');if(i<0)return '';const key=d.slice(0,i).trim();return (key.startsWith('--')?JSON.stringify(key):camel(key.toLowerCase()))+': '+JSON.stringify(d.slice(i+1).trim())}).filter(Boolean).join(', ');return sp+'style={{ '+o+' }}'}
+   return sp+k+'="'+x.replace(/"/g,'&quot;')+'"'});
+  const isVoid=/^(area|base|br|col|embed|hr|img|input|link|meta|source|track|wbr)$/i.test(tag);return '<'+tag+a+(sl||isVoid?' />':'>')})}
+const DEV_DOCKER={node:'FROM node:22-alpine\nWORKDIR /app\nCOPY package*.json ./\nRUN npm ci --omit=dev\nCOPY . .\nUSER node\nEXPOSE {P}\nCMD ["node", "server.js"]',python:'FROM python:3.13-slim\nWORKDIR /app\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\nCOPY . .\nRUN useradd -m app\nUSER app\nEXPOSE {P}\nCMD ["python", "app.py"]',go:'FROM golang:1.25-alpine AS build\nWORKDIR /src\nCOPY . .\nRUN CGO_ENABLED=0 go build -o /app .\n\nFROM alpine:3.22\nCOPY --from=build /app /app\nUSER nobody\nEXPOSE {P}\nCMD ["/app"]',static:'FROM nginx:alpine\nCOPY . /usr/share/nginx/html\nEXPOSE 80'};
+const DEV_GIT=['Tạo nhánh mới và chuyển sang | git switch -c ten-nhanh','Sửa tin nhắn commit cuối | git commit --amend -m "noi dung"','Bỏ commit cuối, giữ thay đổi | git reset --soft HEAD~1','Đảo ngược commit đã push | git revert <hash>','Cất tạm thay đổi | git stash push -u','Lấy lại thay đổi đã cất | git stash pop','Bỏ file khỏi staging | git restore --staged <file>','Hủy thay đổi của file (mất hẳn) | git restore <file>','Xem lịch sử gọn | git log --oneline --graph --all','Cập nhật kiểu rebase | git pull --rebase','Xóa nhánh đã merge | git branch -d ten-nhanh','Xóa nhánh trên remote | git push origin --delete ten-nhanh','Lấy một commit từ nhánh khác | git cherry-pick <hash>','Tìm lại commit bị mất | git reflog','Ai sửa dòng này | git blame <file>','Ngừng theo dõi file, giữ trên máy | git rm --cached <file>','Gắn tag phiên bản | git tag -a v1.0.0 -m "v1.0.0"','Đổi địa chỉ remote | git remote set-url origin <url>'];
+/* ===== DARKCODE: trình viết code kiểu VS Code ===== */
+const IDE_UI=`<div id="ide"><style>
+#ide{position:relative;background:#1e1e1e;color:#ccc;border:1px solid #333;border-radius:10px;overflow:hidden;font:13px system-ui,sans-serif}
+#ide .ide-bar{display:flex;flex-wrap:wrap;gap:6px;padding:6px 8px;background:#2d2d2d;align-items:center}
+#ide button{background:#3c3c3c;color:#eee;border:0;border-radius:5px;padding:6px 10px;cursor:pointer;font:inherit}
+#ide .ide-main{display:flex;height:440px}
+#ide .ide-side{width:170px;flex:none;background:#252526;overflow:auto;padding:6px 0}
+#ide .ide-side button{display:block;width:100%;text-align:left;background:none;border-radius:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ide .ide-side button.on{background:#37373d;color:#fff}
+#ide .ide-ed{flex:1;min-width:0;position:relative}
+#ide #ideTa,#ide #ideFrame{position:absolute;inset:0;width:100%;height:100%;border:0;margin:0}
+#ide #ideTa{background:#1e1e1e;color:#d4d4d4;padding:10px;font:14px/1.5 Consolas,monospace;resize:none;outline:0;white-space:pre;tab-size:2}
+#ide .ide-st{background:#007acc;color:#fff;padding:3px 10px}
+#ide #ideView{width:100%;height:300px;border:0;background:#fff;display:block}
+#ide #ideLog{margin:0;padding:8px 10px;max-height:160px;min-height:60px;overflow:auto;background:#181818;color:#d4d4d4;white-space:pre-wrap;font:12px Consolas,monospace}
+@media(max-width:600px){#ide .ide-side{width:110px}}
+</style>
+<div id="ideGate" style="position:absolute;inset:0;z-index:5;background:#1e1e1e;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;text-align:center;padding:20px"><p id="ideMsg">Đang tải trình soạn code...</p><button id="ideRetry" hidden>Thử lại</button></div>
+<div class="ide-bar"><button id="ideNew">+ File mới</button><button id="ideRen">Đổi tên</button><button id="ideDel">Xóa</button><button id="ideOpen">Mở file</button><button id="ideSave">Tải file</button><button id="ideRun" style="background:#0e7a3c">▶ Chạy</button><input type="file" id="idePick" hidden></div>
+<div class="ide-main"><div class="ide-side" id="ideList"></div><div class="ide-ed"><textarea id="ideTa" spellcheck="false" aria-label="Trình soạn code"></textarea></div></div>
+<div class="ide-st" id="ideStat"></div><iframe id="ideView" sandbox="allow-scripts allow-modals" title="Xem trước" hidden></iframe><pre id="ideLog">Console: bấm ▶ Chạy (Ctrl+Enter).</pre></div>`;
+function initIde(){
+ const KEY='darktool_ide_'+(typeof me!=='undefined'&&me||'guest'),LANG={html:'html',css:'css',js:'javascript',ts:'typescript',json:'json',py:'python',md:'markdown',sql:'sql',java:'java',c:'c',cpp:'cpp',cs:'csharp',php:'php',go:'go',sh:'shell',xml:'xml',yml:'yaml'};
+ let st=store.get(KEY,null);
+ if(!st||!st.files||!Object.keys(st.files).length)st={cur:'index.html',files:{'index.html':'<!doctype html>\n<html>\n<head>\n  <link rel="stylesheet" href="style.css">\n</head>\n<body>\n  <h1>Xin chào DarkCode</h1>\n  <script src="script.js"><\/script>\n</body>\n</html>','style.css':'body { font-family: sans-serif; padding: 20px; }','script.js':'console.log("Chạy thành công");'}};
+ const own=n=>Object.prototype.hasOwnProperty.call(st.files,n),ta=$('ideTa'),root=$('ide');let ed=null,mon=null,models={};
+ const lang=n=>LANG[n.split('.').pop().toLowerCase()]||'plaintext';
+ const stat=m=>{$('ideStat').textContent=st.cur+' · '+lang(st.cur)+(m?' · '+m:'')};
+ const save=()=>{store.set(KEY,st);stat('Đã lưu')};
+ const model=n=>models[n]||(models[n]=(()=>{const m=mon.editor.createModel(st.files[n],lang(n));m.onDidChangeContent(()=>{st.files[n]=m.getValue();save()});return m})());
+ const show=()=>{const l=$('ideList');l.textContent='';Object.keys(st.files).sort().forEach(n=>{const b=document.createElement('button');b.textContent=n;b.className=n===st.cur?'on':'';b.onclick=()=>{st.cur=n;show();save()};l.appendChild(b)});if(ed)ed.setModel(model(st.cur));else ta.value=st.files[st.cur];stat()};
+ const drop=n=>{if(models[n]){models[n].dispose();delete models[n]}delete st.files[n]};
+ const ask=(msg,def)=>{const n=(prompt(msg,def)||'').trim();if(!n)return '';if(!/^[\w.-]{1,60}$/.test(n)||n==='__proto__'){alert('Tên file chỉ gồm chữ không dấu, số, dấu . _ -');return ''}if(own(n)){alert('File đã tồn tại');return ''}return n};
+ ta.oninput=()=>{st.files[st.cur]=ta.value;save()};
+ ta.onkeydown=e=>{if(e.key==='Tab'&&!e.shiftKey){e.preventDefault();ta.setRangeText('  ',ta.selectionStart,ta.selectionEnd,'end');ta.oninput()}};
+ $('ideNew').onclick=()=>{const n=ask('Tên file mới (vd: app.js)','');if(n){st.files[n]='';st.cur=n;show();save()}};
+ $('ideRen').onclick=()=>{const o=st.cur,n=ask('Tên mới',o);if(n){const v=st.files[o];drop(o);st.files[n]=v;st.cur=n;show();save()}};
+ $('ideDel').onclick=()=>{if(Object.keys(st.files).length<2)return alert('Cần giữ ít nhất 1 file');if(confirm('Xóa '+st.cur+'?')){drop(st.cur);st.cur=Object.keys(st.files)[0];show();save()}};
+ $('ideOpen').onclick=()=>$('idePick').click();
+ $('idePick').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(f.size>500000)return alert('File quá lớn (tối đa 500 KB)');const n=f.name.replace(/[^\w.-]/g,'_');if(own(n)&&!confirm('Ghi đè '+n+'?'))return;const v=await f.text();drop(n);st.files[n]=v;st.cur=n;show();save()};
+ $('ideSave').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([st.files[st.cur]]));a.download=st.cur;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+ const run=()=>{const log=$('ideLog'),view=$('ideView'),ext=st.cur.split('.').pop().toLowerCase();
+  if(!['html','js','css'].includes(ext)){log.textContent='Chỉ chạy được HTML, CSS, JavaScript trên trình duyệt. File .'+ext+' chỉ soạn thảo.';return}
+  log.textContent='';view.hidden=false;
+  const hook='<script>(()=>{const s=(t,a)=>parent.postMessage({ide:1,t,m:a.map(x=>{try{return typeof x==="string"?x:JSON.stringify(x)}catch(e){return String(x)}}).join(" ")},"*");["log","info","warn","error"].forEach(k=>console[k]=(...a)=>s(k,a));addEventListener("error",e=>s("error",[e.message]));addEventListener("unhandledrejection",e=>s("error",[String(e.reason)]))})()<\/script>';
+  const js=c=>'<script>'+c.replace(/<\/script/gi,'<\\/script')+'<\/script>';
+  let h;if(ext==='js')h=js(st.files[st.cur]);else{const page=ext==='html'?st.cur:own('index.html')?'index.html':'';h=page?st.files[page]:'<style>'+st.files[st.cur]+'</style><h1>Xem thử CSS</h1>';
+   h=h.replace(/<link[^>]*href=["']([^"']+)["'][^>]*>/gi,(m,n)=>own(n)?'<style>'+st.files[n]+'</style>':m).replace(/<script[^>]*src=["']([^"']+)["'][^>]*><\/script>/gi,(m,n)=>own(n)?js(st.files[n]):m)}
+  const d=h.match(/^\s*<!doctype[^>]*>/i);view.srcdoc=d?d[0]+hook+h.slice(d[0].length):hook+h};
+ $('ideRun').onclick=run;
+ root.onkeydown=e=>{if(!(e.ctrlKey||e.metaKey))return;if(e.key==='Enter'){e.preventDefault();run()}else if(e.key.toLowerCase()==='s'){e.preventDefault();save()}};
+ const onMsg=e=>{const v=$('ideView');if(!v){removeEventListener('message',onMsg);return}if(e.source===v.contentWindow&&e.data&&e.data.ide)$('ideLog').textContent+=(e.data.t==='log'?'':'['+e.data.t+'] ')+String(e.data.m).slice(0,2000)+'\n'};
+ addEventListener('message',onMsg);
+ show();
+ // Nâng cấp lên Monaco (lõi của VS Code) khi có mạng; không tải được thì dùng khung soạn thường
+ const fr=document.createElement('iframe');fr.id='ideFrame';fr.title='Trình soạn code';fr.style.visibility='hidden';
+ const base='https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min';
+ window.ideReady=(w)=>{if(!fr.isConnected)return;mon=w.monaco;ed=mon.editor.create(w.document.getElementById('e'),{model:model(st.cur),theme:'vs-dark',automaticLayout:true,fontSize:14});
+  ed.addCommand(mon.KeyMod.CtrlCmd|mon.KeyCode.Enter,run);ed.addCommand(mon.KeyMod.CtrlCmd|mon.KeyCode.KeyS,save);fr.style.visibility='';ta.hidden=true;stat('Monaco');if(navigator.onLine)lock('')};
+ fr.srcdoc='<!doctype html><meta charset="utf-8"><style>html,body,#e{margin:0;height:100%;overflow:hidden}</style><div id="e"></div><script src="'+base+'/vs/loader.js"><\/script><script>window.MonacoEnvironment={getWorkerUrl:()=>"data:text/javascript;charset=utf-8,"+encodeURIComponent("self.MonacoEnvironment={baseUrl:\''+base+'/\'};importScripts(\''+base+'/vs/base/worker/workerMain.js\');")};if(window.require)require.config({paths:{vs:"'+base+'/vs"}});if(window.require)require(["vs/editor/editor.main"],()=>parent.ideReady(window))<\/script>';
+ ta.parentNode.appendChild(fr);
+ // Bắt buộc có mạng: khóa toàn bộ khi mất mạng hoặc chưa tải được trình soạn
+ const gate=$('ideGate');let timer=0;
+ function lock(msg,retry){clearTimeout(timer);$('ideMsg').textContent=msg;$('ideRetry').hidden=!retry;gate.hidden=!msg;gate.style.display=msg?'flex':'none';[...root.children].forEach(c=>{if(c!==gate&&c.tagName!=='STYLE')c.inert=!!msg})}
+ const load=()=>{if(!navigator.onLine)return lock('Không có mạng. DarkCode cần kết nối mạng để dùng.',true);if(ed)return lock('');lock('Đang tải trình soạn code...');fr.srcdoc=fr.srcdoc;timer=setTimeout(()=>{if(!ed&&root.isConnected)lock('Không tải được trình soạn code. Kiểm tra mạng rồi thử lại.',true)},20000)};
+ const net=()=>{if(!root.isConnected){removeEventListener('online',net);removeEventListener('offline',net);return}load()};
+ addEventListener('online',net);addEventListener('offline',net);$('ideRetry').onclick=load;load();
+}
+const DEV_SPECS=[
+['devts','JSON → TypeScript','code','Sinh interface TypeScript từ JSON mẫu.','Dán JSON, kết quả hiện ngay. Kiểu được suy ra từ dữ liệu mẫu nên hãy kiểm tra lại.',devIO('{"id":1,"name":"An"}'),devRun(devTs)],
+['devcurl','cURL → fetch JavaScript','code','Đổi lệnh curl thành đoạn fetch.','Dán lệnh curl kiểu bash. Hỗ trợ -X, -H, -d, -u.',devIO("curl -H 'Accept: application/json' https://api.example.com"),devRun(devCurl)],
+['devcron','Xem lịch chạy Cron','code','Tính 10 lần chạy kế tiếp của biểu thức cron.','Nhập 5 trường: phút giờ ngày tháng thứ. Thời gian theo múi giờ của máy bạn.',devIO('*/15 9-17 * * 1-5'),devRun(e=>devCron(e))],
+['devjdiff','So sánh 2 JSON','code','Chỉ ra khóa được thêm, xóa, đổi giữa hai JSON.','Dán JSON cũ ở ô đầu, JSON mới ở ô thứ hai.',devIO('JSON cũ','<label class="lbl" for="dvIn2">JSON mới</label><textarea class="ta" id="dvIn2" spellcheck="false"></textarea>'),devRun(devJsonDiff,['dvIn','dvIn2'])],
+['devjsx','HTML → JSX','code','Chuyển HTML sang JSX cho React.','Dán đoạn HTML. Sự kiện kiểu onclick cần sửa tay; không dùng cho khối script hoặc style.',devIO('<div class="box" style="color:red"><br></div>'),devRun(devJsx)],
+['devdocker','Tạo Dockerfile','code','Dockerfile mẫu cho Node, Python, Go, web tĩnh.','Chọn nền tảng và cổng, rồi sửa tên file chạy cho đúng dự án.','<div class="two"><div><label class="lbl" for="dvKind">Nền tảng</label><select class="inp" id="dvKind"><option value="node">Node.js</option><option value="python">Python</option><option value="go">Go</option><option value="static">Web tĩnh (Nginx)</option></select></div><div><label class="lbl" for="dvPort">Cổng</label><input class="inp" id="dvPort" type="number" value="3000"></div></div><label class="lbl" for="dvOut">Dockerfile</label><textarea class="ta" id="dvOut" readonly style="min-height:220px"></textarea>',devRun((k,p)=>DEV_DOCKER[k].replace('{P}',parseInt(p,10)||3000),['dvKind','dvPort'])],
+['devreadme','Tạo README.md','code','Dựng khung README cho dự án.','Dòng đầu là tên dự án, các dòng sau là mô tả.',devIO('Tên dự án\nMô tả ngắn'),devRun(t=>{const [n,...d]=t.trim().split('\n');return '# '+n+'\n\n'+d.join('\n')+'\n\n## Yêu cầu\n\n## Cài đặt\n\n```bash\ngit clone <url>\n```\n\n## Cách chạy\n\n## Cấu trúc thư mục\n\n## Đóng góp\n\n## Giấy phép\n'})],
+['devgit','Tra cứu lệnh Git','code','Tìm nhanh lệnh Git theo việc cần làm.','Gõ từ khóa như nhánh, commit, stash.','<label class="lbl" for="dvIn">Bạn muốn làm gì?</label><input class="inp" id="dvIn" placeholder="commit"><label class="lbl" for="dvOut">Lệnh</label><textarea class="ta" id="dvOut" readonly style="min-height:260px"></textarea>',()=>{const run=()=>{const q=$('dvIn').value.trim().toLowerCase();$('dvOut').value=DEV_GIT.filter(x=>x.toLowerCase().includes(q)).map(x=>x.replace(' | ','\n  ')).join('\n')||'Không tìm thấy'};$('dvIn').oninput=run;run()}]
+].map(([id,name,icon,desc,guide,ui,init])=>({id,name,g:'Dev & Data',icon,desc,guide,ui,init,isNew:true}));
+/* ===== TOOL SINH THEO CẶP CHUYỂN ĐỔI (đủ 500 tool) ===== */
+const genEnc=s=>new TextEncoder().encode(s),genDec=a=>new TextDecoder('utf-8',{fatal:true}).decode(new Uint8Array(a));
+const genNums=(s,r,re)=>s.trim().split(/\s+/).map(x=>{const n=parseInt(x,r);if(!re.test(x)||n>255)throw Error('Giá trị không hợp lệ: '+x);return n});
+const genB64=a=>btoa(Array.from(a,b=>String.fromCharCode(b)).join(''));
+const genUnB64=s=>Array.from(atob(s.replace(/\s+/g,'').replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+const GEN_CODEC=[['text','Text',s=>s,s=>s],
+['hex','Hex',s=>genDec(genNums(s,16,/^[0-9a-f]{1,2}$/i)),t=>Array.from(genEnc(t),b=>b.toString(16).padStart(2,'0')).join(' ')],
+['bin','Nhị phân',s=>genDec(genNums(s,2,/^[01]{1,8}$/)),t=>Array.from(genEnc(t),b=>b.toString(2).padStart(8,'0')).join(' ')],
+['oct','Bát phân',s=>genDec(genNums(s,8,/^[0-7]{1,3}$/)),t=>Array.from(genEnc(t),b=>b.toString(8).padStart(3,'0')).join(' ')],
+['dec','Byte thập phân',s=>genDec(genNums(s,10,/^\d{1,3}$/)),t=>Array.from(genEnc(t)).join(' ')],
+['b64','Base64',s=>genDec(genUnB64(s)),t=>genB64(genEnc(t))],
+['b64u','Base64URL',s=>genDec(genUnB64(s)),t=>genB64(genEnc(t)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')],
+['url','URL encode',s=>decodeURIComponent(s),t=>encodeURIComponent(t)],
+['uni','Unicode escape',s=>s.replace(/\\u\{([0-9a-f]+)\}|\\u([0-9a-f]{4})/gi,(_,a,b)=>String.fromCodePoint(parseInt(a||b,16))),t=>t.split('').map(c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0')).join('')]];
+const genWords=s=>s.replace(/([\p{Ll}\d])(\p{Lu})/gu,'$1 $2').replace(/(\p{Lu})(\p{Lu}\p{Ll})/gu,'$1 $2').split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(w=>w.toLowerCase());
+const genCap=w=>w.charAt(0).toUpperCase()+w.slice(1);
+const GEN_CASE=[['camel','camelCase',w=>w.map((x,i)=>i?genCap(x):x).join('')],['pascal','PascalCase',w=>w.map(genCap).join('')],['snake','snake_case',w=>w.join('_')],['const','CONSTANT_CASE',w=>w.join('_').toUpperCase()],['kebab','kebab-case',w=>w.join('-')],['dot','dot.case',w=>w.join('.')],['path','path/case',w=>w.join('/')],['title','Title Case',w=>w.map(genCap).join(' ')]];
+const GEN_BYTES=[['bit','bit',.125],['b','Byte',1],['kb','KB',1e3],['mb','MB',1e6],['gb','GB',1e9],['tb','TB',1e12],['kib','KiB',1024],['mib','MiB',1048576],['gib','GiB',1073741824]];
+const GEN_TIME=[['ms','mili giây',1],['s','giây',1e3],['min','phút',6e4],['h','giờ',36e5],['d','ngày',864e5],['w','tuần',6048e5]];
+const genEach=(s,f)=>s.trim().split('\n').map(l=>l.trim()?f(l.trim()):'').join('\n');
+function genBig(x,r){let neg=x[0]==='-';if(neg)x=x.slice(1);if(!x)throw Error('Thiếu chữ số');let n=0n;for(const c of x.toLowerCase()){const d=parseInt(c,36);if(!(d<r))throw Error('Chữ số không hợp lệ: '+c);n=n*BigInt(r)+BigInt(d)}return neg?-n:n}
+function genPairs(list,group,prefix,make){const out=[];list.forEach(a=>list.forEach(b=>{if(a===b)return;const name=a[1]+' → '+b[1];out.push({id:prefix+'-'+a[0]+'-'+b[0],name,g:group,icon:'code',desc:'Chuyển '+a[1]+' sang '+b[1]+'.',guide:'Dán dữ liệu vào ô đầu vào, kết quả hiện ngay.',ui:devIO(a[1]),init:devRun(make(a,b))})}));return out}
+const genUnit=(a,b)=>s=>genEach(s,l=>{const n=Number(l.replace(',','.'));if(!Number.isFinite(n))throw Error('Không phải số: '+l);return Number((n*a[2]/b[2]).toPrecision(12))+' '+b[1]});
+const GEN_SPECS=[
+...genPairs(GEN_CODEC,'Mã hóa chuyển đổi','cv',(a,b)=>s=>b[3](a[2](s))),
+...genPairs(GEN_CASE,'Đặt tên biến','nc',(a,b)=>s=>genEach(s,l=>b[2](genWords(l)))),
+...genPairs(GEN_BYTES,'Đơn vị dữ liệu','du',genUnit),
+...genPairs(GEN_TIME,'Đơn vị thời gian','tu',genUnit),
+...genPairs([2,3,4,5,6,7,8,10,12,16,36].map(r=>[r,'Hệ '+r]),'Hệ cơ số','rx',(a,b)=>s=>genEach(s,l=>genBig(l,a[0]).toString(b[0])))];
+const HAND_TOOLS=[...DEV_SPECS,...[...CORE_TOOLS,...ALL_EXTRA,...EXTRA_TOOLS].filter(t=>DEV_KEEP.has(t.id))];
+HAND_TOOLS.unshift({id:'darkcode',name:'DarkCode (kiểu VS Code)',g:'Dev & Data',icon:'code',desc:'Viết code nhiều file, chạy HTML/CSS/JS và xem console ngay trên trang.',guide:'Chọn file bên trái để sửa. Bấm Chạy hoặc Ctrl+Enter. Code được tự lưu trên trình duyệt này.',ui:IDE_UI,init:initIde,isNew:true});
+const BASE_TOOLS=[...HAND_TOOLS,...GEN_SPECS.slice(0,Math.max(0,500-HAND_TOOLS.length))];
 let TOOLS=BASE_TOOLS;
 
 let CATS=uniq(TOOLS.map(t=>t.g));
@@ -6700,7 +6856,7 @@ function dashHTML(){
 <section class="card hero">
   <span class="pill">${ic('sparkle',14)} ${greet}, ${esc(me)} · ${TOOLS.length} Công cụ</span>
   <h1>Dụng cụ, tool dev linh tinh <span class="hl grad">DARKTOOL</span> của mình</h1>
-  <p>${TOOLS.length} công cụ nhỏ gọn, từ QR, văn bản đến PDF và ảnh. Chạy ngay trên máy bạn, không gửi dữ liệu đi đâu cả. Tool nào hay dùng thì tải về, dùng được cả khi offline.</p>
+  <p>${TOOLS.length} công cụ nhỏ gọn, cho lập trình: code, dữ liệu, API, web. Chạy ngay trên máy bạn, không gửi dữ liệu đi đâu cả. Tool nào hay dùng thì tải về, dùng được cả khi offline.</p>
   <div class="btn-row">
     <div class="big-search" style="margin-top:0;flex:1;min-width:260px">${ic('search',20)}<input id="dashQ" placeholder="Thử gõ “nén ảnh”, “qr wifi”, “đếm từ”..." autocomplete="off" value="${esc(dashQ)}"><kbd>Ctrl K</kbd></div>
     <button class="btn" onclick="downloadFullApp()">${ic('download',18)} Tải cả bộ về máy (.html)</button>
@@ -6714,7 +6870,7 @@ function dashHTML(){
 </div>
 ${row('Gần đây',used.slice(0,4))}
 ${row('Yêu thích',f)}
-${row('Nổi bật',['vietqr','wifi','json','imgres'])}
+${row('Nổi bật',['json','webfree','apitester','devts'])}
 <div class="sec"><h2>Tất cả ${TOOLS.length} công cụ</h2></div><div class="mk-tabs" id="mkTabs"></div><div class="chips" id="dashChips" style="margin:-2px 0 18px"></div>
 <div class="grid-tools" id="dashGrid"></div>`;
 }
