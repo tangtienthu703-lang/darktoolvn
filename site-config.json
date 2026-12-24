@@ -1,5 +1,5 @@
 {
-  "ts": 1797947961034,
+  "ts": 1798113212979,
   "pin": "",
   "ui": {
     "c1": "#ff0000",
@@ -32,7 +32,7 @@
     "text": "Chào Mừng Con Uất Đến Với Web Tool Phờ Re",
     "btn": "Đánh giá",
     "link": "https://www.darktoolvn.qd.je/",
-    "id": 1797229790912
+    "id": 1798112393474
   },
   "event": {
     "on": false,
@@ -44,10 +44,10 @@
   },
   "notices": [],
   "fx": {
-    "on": true,
+    "on": false,
     "smooth": true,
-    "cards": true,
-    "wave": true,
+    "cards": false,
+    "wave": false,
     "power": 200,
     "speed": 200
   },
@@ -84,5 +84,20 @@
       "note": "",
       "on": true
     }
-  ]
+  ],
+  "banner": {
+    "on": true,
+    "text": "Chan Bố Mày Đê",
+    "link": "https://darktool-ivory.vercel.app/",
+    "from": "2026-12-22T21:05",
+    "to": "2026-12-22T21:07"
+  },
+  "sched": {
+    "from": "",
+    "to": ""
+  },
+  "nav": {
+    "progress": true,
+    "top": true
+  }
 }
