@@ -3588,7 +3588,7 @@ let TOOLS=BASE_TOOLS;
 let CATS=uniq(TOOLS.map(t=>t.g));
 /* ===== WEBSITE CONTROL: giao diện, danh mục, thông báo, bảo trì, phiên bản, giftcode ===== */
 const WC_KEY='darktool_wc_v1',WC_UNLOCK='darktool_wc_unlock';
-const WC_DEF=()=>({ts:0,pin:'',ui:{c1:'',c2:'',c3:'',radius:'',zoom:100,brand:'',title:'',fav:'',font:'',calm:false,hideSig:false,css:''},cats:{off:[]},tools:{off:[]},pages:{off:[]},popup:{on:false,title:'',text:'',btn:'',link:'',id:1},event:{on:false,title:'',text:'',start:'',end:'',id:1},notices:[],fx:{on:true,smooth:true,cards:true,power:100},maint:{on:false,title:'Website đang bảo trì',msg:'Chúng tôi đang nâng cấp hệ thống. Vui lòng quay lại sau ít phút.',eta:''},ver:{current:'',history:[]},gifts:[]});
+const WC_DEF=()=>({ts:0,pin:'',ui:{c1:'',c2:'',c3:'',radius:'',zoom:100,brand:'',title:'',fav:'',font:'',calm:false,hideSig:false,css:''},cats:{off:[]},tools:{off:[]},pages:{off:[]},popup:{on:false,title:'',text:'',btn:'',link:'',id:1},event:{on:false,title:'',text:'',start:'',end:'',id:1},notices:[],fx:{on:true,smooth:true,cards:true,wave:true,power:100,speed:100},maint:{on:false,title:'Website đang bảo trì',msg:'Chúng tôi đang nâng cấp hệ thống. Vui lòng quay lại sau ít phút.',eta:''},ver:{current:'',history:[]},gifts:[]});
 const WC_PRESETS=[['Mặc định','#8b5cf6','#3b82f6','#22d3ee'],['Đỏ cam','#ef4444','#f97316','#facc15'],['Xanh lá','#10b981','#22c55e','#84cc16'],['Hồng tím','#ec4899','#a855f7','#f472b6'],['Xanh dương','#2563eb','#0ea5e9','#22d3ee']];
 const WC_TABS=[['overview','Tổng quan','settings'],['ui','Giao diện','palette'],['fx','Hiệu ứng','star'],['plus','Tiện ích','bell'],['stats','Thống kê','list'],['cats','Danh mục tool','layers'],['tools','Từng tool','layers'],['adtools','Tool online','tag'],['shop','Shop DT','tag'],['roles','Vai trò','tag'],['members','Thành viên','user'],['bdgadm','Huy hiệu','star'],['tickets','Ticket','mail'],['mailstock','Kho mã','key'],['bugs','Báo lỗi tool','tag'],['faq','Câu hỏi AI','tag'],['pages','Ẩn/hiện trang','list'],['notice','Thông báo','bell'],['popup','Popup','bell'],['maint','Bảo trì','alert'],['ver','Phiên bản','list'],['gift','Giftcode','tag'],['data','Cấu hình','download'],['log','Nhật ký','list']];
 let WC_REMOTE=null,WC_SRV_MAINT=null,WC_TAB='overview',WC_DEPLOY=null,WC_TQ='',WC_TC='';
@@ -4327,11 +4327,12 @@ const wcSw=(on,attr)=>`<button class="wc-sw ${on?'on':''}" type="button" role="s
 function wcFxTab(){
   const f=wcCfg().fx,ck=(id,k,l)=>`<label class="check"><input type="checkbox" id="${id}" ${f[k]?'checked':''}> ${l}</label>`;
   const rg=(id,k,l,max)=>`<div><label class="lbl" for="${id}">${l}: <b>${+f[k]}</b>%</label><input type="range" id="${id}" min="20" max="${max}" step="10" value="${+f[k]}" oninput="this.parentNode.querySelector('b').textContent=this.value"></div>`;
-  return `<section class="card wc-form"><h3>${ic('star',16)} Hiệu ứng 3D và cuộn mượt</h3>
+  return `<section class="card wc-form"><h3>${ic('star',16)} Hiệu ứng 3D và lướt sóng</h3>
     ${ck('wcFxOn','on','Bật toàn bộ hiệu ứng')}
     ${ck('wcFxSmooth','smooth','Cuộn mượt kiểu quán tính (máy tính)')}
     ${ck('wcFxCards','cards','Thẻ lật 3D khi cuộn')}
-    ${rg('wcFxPower','power','Độ mạnh',200)}
+    ${ck('wcFxWave','wave','Sóng nền ở đáy màn hình')}
+    <div class="two">${rg('wcFxPower','power','Độ mạnh',200)}${rg('wcFxSpeed','speed','Tốc độ sóng',200)}</div>
     <p class="hint">Bấm Lưu để áp dụng. Hiệu ứng luôn tắt khi bật “Giảm hiệu ứng chuyển động” ở mục Giao diện hoặc trên máy người xem.</p>
     <div class="btn-row"><button class="btn" id="wcFxSave" type="button">Lưu hiệu ứng</button><button class="btn-ghost" id="wcFxReset" type="button">Đặt lại mặc định</button></div>
   </section>`;
@@ -4490,7 +4491,7 @@ document.addEventListener('click',async e=>{
   if((b=q('[data-wc-preset]'))){
     const p=WC_PRESETS[+b.dataset.wcPreset];$('wcC1').value=p[1];$('wcC2').value=p[2];$('wcC3').value=p[3];wcApplyUI(wcReadUI());return;
   }
-  if(q('#wcFxSave')){const on=id=>$(id).checked;const fx={on:on('wcFxOn'),smooth:on('wcFxSmooth'),cards:on('wcFxCards'),power:+$('wcFxPower').value};cfgEdit(c=>{c.fx=fx});wcTab();toast('Đã lưu hiệu ứng.');return}
+  if(q('#wcFxSave')){const on=id=>$(id).checked;const fx={on:on('wcFxOn'),smooth:on('wcFxSmooth'),cards:on('wcFxCards'),wave:on('wcFxWave'),power:+$('wcFxPower').value,speed:+$('wcFxSpeed').value};cfgEdit(c=>{c.fx=fx});wcTab();toast('Đã lưu hiệu ứng.');return}
   if(q('#wcFxReset')){cfgEdit(c=>{c.fx=WC_DEF().fx});wcTab();toast('Đã đặt lại hiệu ứng.');return}
   if(q('#wcUiSave')){cfgEdit(c=>{c.ui=wcReadUI()});wcTab();toast('Đã lưu giao diện.');return}
   if(q('#wcUiReset')){cfgEdit(c=>{c.ui=WC_DEF().ui});wcTab();toast('Đã đặt lại giao diện mặc định.');return}
@@ -10305,6 +10306,7 @@ bootSession();
   };
   addEventListener('pointermove',e=>{
     if(e.pointerType!=='mouse')return;
+    if(document.documentElement.classList.contains('fx-off')){drop();ring.classList.remove('on');return}
     mx=e.clientX;my=e.clientY;
     if(!ring.classList.contains('on')){rx=mx;ry=my;ring.classList.add('on')}
     pick(e.target);wake();
@@ -10313,10 +10315,17 @@ bootSession();
   document.documentElement.addEventListener('mouseleave',()=>{ring.classList.remove('on');drop()});
 })();
 </script>
-<!-- FX: cuộn mượt + 3D (xóa khối này để tắt) -->
+<!-- FX: cuộn mượt + 3D + lướt sóng (xóa khối này để tắt) -->
 <style id="fx3dStyle">
+#fxWave{position:fixed;left:0;bottom:0;width:100%;height:150px;z-index:-1;pointer-events:none}
 .fx3d:not(.fx-tilt){transform:perspective(900px) translate3d(0,calc(var(--fy,0px) + var(--fh,0px)),0) rotateX(var(--fr,0deg)) rotateY(var(--fz,0deg)) scale(var(--fs,1))!important;transform-origin:50% 100%;transition-property:border-color,box-shadow!important}
 .fx3d:hover{--fh:-4px}
+/* Khi tắt "Bật toàn bộ hiệu ứng": dừng chuyển động trang trí và hiệu ứng làm mờ nền */
+html.fx-off .grid-tools>*{animation:none!important}
+html.fx-off .fx3d,html.fx-off .fx3d:not(.fx-tilt){transform:none!important;transition:none!important}
+html.fx-off #fxRing,html.fx-off .orb,html.fx-off .auth-brand::before,html.fx-off .auth-brand::after,html.fx-off #pinkSparks,html.fx-off .pink-ripple,html.fx-off .pink-flash{display:none!important}
+html.fx-off .logo,html.fx-off .chip.on,html.fx-off body::before,html.fx-off .hm-eq i,html.fx-off .hm-bar.playing .hm-ico,html.fx-off .sh-dot{animation:none!important}
+html.fx-off .card,html.fx-off .topbar,html.fx-off .topnav{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 </style>
 <script id="fx3dScript">
 (()=>{
@@ -10324,9 +10333,9 @@ if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
 const root=document.scrollingElement,view=document.getElementById('view');
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 
-let cfg={on:true,smooth:true,cards:true,power:100};
-const readCfg=()=>{try{const c=wcCfg();cfg={...c.fx,on:c.fx.on&&!c.ui.calm};window.DT_NOSMOOTH=!(cfg.on&&cfg.smooth)}catch(e){}};
-readCfg();setInterval(readCfg,500);
+let cfg={on:true,smooth:true,cards:true,wave:true,power:100,speed:100};
+const readCfg=()=>{try{const c=wcCfg();cfg={...c.fx,on:c.fx.on&&!c.ui.calm};window.DT_NOSMOOTH=!(cfg.on&&cfg.smooth);document.documentElement.classList.toggle('fx-off',!cfg.on)}catch(e){}};
+readCfg();setInterval(readCfg,1000);
 
 /* 2. Thẻ lật 3D khi vào màn hình */
 const seen=new Set();
@@ -10334,6 +10343,7 @@ const io=new IntersectionObserver(list=>list.forEach(x=>x.isIntersecting?seen.ad
 let queued=false;
 const scan=()=>{
   queued=false;
+  if(document.documentElement.classList.contains('fx-off'))return;
   seen.forEach(el=>{if(!el.isConnected)seen.delete(el)});
   view.querySelectorAll('.grid-tools>*,.stats-row>*,.hero,.sec').forEach(el=>{
     if(!el.classList.contains('fx3d')){el.classList.add('fx3d');io.observe(el)}
@@ -10341,11 +10351,37 @@ const scan=()=>{
 };
 if(view){new MutationObserver(()=>{if(!queued){queued=true;requestAnimationFrame(scan)}}).observe(view,{childList:true,subtree:true});scan()}
 
-/* 3. Cập nhật thẻ khi cuộn */
-const frame=()=>{
+/* 3. Sóng nền */
+const cv=document.createElement('canvas');cv.id='fxWave';cv.setAttribute('aria-hidden','true');document.body.appendChild(cv);
+const cx=cv.getContext('2d');let W=0,H=150;
+const size=()=>{const d=Math.min(devicePixelRatio||1,1.5);W=innerWidth;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0)};
+addEventListener('resize',size);size();
+const LAYERS=[['139,92,246',.20,26,.006,.9,62],['59,130,246',.18,20,.009,-1.3,82],['34,211,238',.16,14,.013,1.8,104]];
+const wave=(t,surf)=>{
+  cx.clearRect(0,0,W,H);
+  for(const [rgb,a,amp,f,sp,base] of LAYERS){
+    cx.beginPath();cx.moveTo(0,H);
+    for(let x=0;x<=W+12;x+=12){
+      const p=x*f+t*sp+scrollY*.006*Math.sign(sp);
+      cx.lineTo(x,base+Math.sin(p)*amp*(.6+surf)*cfg.power/100+Math.sin(p*.47+t)*6);
+    }
+    cx.lineTo(W,H);cx.fillStyle=`rgba(${rgb},${a})`;cx.fill();
+  }
+};
+
+/* 4. Một vòng lặp chung */
+let last=performance.now(),prevY=scrollY,vel=0,t=0,lastDraw=0;
+const frame=now=>{
   requestAnimationFrame(frame);
-  const y=scrollY;
+  const dt=Math.min(now-last,50);last=now;
+  const y=scrollY,raw=(y-prevY)/(dt||16);prevY=y;
+  vel+=(clamp(raw,-3,3)-vel)*(1-Math.exp(-dt/130));
+  const surf=Math.min(Math.abs(vel)*.6,1.2);
+  t+=dt/1000*(1+surf*2)*cfg.speed/100;
+  if(surf>.02||now-lastDraw>33){wave(t,surf);lastDraw=now}
+
   const k=cfg.power/100,cards=cfg.on&&cfg.cards;
+  cv.style.display=cfg.on&&cfg.wave?'':'none';
   const vh=innerHeight,left=root.scrollHeight-vh-y;
   if(!cards)for(const el of seen){el.classList.remove('fx3d');el._k=null;el._fy=0}
   const items=!cards?[]:[...seen].map(el=>[el,el.getBoundingClientRect()]);
@@ -10354,12 +10390,15 @@ const frame=()=>{
     const top=r.top-(el._fy||0),col=(r.left+r.width/2)/innerWidth;
     let p=clamp(Math.max((vh-top)/(vh*.32)-col*.25,1-left/240),0,1);
     p=1-Math.pow(1-p,3);
-    const fy=(1-p)*55,fr=(1-p)*38;
-    const key=k+'|'+fy.toFixed(1)+'|'+fr.toFixed(1);
+    const ride=Math.sin(col*7-t*5)*surf;           /* con sóng chạy ngang các thẻ */
+    const fy=(1-p)*55+ride*11;
+    const fr=(1-p)*38-vel*4;
+    const key=k+'|'+fy.toFixed(1)+'|'+fr.toFixed(1)+'|'+ride.toFixed(2);
     if(el._k===key)continue;
     el._k=key;el._fy=fy*k;
     el.style.setProperty('--fy',(fy*k).toFixed(1)+'px');
     el.style.setProperty('--fr',(fr*k).toFixed(2)+'deg');
+    el.style.setProperty('--fz',(ride*4*k).toFixed(2)+'deg');
     el.style.setProperty('--fs',(1-.1*(1-p)*k).toFixed(3));
   }
 };
