@@ -5973,9 +5973,8 @@ const CHANGELOG=[
   // Thêm mục mới lên đầu danh sách, ví dụ: {v:'v2.1',d:'dd/mm/yyyy',t:'Nội dung thay đổi, viết theo cách bạn nói.'}
 ];
 function sigHTML(){
-  return `<div>Code bởi <b>${esc(AUTHOR.name)}</b> · Phiên bản <b>${esc(wcVerCur())}</b> · Cập nhật lần cuối ${esc(wcVerList()[0].d)} · <a href="${esc(AUTHOR.github)}" target="_blank" rel="noopener">GitHub</a> · <a href="#/donate">Ủng hộ</a></div>
+  return `<div>Code bởi <b>${esc(AUTHOR.name)}</b> · Phiên bản <b>${esc(wcVerCur())}</b> · <a href="${esc(AUTHOR.github)}" target="_blank" rel="noopener">GitHub</a> · <a href="#/donate">Ủng hộ</a></div>
   <div>Hỗ trợ: <a href="mailto:darktoolvn@gmail.com">darktoolvn@gmail.com</a> · <a href="https://discord.gg/4mqSXs3Gjt" target="_blank" rel="noopener">Discord hỗ trợ</a></div>
-  <p class="sig-note">Làm trong lúc rảnh nên còn vài chỗ chưa mượt. Thấy gì lệch thì góp ý ở mục Cộng đồng nhé.</p>
   <details><summary>Nhật ký thay đổi</summary>${wcVerList().map(c=>`<div class="sig-log"><b>${esc(c.v)}</b> <small>${esc(c.d)}</small><p>${esc(c.t)}</p></div>`).join('')}</details>`;
 }
 
@@ -6051,6 +6050,49 @@ function vsRecord(){
   msg('vsMsg','Đang ghi video... giữ tab này mở.',true);
 }
 
+/* ===== Banner video (live photo), tiểu sử kiểu chữ Nitro, thẻ Nitro ===== */
+const BIO_MARK=/\u2063(ct-[a-z]+)\s*$/;
+const bioPlain=t=>String(t||'').replace(BIO_MARK,'');
+const liveVideo=src=>{const v=document.createElement('video');v.src=src;v.autoplay=v.loop=v.muted=true;v.setAttribute('playsinline','');v.style.cssText='width:100%;height:100%;object-fit:cover;display:block';return v};
+/* Máy chủ trả video làm ảnh bìa thì thẻ img lỗi: đổi sang thẻ video */
+document.addEventListener('error',e=>{const i=e.target;if(i.tagName!=='IMG'||i.dataset.live||!(i.closest('.prof-cover')||/\/api\/cover|^data:video/.test(i.getAttribute('src')||'')))return;i.dataset.live=1;const v=liveVideo(i.getAttribute('src'));v.onerror=()=>v.remove();i.replaceWith(v)},true);
+let liveUrl='';
+async function liveCoverShow(){
+  let blob=null;try{blob=await ideDb('readonly',o=>o.get('cover_'+me))}catch(e){}
+  const box=document.querySelector('.prof-cover');if(!box||!blob)return;
+  if(liveUrl)URL.revokeObjectURL(liveUrl);liveUrl=URL.createObjectURL(blob);
+  box.querySelectorAll('img,video').forEach(x=>x.remove());box.classList.remove('nocover');box.prepend(liveVideo(liveUrl));
+}
+const liveCoverClear=()=>ideDb('readwrite',o=>o.delete('cover_'+me)).catch(()=>{});
+async function liveCoverSave(f){
+  const url=URL.createObjectURL(f),ok=await new Promise(res=>{const v=document.createElement('video');v.muted=true;v.onloadeddata=()=>res(v.videoWidth>0);v.onerror=()=>res(false);v.preload='auto';v.src=url;setTimeout(()=>res(false),8000)});
+  URL.revokeObjectURL(url);if(!ok)throw new Error('Trình duyệt không phát được video này. Hãy dùng MP4 (H.264) hoặc WebM.');
+  if(SRV.on&&f.size<=8e6){const r=await api('PUT','/api/cover',{dataUrl:await rawDataURL(f)});if(r.ok){MEP=r.data;await liveCoverClear();render({page:'profile'});return toast('Đã đổi banner video.')}}
+  await ideDb('readwrite',o=>o.put(f,'cover_'+me));render({page:'profile'});toast('Đã lưu banner video trên trình duyệt này. Người khác chưa thấy được.');
+}
+/* Danh sách kiểu chữ đã mở bằng Nitro cho tiểu sử */
+async function bioStyleFill(){
+  const sel=$('pfBioFont');if(!sel||!SRV.on)return;const r=await api('GET','/api/shop');if(!r.ok||!sel.isConnected)return;
+  const n=r.data.nitro||{};if(!n.active)return;const cur=sel.value;
+  (n.texts||[]).filter(t=>t.tier<=(n.tier||0)).forEach(t=>{if(![...sel.options].some(o=>o.value===t.id))sel.add(new Option(t.name,t.id))});
+  sel.value=cur;sel.disabled=false;$('pfBioFontNote').textContent='Người xem hồ sơ sẽ thấy kiểu chữ này khi Nitro còn hiệu lực.';
+}
+function nitroPreview(){const p=$('nitroPrev');if(!p)return;const fx=$('nitroBfx').value;p.className=fx?'bfx-'+fx:'';p.querySelector('.bfx-ov').hidden=!fx;p.querySelector('b').style.color=$('nitroAccent').value}
+document.addEventListener('input',e=>{if(e.target.id==='nitroBfx'||e.target.id==='nitroAccent')nitroPreview()});
+function nitroExtras(n,plans,act,left){
+  const rows=[['Khung chat',p=>(n.frames||[]).filter(f=>f.tier<=p.tier).length],['Kiểu chữ chat và tiểu sử',p=>(n.texts||[]).filter(f=>f.tier<=p.tier).length],['Banner chuyển động, màu nhấn',()=>'✓'],['Viền avatar cầu vồng',()=>'✓'],['Ưu tiên tool của bạn',()=>'✓']];
+  const cur=plans.find(p=>p.tier===n.tier);
+  return (act&&cur?`<div><div class="lvl-bar"><div style="width:${Math.min(100,Math.round(left/cur.days*100))}%"></div></div><small class="hint">Còn ${left} ngày</small></div>`:'')+
+  `<div style="overflow-x:auto"><table class="ns-table"><tr><th>Quyền lợi</th>${plans.map(p=>`<th>${esc(p.name)}</th>`).join('')}</tr>${rows.map(([l,f])=>`<tr><td>${l}</td>${plans.map(p=>`<td>${f(p)}</td>`).join('')}</tr>`).join('')}</table></div>`;
+}
+document.head.insertAdjacentHTML('beforeend',`<style>
+.nitro-card{border:2px solid transparent!important;background:linear-gradient(var(--surface-solid),var(--surface-solid)) padding-box,linear-gradient(120deg,#f472b6,#8b5cf6,#22d3ee,#f472b6) border-box!important;background-size:auto,300% 300%!important}
+.nitro-card{justify-items:stretch!important;align-items:stretch!important}
+.ns-table{width:100%;border-collapse:collapse;font-size:14px}.ns-table th,.ns-table td{padding:8px 10px;border-bottom:1px solid var(--border);text-align:center}.ns-table td:first-child,.ns-table th:first-child{text-align:left}
+#nitroPrev{position:relative;height:110px;border-radius:14px;overflow:hidden;background:linear-gradient(120deg,#16244a,#0b1430 55%,#1b2f66)!important;display:grid;place-items:center}
+#nitroPrev b{position:relative;z-index:2;font-size:20px}
+@media(prefers-reduced-motion:no-preference){.nitro-card{animation:cfShift 8s ease-in-out infinite}}
+</style>`);
 /* ===== Hồ sơ: ảnh bìa, ảnh đại diện, tên, giới thiệu ===== */
 function imgToDataURL(file,max,q){
   return new Promise((ok,err)=>{
@@ -6067,12 +6109,13 @@ function initProfile(){
     else store.set('darktool_'+field+'_'+me,data);
     render({page:'profile'});
   };
-  $('pfCover').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{await saveImg('cover',f.type==='image/gif'?await rawDataURL(f):await imgToDataURL(f,1200,.8))}catch(x){toast(x.message,false)}};
+  $('pfCover').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{if(f.type.startsWith('video/'))return await liveCoverSave(f);await liveCoverClear();await saveImg('cover',f.type==='image/gif'?await rawDataURL(f):await imgToDataURL(f,1200,.8))}catch(x){toast(x.message,false)}};
   $('pfAvatar').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{await saveImg('avatar',await imgToDataURL(f,320,.85))}catch(x){toast(x.message,false)}};
   $('pfAvatarDel').onclick=()=>saveImg('avatar','');
+  liveCoverShow();bioStyleFill();
   $('pfSave').onclick=async()=>{
     let w=$('pfWeb').value.trim();if(w&&!/^https?:\/\//i.test(w))w='https://'+w;
-    const name=$('pfName').value.trim().slice(0,40),bio=$('pfBio').value.trim().slice(0,160);
+    const name=$('pfName').value.trim().slice(0,40),text=$('pfBio').value.trim().slice(0,145),font=$('pfBioFont').value,bio=text&&font?text+'\u2063'+font:text;
     if(SRV.on){const r=await api('PUT','/api/profile',{name,web:w,bio});if(!r.ok)return toast(r.data.error||'Không lưu được hồ sơ.',false);MEP=r.data}
     else store.set('darktool_profile_'+me,{name:name||me,web:w.slice(0,120),bio});
     render({page:'profile'});toast('Đã lưu hồ sơ');
@@ -6102,9 +6145,10 @@ async function refreshComm(){
   if(commRedraw)commRedraw();
 }
 /* Tiểu sử: khung kính mờ, vạch màu nhấn và dấu nháy trang trí */
-function bioCard(text,accent){
+function bioCard(raw,accent,nitro){
+  const m=String(raw||'').match(BIO_MARK),cls=m&&nitro?m[1]:'',text=bioPlain(raw);
   const st=accent?` style="--acc:${esc(accent)}"`:'';
-  return `<div class="bio-card"${st}><div class="bio-tag">Tiểu sử</div>${text?`<div class="bio-text">${esc(text)}</div>`:'<div class="bio-text bio-empty">Chưa có tiểu sử. Hãy giới thiệu bản thân bằng vài dòng ngắn gọn.</div>'}</div>`;
+  return `<div class="bio-card"${st}><div class="bio-tag">Tiểu sử</div>${text?`<div class="bio-text">${cls?`<span class="chat-text ${cls}">${esc(text)}</span>`:esc(text)}</div>`:'<div class="bio-text bio-empty">Chưa có tiểu sử. Hãy giới thiệu bản thân bằng vài dòng ngắn gọn.</div>'}</div>`;
 }
 const profData=()=>SRV.on?(MEP||{}):{...store.get('darktool_profile_'+me,{}),cover:store.get('darktool_cover_'+me,''),avatar:store.get('darktool_avatar_'+me,''),created:(getRec(me)||{}).created};
 /* ===== Đăng nhập Google ===== */
@@ -6642,7 +6686,7 @@ function nitroCard(){
   const TN={1:'1 tháng',2:'3 tháng',3:'12 tháng'};
   const opts=[['','Không (dùng ảnh bìa)'],['aurora','Cực quang chuyển động'],['stars','Bầu trời sao'],['neon','Neon nhấp nháy']];
   const sel=`<select class="inp" id="nitroBfx" style="max-width:240px">${opts.map(([v,l])=>`<option value="${v}"${((MEP&&MEP.bannerFx)||'')===v?' selected':''}>${l}</option>`).join('')}</select>`;
-  const editor=act?`<div class="card" style="grid-column:1/-1;display:grid;gap:12px"><b>Tùy chỉnh trang cá nhân (Nitro)</b><div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center"><span class="hint">Banner chuyển động</span>${sel}<span class="hint">Màu nhấn</span><input class="inp" type="color" id="nitroAccent" value="${esc((MEP&&MEP.accent)||'#8b5cf6')}" style="width:70px;padding:4px"><button class="btn" data-nitro-save type="button">Lưu trang cá nhân</button></div><small class="hint">Banner GIF tải bằng nút Đổi banner trong trang cá nhân. Banner chuyển động phủ lên ảnh bìa của bạn, không thay thế ảnh. Viền avatar, banner và màu nhấn chỉ hiện khi Nitro còn hiệu lực.</small></div>`:'';
+  const editor=act?`<div class="card" style="grid-column:1/-1;display:grid;gap:12px"><b>Tùy chỉnh trang cá nhân (Nitro)</b><div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center"><span class="hint">Banner chuyển động</span>${sel}<span class="hint">Màu nhấn</span><input class="inp" type="color" id="nitroAccent" value="${esc((MEP&&MEP.accent)||'#8b5cf6')}" style="width:70px;padding:4px"><button class="btn" data-nitro-save type="button">Lưu trang cá nhân</button></div><div id="nitroPrev" class="${MEP&&MEP.bannerFx?'bfx-'+esc(MEP.bannerFx):''}"><span class="bfx-ov full"${MEP&&MEP.bannerFx?'':' hidden'}></span><b style="color:${esc((MEP&&MEP.accent)||'#8b5cf6')}">${esc((MEP&&MEP.name)||me)}</b></div><small class="hint">Banner GIF tải bằng nút Đổi banner trong trang cá nhân. Banner chuyển động phủ lên ảnh bìa của bạn, không thay thế ảnh. Viền avatar, banner và màu nhấn chỉ hiện khi Nitro còn hiệu lực.</small></div>`:'';
   const plans=(n.plans&&n.plans.length)?n.plans:[{id:'n1',name:'Nitro 1 tháng',days:30,xu:n.xu||300,tier:1}];
   const planHTML=plans.map(p=>{
     const on=act&&tier===p.tier, nf=(n.frames||[]).filter(f=>f.tier<=p.tier).length, nt=(n.texts||[]).filter(t=>t.tier<=p.tier).length;
@@ -6655,7 +6699,7 @@ function nitroCard(){
     return `<button class="ns-item${on?' on':''}" type="button" data-nitro-style="${kind}" data-id="${esc(f.id)}"${locked?' disabled':''}>${demo}<small class="hint">${esc(f.name)} · ${why}</small></button>`;
   };
   const styles=`<div class="card" style="grid-column:1/-1;display:grid;gap:12px"><b>Khung chat</b><div class="ns-grid">${(n.frames||[]).map(f=>item('frame',f)).join('')}</div><b>Kiểu chữ trong chat</b><div class="ns-grid">${(n.texts||[]).map(t=>item('text',t)).join('')}</div><small class="hint">Khung và kiểu chữ hiện trong chat chung khi Nitro còn hiệu lực. Gói càng dài càng mở được nhiều mục.</small></div>`;
-  return `<div class="card shop-item nitro-card${act?' on':''}" style="grid-column:1/-1;text-align:left;display:grid;gap:14px"><div style="display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center"><div class="nitro-badge">⚡</div><div><b style="font-size:18px">Nitro Booster · chọn gói</b><div class="hint" style="margin-top:6px;line-height:1.7">• Đưa tool của bạn lên đầu mục Tool Online<br>• Banner chuyển động và banner GIF<br>• Viền avatar cầu vồng chuyển động<br>• Tùy chỉnh màu nhấn trang cá nhân<br>• Khung chat và kiểu chữ đẹp, gói càng dài càng nhiều</div><small class="hint">${act?`Đang dùng gói ${TN[tier]||''}, còn khoảng ${left} ngày`:'Chưa kích hoạt'}</small></div></div><div class="ns-tier">${planHTML}</div>${styles}${editor}</div>`;
+  return `<div class="card shop-item nitro-card${act?' on':''}" style="grid-column:1/-1;text-align:left;display:grid;gap:14px"><div style="display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center"><div class="nitro-badge">⚡</div><div><b style="font-size:18px">Nitro Booster · chọn gói</b><div class="hint" style="margin-top:6px;line-height:1.7">• Đưa tool của bạn lên đầu mục Tool Online<br>• Banner chuyển động, banner GIF và video<br>• Kiểu chữ đẹp cho tiểu sử<br>• Viền avatar cầu vồng chuyển động<br>• Tùy chỉnh màu nhấn trang cá nhân<br>• Khung chat và kiểu chữ đẹp, gói càng dài càng nhiều</div><small class="hint">${act?`Đang dùng gói ${TN[tier]||''}, còn khoảng ${left} ngày`:'Chưa kích hoạt'}</small></div></div><div class="ns-tier">${planHTML}</div>${nitroExtras(n,plans,act,left)}${styles}${editor}</div>`;
 }
 async function rawDataURL(f){return new Promise((ok,bad)=>{const rd=new FileReader();rd.onload=()=>ok(rd.result);rd.onerror=()=>bad(new Error('Không đọc được ảnh.'));rd.readAsDataURL(f)})}
 document.addEventListener('click',async e=>{
@@ -7722,7 +7766,7 @@ async function initUser(name){
         ${own?'<a class="btn-ghost" href="#/profile">Chỉnh sửa hồ sơ</a>':''}
       </div>
       <div class="hint">@${esc(u.username)} · Tham gia ${new Date(u.created).toLocaleDateString('vi-VN')}</div>
-      ${u.bio?bioCard(u.bio,u.accent):''}
+      ${u.bio?bioCard(u.bio,u.accent,u.nitro):''}
       ${u.web?`<a href="${esc(u.web)}" target="_blank" rel="noopener noreferrer" class="hint">${esc(u.web)}</a>`:''}
       <div class="an-cards" style="margin-top:6px">
         <div class="an-card"><b>${u.posts}</b><small>Bài viết</small></div>
@@ -9804,6 +9848,40 @@ function histHTML(){
 <div class="hist-actions">${L.length?'<button class="btn-danger" data-act="clearHist">Xóa toàn bộ lịch sử</button>':''}</div>
 ${rows||empty('Chưa có lịch sử. Hãy mở một công cụ để bắt đầu.')}`;
 }
+/* ===== Hồ sơ: hoàn thiện, huy hiệu, truy cập nhanh ===== */
+const profLinks=h=>h.replace(/https?:\/\/[^\s<"']+[^\s<"'.,!?)]/g,u=>'<a href="'+u+'" target="_blank" rel="noopener noreferrer" style="color:#60a5fa">'+u+'</a>');
+function profExtra(P){
+  const used=uniq(hists().map(h=>h.id)),fav=favs(),posts=commAll().filter(x=>x.a===me).length;
+  const todo=[['Tên hiển thị',P.name],['Ảnh đại diện',P.avatar],['Ảnh bìa',P.cover],['Tiểu sử',P.bio],['Website',P.web]],done=todo.filter(x=>x[1]).length,pc=done*20;
+  const badges=[['🚀','Khởi đầu','Dùng 1 công cụ',used.length,1],['🧭','Nhà khám phá','Dùng 10 công cụ',used.length,10],['🏆','Bậc thầy','Dùng 50 công cụ',used.length,50],['⭐','Sưu tầm','Yêu thích 5 công cụ',fav.length,5],['💬','Đóng góp','Gửi 3 góp ý',posts,3],['✨','Chỉn chu','Hoàn thiện hồ sơ',done,5]];
+  const chips=ids=>ids.map(id=>TOOLS.find(t=>t.id===id)).filter(Boolean).slice(0,6).map(t=>'<a class="pfx-tool" href="#/tool/'+esc(t.id)+'"><span class="ti">'+ic(t.icon,18)+'</span><b>'+esc(t.name)+'</b></a>').join('');
+  const block=(title,ids,none)=>'<section class="card pfx"><h3>'+title+'</h3><div class="pfx-grid">'+(chips(ids)||'<p class="hint">'+none+'</p>')+'</div></section>';
+  return `<section class="card pfx"><div class="pfx-head"><h3>Độ hoàn thiện hồ sơ: ${pc}%</h3><button class="btn" type="button" data-prof-share style="width:auto;margin:0">🔗 Sao chép liên kết hồ sơ</button></div>
+  <div class="lvl-bar"><div style="width:${pc}%"></div></div><p class="hint">${done<5?'Còn thiếu: '+todo.filter(x=>!x[1]).map(x=>x[0]).join(', '):'Hồ sơ đã đầy đủ. Tuyệt vời!'}</p></section>
+  <section class="card pfx"><h3>Thành tích · ${badges.filter(b=>b[3]>=b[4]).length}/${badges.length}</h3><div class="pfx-grid">${badges.map(([i,n,d,v,m])=>'<div class="pfx-badge'+(v>=m?' on':'')+'"><span>'+i+'</span><div><b>'+n+'</b><small>'+d+' · '+Math.min(v,m)+'/'+m+'</small></div></div>').join('')}</div></section>
+  ${block('Dùng gần đây',used,'Bạn chưa mở công cụ nào.')}${block('Công cụ yêu thích',fav,'Bấm ngôi sao ở công cụ để thêm vào đây.')}`;
+}
+document.addEventListener('click',e=>{if(!(e.target.closest&&e.target.closest('[data-prof-share]')))return;
+  const url=location.href.split('#')[0]+'#/user/'+encodeURIComponent(me);
+  Promise.resolve().then(()=>navigator.clipboard.writeText(url)).then(()=>toast('Đã sao chép liên kết hồ sơ.'),()=>prompt('Liên kết hồ sơ của bạn:',url))});
+/* Lăn chuột để cuộn thanh tab bị tràn */
+document.addEventListener('wheel',e=>{const t=e.target.closest&&e.target.closest('#tnTabs');if(!t||t.scrollWidth<=t.clientWidth||Math.abs(e.deltaY)<=Math.abs(e.deltaX))return;e.preventDefault();t.scrollLeft+=e.deltaY},{passive:false});
+document.head.insertAdjacentHTML('beforeend',`<style>
+.prof-card{border-color:#7c3aed66!important}
+.prof-av{filter:drop-shadow(0 0 14px #8b5cf699)}
+.prof-stats>a{display:block;text-decoration:none;color:inherit;transition:translate .2s,border-color .2s;border:1px solid var(--border);border-radius:14px;padding:14px;background:linear-gradient(135deg,#7c3aed1f,#2563eb12)}
+.prof-stats>a:hover{translate:0 -4px;border-color:#8b5cf6}
+.prof-stats>a b{display:block;font-size:1.5rem}
+.pfx{margin-top:16px}.pfx h3{margin:0 0 12px}
+.pfx-head{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-bottom:10px}.pfx-head h3{margin:0}
+.pfx-grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
+.pfx-badge,.pfx-tool{display:flex;gap:10px;align-items:center;padding:12px;border:1px solid var(--border);border-radius:14px;color:inherit;text-decoration:none;min-width:0;transition:translate .2s,border-color .2s}
+.pfx-badge>span{font-size:1.7rem;filter:grayscale(1);opacity:.4}
+.pfx-badge small{display:block;opacity:.7}
+.pfx-badge.on{border-color:#f59e0b;background:linear-gradient(135deg,#f59e0b22,#ec489914)}.pfx-badge.on>span{filter:none;opacity:1}
+.pfx-tool:hover{translate:0 -3px;border-color:#8b5cf6}
+@media(prefers-reduced-motion:no-preference){.prof-card,.pfx{animation:pfxIn .5s both}.pfx:nth-of-type(3){animation-delay:.08s}.pfx:nth-of-type(4){animation-delay:.16s}@keyframes pfxIn{from{opacity:0;translate:0 14px}}}
+</style>`);
 function profHTML(){
   const P=profData(),u={created:P.created},p=P;
   const name=p.name||me,joined=u.created?new Date(u.created).toLocaleDateString('vi-VN',{month:'long',year:'numeric'}):'—';
@@ -9813,26 +9891,27 @@ function profHTML(){
   const pct=next?Math.round((xp-LEVELS[lv][0])/(next[0]-LEVELS[lv][0])*100):100;
   return `<div class="crumb-row"><a href="#/dashboard">Trang chủ</a><span>/</span><span>Hồ sơ</span><span>/</span><b>@${esc(me)}</b></div>
 <section class="card prof-card">
-  <div class="prof-cover${cover?'':' nocover'}${bfx?' bfx-'+bfx:''}">${cover?`<img src="${cover}" alt="">`:''}${bfx?`<span class="bfx-ov${cover?'':' full'}"></span>`:''}<label class="btn-ghost prof-cover-btn">${ic('img',14)} Đổi banner (ảnh nền)<input type="file" id="pfCover" accept="image/jpeg,image/png,image/webp,image/gif" hidden></label></div>
+  <div class="prof-cover${cover?'':' nocover'}${bfx?' bfx-'+bfx:''}">${cover?`<img src="${cover}" alt="">`:''}${bfx?`<span class="bfx-ov${cover?'':' full'}"></span>`:''}<label class="btn-ghost prof-cover-btn">${ic('img',14)} Đổi banner (ảnh / video)<input type="file" id="pfCover" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime" hidden></label></div>
   <div class="prof-body">
     <div class="prof-av${deco?' hasdeco':''}${P.nitro?' nitro-av':''}">${avDeco(deco,avatar?`<img src="${avatar}" alt="">`:esc(me[0].toUpperCase()),116)}</div>
     <div class="prof-actions"><button class="btn-ghost" id="pfEditBtn" type="button">${ic('pen',15)} Chỉnh sửa hồ sơ</button><a class="btn-ghost" href="#/settings">${ic('settings',15)} Cài đặt</a></div>
     <h2 class="prof-name"${accent?` style="color:${esc(accent)}"`:''}>${esc(name)}${vTag(me)}</h2><div class="role-row">${roleBadges(P.roles)}</div>
     <p class="prof-handle">@${esc(me)}</p>
     <div class="prof-meta"><span>${ic('calendar',14)} Tham gia ${esc(joined)}</span>${p.web?`<a href="${esc(p.web)}" target="_blank" rel="noopener">${ic('globe',14)} ${esc(p.web.replace(/^https?:\/\//,''))}</a>`:''}</div>
-    ${bioCard(p.bio,accent)}
+    ${profLinks(bioCard(p.bio,accent,P.nitro))}
     <div class="prof-stats">
-      <div><b>${TOOLS.length}</b><span>Công cụ có sẵn</span></div>
-      <div><b>${uniq(hists().map(h=>h.id)).length}</b><span>Đã dùng</span></div>
-      <div><b>${favs().length}</b><span>Yêu thích</span></div>
-      <div><b>${posts}</b><span>Góp ý đã gửi</span></div>
+      <a href="#/dashboard"><b>${TOOLS.length}</b><span>Công cụ có sẵn</span></a>
+      <a href="#/history"><b>${uniq(hists().map(h=>h.id)).length}</b><span>Đã dùng</span></a>
+      <a href="#/favorites"><b>${favs().length}</b><span>Yêu thích</span></a>
+      <a href="#/community"><b>${posts}</b><span>Góp ý đã gửi</span></a>
     </div>
     <div class="prof-lv"><div><b>${LEVELS[lv][1]}</b><small>Cấp ${lv+1} · ${xp} XP</small></div><small>${next?`Cần thêm ${next[0]-xp} XP để lên ${next[1]}`:'Đã đạt cấp cao nhất'}</small></div>
     <div class="lvl-bar" style="margin-top:10px"><div style="width:${pct}%"></div></div>
     <div class="prof-edit hidden" id="pfEdit">
       <div class="two"><div><label class="lbl" for="pfName">Tên hiển thị</label><input class="inp" id="pfName" maxlength="40" value="${esc(name)}"></div>
       <div><label class="lbl" for="pfWeb">Website (không bắt buộc)</label><input class="inp" id="pfWeb" maxlength="120" placeholder="example.com" value="${esc(p.web||'')}"></div></div>
-      <label class="lbl" for="pfBio" style="margin-top:12px">Giới thiệu ngắn</label><textarea class="ta" id="pfBio" maxlength="160" placeholder="Bạn làm gì, hay dùng công cụ nào?">${esc(p.bio||'')}</textarea>
+      <label class="lbl" for="pfBio" style="margin-top:12px">Giới thiệu ngắn</label><textarea class="ta" id="pfBio" maxlength="145" placeholder="Bạn làm gì, hay dùng công cụ nào?">${esc(bioPlain(p.bio))}</textarea>
+      <label class="lbl" for="pfBioFont" style="margin-top:12px">Kiểu chữ tiểu sử (Nitro)</label><select class="inp" id="pfBioFont" disabled><option value="">Mặc định</option>${BIO_MARK.test(p.bio||'')?`<option value="${String(p.bio).match(BIO_MARK)[1]}" selected>Kiểu đang dùng</option>`:''}</select><small class="hint" id="pfBioFontNote">Cần Nitro còn hiệu lực để chọn kiểu chữ.</small>
       <div class="btn-row" style="margin-top:12px;justify-content:space-between;align-items:center">
         <div style="display:flex;gap:8px;flex-wrap:wrap"><label class="btn-ghost" style="cursor:pointer">${ic('img',14)} Ảnh đại diện<input type="file" id="pfAvatar" accept="image/*" hidden></label><button class="btn-ghost" id="pfAvatarDel" type="button">Bỏ ảnh đại diện</button></div>
         <button class="btn" id="pfSave" type="button">Lưu hồ sơ</button>
@@ -9840,6 +9919,7 @@ function profHTML(){
     </div>
   </div>
 </section>
+${profExtra(P)}
 `;
 }
 function setHTML(){
