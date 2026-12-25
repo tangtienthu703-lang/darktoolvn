@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>DARKTOOL · 500+ Tất Cả Trong Web Tools</title>
+<title>DARKTOOL · 360+ All-in-One Web Tools</title>
 <meta name="theme-color" content="#000000">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;650;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -3715,7 +3715,11 @@ const IDE_UI=`<div id="ide"><style>
 #ide #ideTabs span.on{background:#1e1e1e;box-shadow:inset 0 2px #007acc}
 #ide #ideHits{max-height:150px;overflow:auto;background:#181818}
 #ide #ideHits button{display:block;width:100%;text-align:left;background:none}
-#ide:fullscreen{overflow:auto}
+#ide:fullscreen,#ide.full{display:flex;flex-direction:column;width:100%;height:100%;overflow:auto;border:0;border-radius:0}
+#ide.full{position:fixed;inset:0;height:100dvh;z-index:2147483000}
+#ide:fullscreen>:not(.ide-main):not(#ideGate):not(style),#ide.full>:not(.ide-main):not(#ideGate):not(style){flex:none}
+#ide:fullscreen>.ide-main,#ide.full>.ide-main{flex:1 0 220px;height:auto}
+#ide:fullscreen #ideView,#ide.full #ideView{height:35vh}
 #ide .ide-main{display:flex;height:440px}
 #ide .ide-side{width:170px;flex:none;background:#252526;overflow:auto;padding:6px 0}
 #ide .ide-side button{display:block;width:100%;text-align:left;background:none;border-radius:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -3734,7 +3738,7 @@ const IDE_UI=`<div id="ide"><style>
 </style>
 <div id="ideGate" style="position:absolute;inset:0;z-index:5;background:#1e1e1e;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;text-align:center;padding:20px"><p id="ideMsg">Đang tải trình soạn code...</p><button id="ideRetry" hidden>Thử lại</button></div>
 <div class="ide-bar"><button id="ideNew">+ File mới</button><button id="ideRen">Đổi tên</button><button id="ideDel">Xóa</button><button id="ideOpen">Mở file</button><button id="ideSave">Tải file</button><button id="ideRun" style="background:#0e7a3c">▶ Chạy</button><input type="file" id="idePick" hidden></div>
-<div class="ide-bar"><button id="ideGuide" style="background:#7c3aed">📘 Hướng dẫn</button><button id="ideFmt">Định dạng</button><button id="ideZip">Tải dự án (.zip)</button><button id="ideTheme">Sáng/Tối</button><button id="ideMinus" aria-label="Chữ nhỏ hơn">A−</button><button id="idePlus" aria-label="Chữ to hơn">A+</button><button id="ideWrap">Xuống dòng</button><button id="ideFull">Toàn màn hình</button><label><input type="checkbox" id="ideAuto"> Tự chạy</label><select id="ideTpl" aria-label="Thêm file mẫu"><option value="">+ File mẫu</option><option value="app.js">JavaScript fetch API</option><option value="form.html">Form HTML</option><option value="grid.css">Lưới CSS</option></select><input id="ideFind" type="search" placeholder="Tìm trong dự án..." aria-label="Tìm trong dự án"></div>
+<div class="ide-bar"><button id="ideGuide" style="background:#7c3aed">📘 Hướng dẫn</button><button id="ideFmt">Định dạng</button><button id="ideZip">Tải dự án (.zip)</button><button id="ideTheme">Sáng/Tối</button><button id="ideMinus" aria-label="Chữ nhỏ hơn">A−</button><button id="idePlus" aria-label="Chữ to hơn">A+</button><button id="ideSearch">🔍 Tìm (Ctrl+F)</button><button id="ideWrap">Xuống dòng</button><button id="ideFull">Toàn màn hình</button><label><input type="checkbox" id="ideAuto"> Tự chạy</label><select id="ideTpl" aria-label="Thêm file mẫu"><option value="">+ File mẫu</option><option value="app.js">JavaScript fetch API</option><option value="form.html">Form HTML</option><option value="grid.css">Lưới CSS</option></select><input id="ideFind" type="search" placeholder="Tìm trong dự án..." aria-label="Tìm trong dự án"></div>
 <div id="ideLearn" hidden><select id="ideLesson" aria-label="Chọn bài học"></select> <button id="idePrev">◀ Dòng trước</button> <button id="ideNext">Viết dòng tiếp ▶</button> <button id="ideTry">Chạy thử</button> <span id="ideStep"></span><pre id="ideCode"></pre><p id="ideWhy"></p></div><div id="ideHits" hidden></div><div id="ideTabs"></div>
 <div class="ide-main"><div class="ide-side" id="ideList"></div><div class="ide-ed"><textarea id="ideTa" spellcheck="false" aria-label="Trình soạn code"></textarea></div></div>
 <div class="ide-st" id="ideStat"></div><iframe id="ideView" sandbox="allow-scripts allow-modals" title="Xem trước" hidden></iframe><pre id="ideLog">Console: bấm ▶ Chạy (Ctrl+Enter).</pre></div>`;
@@ -3795,7 +3799,17 @@ async function initIde(){
  $('ideAuto').checked=st.opt.auto;$('ideAuto').onchange=e=>opt(o=>o.auto=e.target.checked)();
  const changed=()=>{clearTimeout(autoT);if(st.opt.auto)autoT=setTimeout(()=>{if(root.isConnected&&$('ideGate').hidden&&['html','css','js'].includes(st.cur.split('.').pop()))run()},800)};
  $('ideFmt').onclick=()=>{const a=ed&&ed.getAction&&ed.getAction('editor.action.formatDocument');if(a&&a.isSupported())a.run();else stat('Chưa hỗ trợ định dạng loại file này')};
- $('ideFull').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else if(root.requestFullscreen)root.requestFullscreen()};
+ const fb=$('ideFull'),isFull=()=>document.fullscreenElement===root||root.classList.contains('full'),label=()=>{fb.textContent=isFull()?'Thoát toàn màn hình':'Toàn màn hình'};
+ fb.onclick=()=>{if(isFull()){root.classList.remove('full');if(document.fullscreenElement)document.exitFullscreen();label();return}
+  const fallback=()=>{root.classList.add('full');label()};if(root.requestFullscreen)root.requestFullscreen().catch(fallback);else fallback()};
+ root.addEventListener('fullscreenchange',label);
+ const find=()=>{if(!ed||!ed.getAction)return;ed.focus();ed.getAction('actions.find').run()};
+ const findAll=()=>{const i=$('ideFind');if(ed&&document.activeElement)document.activeElement.blur();window.focus();i.focus();i.select()};
+ $('ideSearch').onclick=find;
+ const keys=e=>{if(!root.isConnected){document.removeEventListener('keydown',keys);return}
+  if(e.key==='Escape'&&root.classList.contains('full')){root.classList.remove('full');label();return}
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='f'&&$('ideGate').hidden){e.preventDefault();e.shiftKey?findAll():find()}};
+ document.addEventListener('keydown',keys);
  const TPL={'app.js':"async function main() {\n  const res = await fetch('https://jsonplaceholder.typicode.com/todos/1');\n  if (!res.ok) throw new Error(res.status);\n  console.log(await res.json());\n}\nmain();\n",'form.html':'<form>\n  <label>Email <input type="email" required></label>\n  <button>Gửi</button>\n</form>\n','grid.css':'.grid {\n  display: grid;\n  gap: 16px;\n  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));\n}\n'};
  $('ideTpl').onchange=e=>{const k=e.target.value;e.target.value='';if(!k)return;if(!own(k))st.files[k]=TPL[k];st.cur=k;show();save()};
  $('ideFind').oninput=e=>{const q=e.target.value.toLowerCase(),box=$('ideHits');box.textContent='';box.hidden=!q;if(!q)return;let n=0;Object.keys(st.files).sort().forEach(f=>st.files[f].split('\n').forEach((line,i)=>{if(n>=100||!line.toLowerCase().includes(q))return;n++;const b=document.createElement('button');b.textContent=f+':'+(i+1)+'  '+line.trim().slice(0,100);b.onclick=()=>{st.cur=f;show();if(ed&&ed.revealLineInCenter){ed.revealLineInCenter(i+1);ed.setPosition({lineNumber:i+1,column:1});ed.focus()}};box.appendChild(b)}));if(!n)box.textContent='Không tìm thấy'};
@@ -3808,7 +3822,7 @@ async function initIde(){
  const fr=document.createElement('iframe');fr.id='ideFrame';fr.title='Trình soạn code';fr.style.visibility='hidden';
  const base='https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min';
  window.ideReady=(w)=>{if(!fr.isConnected)return;mon=w.monaco;ed=mon.editor.create(w.document.getElementById('e'),{model:model(st.cur),theme:'vs-dark',automaticLayout:true,fontSize:14});
-  ed.addCommand(mon.KeyMod.CtrlCmd|mon.KeyCode.Enter,run);ed.addCommand(mon.KeyMod.CtrlCmd|mon.KeyCode.KeyS,save);fr.style.visibility='';ta.hidden=true;apply();if(ed.onDidChangeCursorPosition)ed.onDidChangeCursorPosition(e=>stat('Dòng '+e.position.lineNumber+', cột '+e.position.column));stat('Monaco');if(navigator.onLine)lock('')};
+  ed.addCommand(mon.KeyMod.CtrlCmd|mon.KeyCode.Enter,run);ed.addCommand(mon.KeyMod.CtrlCmd|mon.KeyMod.Shift|mon.KeyCode.KeyF,findAll);ed.addCommand(mon.KeyMod.CtrlCmd|mon.KeyCode.KeyS,save);fr.style.visibility='';ta.hidden=true;apply();if(ed.onDidChangeCursorPosition)ed.onDidChangeCursorPosition(e=>stat('Dòng '+e.position.lineNumber+', cột '+e.position.column));stat('Monaco');if(navigator.onLine)lock('')};
  fr.srcdoc='<!doctype html><meta charset="utf-8"><style>html,body,#e{margin:0;height:100%;overflow:hidden}</style><div id="e"></div><script src="'+base+'/vs/loader.js"><\/script><script>window.MonacoEnvironment={getWorkerUrl:()=>"data:text/javascript;charset=utf-8,"+encodeURIComponent("self.MonacoEnvironment={baseUrl:\''+base+'/\'};importScripts(\''+base+'/vs/base/worker/workerMain.js\');")};if(window.require)require.config({paths:{vs:"'+base+'/vs"}});if(window.require)require(["vs/editor/editor.main"],()=>parent.ideReady(window))<\/script>';
  ta.parentNode.appendChild(fr);
  // Bắt buộc có mạng: khóa toàn bộ khi mất mạng hoặc chưa tải được trình soạn
@@ -7210,7 +7224,7 @@ function rmShell(){
   RMS.glow='';RMS.chatInit=false;
   main.innerHTML='<div class="rm-wrap'+(RMS.theater?' theater':'')+'" id="rmWrap"><div class="rm-left"><div class="rm-stage"><div class="rm-glow" id="rmGlow"></div><div class="rm-player"><div id="rmYt"></div><div class="rm-empty" id="rmEmpty">'+RM_IC.note+'<b>Phòng đang yên tĩnh</b><span>Tìm bài hát hoặc phim ở bên dưới để mở đầu buổi xem và nghe chung.</span></div></div><div class="rm-now" id="rmInfo"></div>'+rmSeekHTML()+'</div>'
     +'<section class="rm-panel"><div class="rm-hd"><span class="rm-hd-t">'+RM_IC.search+'Thêm vào phòng</span></div><div class="rm-segrow"><span class="rm-seg"><button type="button" data-rm-act="kmusic" id="rmKM" class="'+(RMS.kind==='movie'?'':'on')+'">Nhạc</button><button type="button" data-rm-act="kmovie" id="rmKV" class="'+(RMS.kind==='movie'?'on':'')+'">Phim</button></span></div><div class="rm-searchbar"><input class="inp" id="rmQ" maxlength="300" placeholder="'+rmPh()+'"><button class="rm-b pri" type="button" data-rm-act="search">Tìm</button></div><div class="rm-results" id="rmRes"></div></section></div>'
-    +'<div class="rm-right"><section class="rm-panel" id="rmVoice"></section><div id="vcAudio" hidden></div><section class="rm-panel"><div class="rm-hd"><span class="rm-hd-t">'+RM_IC.chat+'Trò chuyện</span></div><div class="rm-chat" id="rmChat"></div><div class="rm-compose"><input class="inp" id="rmChatIn" maxlength="200"'+(canChat?'':' disabled')+' placeholder="'+(canChat?'Nhập tin nhắn (cách nhau 2 giây)':'Đăng nhập để chat')+'"><button class="rm-send" type="button" data-rm-act="send" aria-label="Gửi tin nhắn"'+(canChat?'':' disabled')+'>'+RM_IC.send+'</button></div></section></div></div>';
+    +'<div class="rm-right"><section class="rm-panel" id="rmVoice"></section><div id="vcAudio" hidden></div><div id="vcScreens"></div><section class="rm-panel"><div class="rm-hd"><span class="rm-hd-t">'+RM_IC.chat+'Trò chuyện</span></div><div class="rm-chat" id="rmChat"></div><div class="rm-compose"><input class="inp" id="rmChatIn" maxlength="200"'+(canChat?'':' disabled')+' placeholder="'+(canChat?'Nhập tin nhắn (cách nhau 2 giây)':'Đăng nhập để chat')+'"><button class="rm-send" type="button" data-rm-act="send" aria-label="Gửi tin nhắn"'+(canChat?'':' disabled')+'>'+RM_IC.send+'</button></div></section></div></div>';
   vcRender();
 }
 function rmUpdate(){
@@ -7329,7 +7343,7 @@ function rmClick(e){
   const open=t.closest&&t.closest('[data-rm-open]');if(open){rmOpen(open.dataset.rmOpen);return}
   const del=t.closest&&t.closest('[data-rm-del]');if(del&&RMS.id)return rmCall('POST','/api/rooms/'+RMS.id+'/chat/delete',{id:del.dataset.rmDel});
   const play=t.closest&&t.closest('[data-rm-play]');if(play&&RMS.id){const x=RMS.search[+play.dataset.rmPlay];if(x)rmCall('POST','/api/rooms/'+RMS.id+'/play',{action:'track',track:{id:x.id,title:x.title,channel:x.channel,thumb:x.thumb}});return}
-  const vc=t.closest&&t.closest('[data-vc]');
+  const vc=t.closest&&t.closest('[data-vc]');if(vc&&vc.dataset.vc==='screen')return vcScreen();
   if(vc){const n=vc.dataset.vc;if(n==='join')vcJoin();else if(n==='mute')vcMute();else if(n==='leave')vcLeave();return}
   const act=t.closest&&t.closest('[data-rm-act]'),name=act?act.dataset.rmAct:'';
   if(name==='create')return rmCreate();
@@ -7352,7 +7366,7 @@ function vcRender(){
   const d=RMS.state,list=(d&&d.voice)||[],logged=!!getTok();
   let h='<div class="rm-hd"><span class="rm-hd-t">'+RM_IC.mic+'Voice chat</span><span class="rm-hd-n">'+(list.length?list.length+'/8 người trong voice':'')+'</span></div><div class="rm-row">';
   if(!VC.on)h+='<button class="rm-b pri" type="button" data-vc="join"'+(logged&&!VC.busy?'':' disabled')+'>'+RM_IC.mic+(VC.busy?'Đang kết nối...':'Bật mic tham gia')+'</button>';
-  else h+='<button class="rm-b'+(VC.muted?' dan':'')+'" type="button" data-vc="mute">'+(VC.muted?RM_IC.micoff+'Bật tiếng mic':RM_IC.mic+'Tắt tiếng mic')+'</button><button class="rm-b" type="button" data-vc="leave">'+RM_IC.leave+'Rời voice</button>';
+  else h+='<button class="rm-b'+(VC.muted?' dan':'')+'" type="button" data-vc="mute">'+(VC.muted?RM_IC.micoff+'Bật tiếng mic':RM_IC.mic+'Tắt tiếng mic')+'</button><button class="rm-b" type="button" data-vc="leave">'+RM_IC.leave+'Rời voice</button>'+(navigator.mediaDevices&&navigator.mediaDevices.getDisplayMedia?'<button class="rm-b'+(VC.screen?' dan':'')+'" type="button" data-vc="screen">🖥️ '+(VC.screen?'Dừng chia sẻ':'Chia sẻ màn hình')+'</button><select class="rm-b" aria-label="Chất lượng chia sẻ" onchange="VC.q=this.value"'+(VC.screen?' disabled':'')+'><option value="smooth">Mượt 720p · 30fps</option><option value="sharp"'+(VC.q==='sharp'?' selected':'')+'>Nét 1080p · 15fps</option></select>':'');
   h+='</div><p class="hint" style="margin:10px 0 0">'+(logged?'Nên đeo tai nghe để mic không thu lại tiếng nhạc.':'Đăng nhập để bật mic nói chuyện.')+'</p>';
   h+=list.length?'<div class="vc-list">'+list.map(x=>'<div class="vc-u'+(x.m?' mu':'')+(VC.speaking.has(x.u)?' sp':'')+'" data-vc-user="'+esc(x.u)+'"><div class="vc-w">'+rmAva(x.u,'vc-av')+(x.m?'<span class="vc-mu">'+RM_IC.micoff+'</span>':'')+'</div><span>'+esc(x.u===VC.me?'Bạn':x.u)+'</span></div>').join('')+'</div>':'<p class="hint" style="margin:10px 0 0">Chưa có ai bật mic. Bạn có thể là người đầu tiên.</p>';
   box.innerHTML=h;
@@ -7391,19 +7405,70 @@ function vcMsg(m){
     else if(m.data.type==='answer'){const p=VC.peers[m.from];if(p&&p.pc.signalingState==='have-local-offer')p.pc.setRemoteDescription({type:'answer',sdp:m.data.sdp}).catch(()=>vcClosePeer(m.from))}
   }else if(m.type==='leave')vcClosePeer(m.user);
 }
+/* Chia sẻ màn hình: các đường hình/tiếng được tạo sẵn cùng voice, bật/tắt không cần nối lại */
+const VC_Q={smooth:{w:1280,h:720,fps:30,br:2500000,hint:'motion',keep:'maintain-framerate'},sharp:{w:1920,h:1080,fps:15,br:3000000,hint:'detail',keep:'maintain-resolution'}};
+function vcScreenBox(user,track){
+  const box=$('vcScreens');if(!box)return null;
+  const w=document.createElement('figure'),c=document.createElement('figcaption'),v=document.createElement('video');
+  w.hidden=true;w.style.cssText='margin:0 0 12px';c.textContent='🖥️ '+(user===VC.me?'Màn hình của bạn':'Màn hình của '+user)+' (bấm để phóng to) ';
+  v.autoplay=true;v.muted=true;v.setAttribute('playsinline','');v.style.cssText='width:100%;border-radius:12px;background:#000;cursor:pointer';
+  v.onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else if(v.requestFullscreen)v.requestFullscreen()};
+  w.append(c,v);box.appendChild(w);v.srcObject=new MediaStream([track]);v.play().catch(()=>{});return w;
+}
+function vcTune(p){
+  if(!VC.screen)return;const q=VC_Q[VC.q]||VC_Q.smooth,n=Math.max(1,Object.keys(VC.peers).length);
+  [[p.vs,Math.min(q.br,Math.round(7000000/n))],[p.as,128000]].forEach(([s,br])=>{if(!s)return;
+    const prm=s.getParameters();if(!prm.encodings||!prm.encodings.length)return;
+    prm.encodings[0].maxBitrate=br;if(s===p.vs)prm.degradationPreference=q.keep;s.setParameters(prm).catch(()=>{})});
+}
+const vcTell=p=>{if(p.dc&&p.dc.readyState==='open')p.dc.send(VC.screen?'on':'off')};
+async function vcFeed(p){
+  const s=VC.screen;
+  try{if(p.vs)await p.vs.replaceTrack(s?s.getVideoTracks()[0]:null);if(p.as)await p.as.replaceTrack(s&&s.getAudioTracks()[0]||null)}catch(e){}
+  vcTune(p);vcTell(p);
+}
+function vcStopScreen(render){
+  if(!VC.screen)return;VC.screen.getTracks().forEach(t=>t.stop());VC.screen=null;
+  if(VC.self){VC.self.remove();VC.self=null}
+  Object.values(VC.peers).forEach(vcFeed);if(render)vcRender();
+}
+async function vcScreen(){
+  if(!VC.on||VC.picking)return;if(VC.screen)return vcStopScreen(true);
+  const room=VC.room,q=VC_Q[VC.q]||VC_Q.smooth;let st;VC.picking=true;
+  try{st=await navigator.mediaDevices.getDisplayMedia({video:{width:{max:q.w},height:{max:q.h},frameRate:{ideal:q.fps,max:q.fps}},audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false},selfBrowserSurface:'exclude',systemAudio:'include'})}
+  catch(e){if(!e||e.name!=='NotAllowedError')toast('Không chia sẻ được màn hình.',false);return}
+  finally{VC.picking=false}
+  if(!VC.on||VC.room!==room){st.getTracks().forEach(t=>t.stop());return}
+  const v=st.getVideoTracks()[0];try{v.contentHint=q.hint}catch(e){}
+  VC.screen=st;v.onended=()=>vcStopScreen(true);
+  VC.self=vcScreenBox(VC.me,v);if(VC.self)VC.self.hidden=false;
+  Object.values(VC.peers).forEach(vcFeed);vcRender();
+  if(!st.getAudioTracks().length)toast('Chưa có tiếng stream. Muốn phát tiếng, chia sẻ lại một tab và tích "Chia sẻ âm thanh".',false);
+}
+/* Người xem: chỉ hiện khung khi bên kia đang chia sẻ, kèm thanh âm lượng stream */
+function vcLive(p,on){
+  if(!p.video)return;p.video.hidden=!on;
+  if(on&&p.sound){p.sound.play().catch(()=>{});
+    if(!p.video.querySelector('input')){const r=document.createElement('input');r.type='range';r.min=0;r.max=1;r.step=.05;r.value=p.sound.volume;r.setAttribute('aria-label','Âm lượng stream');r.oninput=()=>{p.sound.volume=+r.value};p.video.querySelector('figcaption').append('🔊',r)}}
+  if(p.sound)p.sound.muted=!on;
+}
 function vcNewPeer(user){
   vcClosePeer(user);
   const pc=new RTCPeerConnection({iceServers:VC.ice}),p={pc,audio:null};
   VC.peers[user]=p;
+  p.dc=pc.createDataChannel('screen',{negotiated:true,id:0});p.dc.onopen=()=>vcTell(p);p.dc.onmessage=e=>{if(VC.peers[user]===p){p.live=e.data==='on';vcLive(p,p.live)}};
   VC.stream.getTracks().forEach(t=>pc.addTrack(t,VC.stream));
   pc.ontrack=e=>{
     if(VC.peers[user]!==p)return;
+    if(e.track.kind==='video'){if(p.video)p.video.remove();p.video=vcScreenBox(user,e.track);vcLive(p,p.live);return}
+    if(pc.getTransceivers().filter(t=>t.receiver.track.kind==='audio').indexOf(e.transceiver)>0){
+      const a=document.createElement('audio');a.autoplay=true;a.muted=!p.live;a.srcObject=new MediaStream([e.track]);const box=$('vcAudio');if(box)box.appendChild(a);p.sound=a;vcLive(p,p.live);return}
     if(!p.audio){const a=document.createElement('audio');a.autoplay=true;a.setAttribute('playsinline','');const box=$('vcAudio');if(box)box.appendChild(a);p.audio=a}
     p.audio.srcObject=e.streams[0];
     p.audio.play().catch(()=>{});
     vcWatch(user,e.streams[0]);
   };
-  pc.onconnectionstatechange=()=>{if(pc.connectionState==='failed'&&VC.peers[user]===p){vcClosePeer(user);toast('Không nối được âm thanh với '+user+'. Mạng của một trong hai bên có thể đang chặn kết nối trực tiếp.',false)}};
+  pc.onconnectionstatechange=()=>{if(pc.connectionState==='connected')vcTune(p);if(pc.connectionState==='failed'&&VC.peers[user]===p){vcClosePeer(user);toast('Không nối được âm thanh với '+user+'. Mạng của một trong hai bên có thể đang chặn kết nối trực tiếp.',false)}};
   return p;
 }
 function vcGathered(pc){return new Promise(ok=>{
@@ -7417,6 +7482,8 @@ const vcSignal=(to,d)=>api('POST','/api/rooms/'+encodeURIComponent(VC.room)+'/vo
 async function vcCall(user){
   const p=vcNewPeer(user),pc=p.pc;
   try{
+    p.vs=pc.addTransceiver('video',{direction:'sendrecv'}).sender;p.as=pc.addTransceiver('audio',{direction:'sendrecv'}).sender;
+    await vcFeed(p);
     await pc.setLocalDescription(await pc.createOffer());
     await vcGathered(pc);
     if(VC.peers[user]!==p)return;
@@ -7428,6 +7495,8 @@ async function vcAnswer(user,desc){
   const p=vcNewPeer(user),pc=p.pc;
   try{
     await pc.setRemoteDescription({type:'offer',sdp:desc.sdp});
+    pc.getTransceivers().forEach(t=>{const video=t.receiver.track.kind==='video';if(!video&&t.sender.track)return;t.direction='sendrecv';if(video)p.vs=t.sender;else p.as=t.sender});
+    await vcFeed(p);
     await pc.setLocalDescription(await pc.createAnswer());
     await vcGathered(pc);
     if(VC.peers[user]!==p)return;
@@ -7436,7 +7505,7 @@ async function vcAnswer(user,desc){
 }
 function vcClosePeer(user){
   const p=VC.peers[user];
-  if(p){delete VC.peers[user];try{p.pc.ontrack=null;p.pc.close()}catch(e){}if(p.audio){p.audio.srcObject=null;p.audio.remove()}}
+  if(p){delete VC.peers[user];try{p.pc.ontrack=null;p.pc.close()}catch(e){}if(p.audio){p.audio.srcObject=null;p.audio.remove()}if(p.video)p.video.remove();if(p.sound){p.sound.srcObject=null;p.sound.remove()}}
   const a=VC.ana[user];if(a){try{a.src.disconnect()}catch(e){}delete VC.ana[user]}
 }
 function vcMute(){
@@ -7468,6 +7537,7 @@ function vcLeave(){
   if(VC.es){VC.es.close();VC.es=null}
   Object.keys(VC.peers).forEach(vcClosePeer);
   vcStopStream();
+  vcStopScreen(false);
   if(VC.timer){clearInterval(VC.timer);VC.timer=null}
   Object.keys(VC.ana).forEach(u=>{try{VC.ana[u].src.disconnect()}catch(e){}});VC.ana={};
   if(VC.ctx){try{VC.ctx.close()}catch(e){}VC.ctx=null}
