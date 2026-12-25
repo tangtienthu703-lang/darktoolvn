@@ -7457,7 +7457,9 @@ function vcScreenBox(user,track){
   w.hidden=true;w.style.cssText='margin:0 0 12px';c.textContent='🖥️ '+(user===VC.me?'Màn hình của bạn':'Màn hình của '+user)+' (bấm để phóng to) ';
   v.autoplay=true;v.muted=true;v.setAttribute('playsinline','');v.style.cssText='width:100%;border-radius:12px;background:#000;cursor:pointer';
   v.onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else if(v.requestFullscreen)v.requestFullscreen()};
-  w.append(c,v);box.appendChild(w);v.srcObject=new MediaStream([track]);v.play().catch(()=>{});return w;
+  w.append(c,v);box.appendChild(w);v.srcObject=new MediaStream([track]);
+  track.addEventListener('unmute',()=>{v.play().catch(()=>{})});
+  v.play().catch(()=>{});return w;
 }
 function vcTune(p){
   if(!VC.screen)return;const q=VC_Q[VC.q]||VC_Q.fast,n=Math.max(1,Object.keys(VC.peers).length);
@@ -7468,7 +7470,8 @@ function vcTune(p){
 const vcTell=p=>{if(p.dc&&p.dc.readyState==='open')p.dc.send(VC.screen?'on':'off')};
 async function vcFeed(p){
   const s=VC.screen;
-  try{if(p.vs)await p.vs.replaceTrack(s?s.getVideoTracks()[0]:null);if(p.as)await p.as.replaceTrack(s&&s.getAudioTracks()[0]||null)}catch(e){}
+  if(p.vs)await p.vs.replaceTrack(s?s.getVideoTracks()[0]:null).catch(()=>{});
+  if(p.as)await p.as.replaceTrack(s&&s.getAudioTracks()[0]||null).catch(()=>{});
   vcTune(p);vcTell(p);
 }
 function vcStopScreen(render){
@@ -7485,13 +7488,16 @@ async function vcScreen(){
   if(!VC.on||VC.room!==room){st.getTracks().forEach(t=>t.stop());return}
   const v=st.getVideoTracks()[0];try{v.contentHint=q.hint}catch(e){}
   VC.screen=st;v.onended=()=>vcStopScreen(true);
-  VC.self=vcScreenBox(VC.me,v);if(VC.self)VC.self.hidden=false;
+  VC.self=vcScreenBox(VC.me,v);if(VC.self){VC.self.hidden=false;const sv=VC.self.querySelector('video');if(sv)sv.play().catch(()=>{})}
   Object.values(VC.peers).forEach(vcFeed);vcRender();
   if(!st.getAudioTracks().length)toast('Chưa có tiếng stream. Muốn phát tiếng, chia sẻ lại một tab và tích "Chia sẻ âm thanh".',false);
 }
 /* Người xem: chỉ hiện khung khi bên kia đang chia sẻ, kèm thanh âm lượng stream */
 function vcLive(p,on){
   if(!p.video)return;p.video.hidden=!on;
+  const sv=p.video.querySelector('video');
+  if(!on)p.vshown=false;
+  else if(sv&&p.vtrack&&!p.vshown){p.vshown=true;sv.srcObject=new MediaStream([p.vtrack]);sv.play().catch(()=>{})}
   if(on&&p.sound){p.sound.play().catch(()=>{});
     if(!p.video.querySelector('input')){const r=document.createElement('input');r.type='range';r.min=0;r.max=1;r.step=.05;r.value=p.sound.volume;r.setAttribute('aria-label','Âm lượng stream');r.oninput=()=>{p.sound.volume=+r.value};p.video.querySelector('figcaption').append('🔊',r)}}
   if(p.sound)p.sound.muted=!on;
@@ -7504,7 +7510,7 @@ function vcNewPeer(user){
   VC.stream.getTracks().forEach(t=>pc.addTrack(t,VC.stream));
   pc.ontrack=e=>{
     if(VC.peers[user]!==p)return;
-    if(e.track.kind==='video'){if(p.video)p.video.remove();p.video=vcScreenBox(user,e.track);vcLive(p,p.live);return}
+    if(e.track.kind==='video'){if(p.video)p.video.remove();p.vtrack=e.track;p.vshown=false;p.video=vcScreenBox(user,e.track);vcLive(p,p.live);return}
     if(pc.getTransceivers().filter(t=>t.receiver.track.kind==='audio').indexOf(e.transceiver)>0){
       const a=document.createElement('audio');a.autoplay=true;a.muted=!p.live;a.srcObject=new MediaStream([e.track]);const box=$('vcAudio');if(box)box.appendChild(a);p.sound=a;vcLive(p,p.live);return}
     if(!p.audio){const a=document.createElement('audio');a.autoplay=true;a.setAttribute('playsinline','');const box=$('vcAudio');if(box)box.appendChild(a);p.audio=a}
