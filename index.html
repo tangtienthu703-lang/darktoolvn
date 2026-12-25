@@ -7366,7 +7366,7 @@ function vcRender(){
   const d=RMS.state,list=(d&&d.voice)||[],logged=!!getTok();
   let h='<div class="rm-hd"><span class="rm-hd-t">'+RM_IC.mic+'Voice chat</span><span class="rm-hd-n">'+(list.length?list.length+'/8 người trong voice':'')+'</span></div><div class="rm-row">';
   if(!VC.on)h+='<button class="rm-b pri" type="button" data-vc="join"'+(logged&&!VC.busy?'':' disabled')+'>'+RM_IC.mic+(VC.busy?'Đang kết nối...':'Bật mic tham gia')+'</button>';
-  else h+='<button class="rm-b'+(VC.muted?' dan':'')+'" type="button" data-vc="mute">'+(VC.muted?RM_IC.micoff+'Bật tiếng mic':RM_IC.mic+'Tắt tiếng mic')+'</button><button class="rm-b" type="button" data-vc="leave">'+RM_IC.leave+'Rời voice</button>'+(navigator.mediaDevices&&navigator.mediaDevices.getDisplayMedia?'<button class="rm-b'+(VC.screen?' dan':'')+'" type="button" data-vc="screen">🖥️ '+(VC.screen?'Dừng chia sẻ':'Chia sẻ màn hình')+'</button><select class="rm-b" aria-label="Chất lượng chia sẻ" onchange="VC.q=this.value"'+(VC.screen?' disabled':'')+'><option value="smooth">Mượt 720p · 30fps</option><option value="sharp"'+(VC.q==='sharp'?' selected':'')+'>Nét 1080p · 15fps</option></select>':'');
+  else h+='<button class="rm-b'+(VC.muted?' dan':'')+'" type="button" data-vc="mute">'+(VC.muted?RM_IC.micoff+'Bật tiếng mic':RM_IC.mic+'Tắt tiếng mic')+'</button><button class="rm-b" type="button" data-vc="leave">'+RM_IC.leave+'Rời voice</button>'+(navigator.mediaDevices&&navigator.mediaDevices.getDisplayMedia?'<button class="rm-b'+(VC.screen?' dan':'')+'" type="button" data-vc="screen">🖥️ '+(VC.screen?'Dừng chia sẻ':'Chia sẻ màn hình')+'</button><select class="rm-b" aria-label="Chất lượng chia sẻ" onchange="VC.q=this.value"'+(VC.screen?' disabled':'')+'>'+[['fast','Mượt 720p · 60fps'],['ultra','Siêu mượt 1080p · 60fps'],['smooth','Tiết kiệm 720p · 30fps'],['sharp','Nét 1080p · 15fps']].map(([k,l])=>'<option value="'+k+'"'+((VC.q||'fast')===k?' selected':'')+'>'+l+'</option>').join('')+'</select>':'');
   h+='</div><p class="hint" style="margin:10px 0 0">'+(logged?'Nên đeo tai nghe để mic không thu lại tiếng nhạc.':'Đăng nhập để bật mic nói chuyện.')+'</p>';
   h+=list.length?'<div class="vc-list">'+list.map(x=>'<div class="vc-u'+(x.m?' mu':'')+(VC.speaking.has(x.u)?' sp':'')+'" data-vc-user="'+esc(x.u)+'"><div class="vc-w">'+rmAva(x.u,'vc-av')+(x.m?'<span class="vc-mu">'+RM_IC.micoff+'</span>':'')+'</div><span>'+esc(x.u===VC.me?'Bạn':x.u)+'</span></div>').join('')+'</div>':'<p class="hint" style="margin:10px 0 0">Chưa có ai bật mic. Bạn có thể là người đầu tiên.</p>';
   box.innerHTML=h;
@@ -7406,7 +7406,7 @@ function vcMsg(m){
   }else if(m.type==='leave')vcClosePeer(m.user);
 }
 /* Chia sẻ màn hình: các đường hình/tiếng được tạo sẵn cùng voice, bật/tắt không cần nối lại */
-const VC_Q={smooth:{w:1280,h:720,fps:30,br:2500000,hint:'motion',keep:'maintain-framerate'},sharp:{w:1920,h:1080,fps:15,br:3000000,hint:'detail',keep:'maintain-resolution'}};
+const VC_Q={fast:{w:1280,h:720,fps:60,br:4500000,hint:'motion',keep:'maintain-framerate'},ultra:{w:1920,h:1080,fps:60,br:8000000,hint:'motion',keep:'maintain-framerate'},smooth:{w:1280,h:720,fps:30,br:2500000,hint:'motion',keep:'maintain-framerate'},sharp:{w:1920,h:1080,fps:15,br:3000000,hint:'detail',keep:'maintain-resolution'}};
 function vcScreenBox(user,track){
   const box=$('vcScreens');if(!box)return null;
   const w=document.createElement('figure'),c=document.createElement('figcaption'),v=document.createElement('video');
@@ -7416,10 +7416,10 @@ function vcScreenBox(user,track){
   w.append(c,v);box.appendChild(w);v.srcObject=new MediaStream([track]);v.play().catch(()=>{});return w;
 }
 function vcTune(p){
-  if(!VC.screen)return;const q=VC_Q[VC.q]||VC_Q.smooth,n=Math.max(1,Object.keys(VC.peers).length);
-  [[p.vs,Math.min(q.br,Math.round(7000000/n))],[p.as,128000]].forEach(([s,br])=>{if(!s)return;
+  if(!VC.screen)return;const q=VC_Q[VC.q]||VC_Q.fast,n=Math.max(1,Object.keys(VC.peers).length);
+  [[p.vs,Math.min(q.br,Math.round(16000000/n))],[p.as,128000]].forEach(([s,br])=>{if(!s)return;
     const prm=s.getParameters();if(!prm.encodings||!prm.encodings.length)return;
-    prm.encodings[0].maxBitrate=br;if(s===p.vs)prm.degradationPreference=q.keep;s.setParameters(prm).catch(()=>{})});
+    prm.encodings[0].maxBitrate=br;if(s===p.vs)prm.encodings[0].maxFramerate=q.fps;if(s===p.vs)prm.degradationPreference=q.keep;s.setParameters(prm).catch(()=>{})});
 }
 const vcTell=p=>{if(p.dc&&p.dc.readyState==='open')p.dc.send(VC.screen?'on':'off')};
 async function vcFeed(p){
@@ -7434,7 +7434,7 @@ function vcStopScreen(render){
 }
 async function vcScreen(){
   if(!VC.on||VC.picking)return;if(VC.screen)return vcStopScreen(true);
-  const room=VC.room,q=VC_Q[VC.q]||VC_Q.smooth;let st;VC.picking=true;
+  const room=VC.room,q=VC_Q[VC.q]||VC_Q.fast;let st;VC.picking=true;
   try{st=await navigator.mediaDevices.getDisplayMedia({video:{width:{max:q.w},height:{max:q.h},frameRate:{ideal:q.fps,max:q.fps}},audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false},selfBrowserSurface:'exclude',systemAudio:'include'})}
   catch(e){if(!e||e.name!=='NotAllowedError')toast('Không chia sẻ được màn hình.',false);return}
   finally{VC.picking=false}
