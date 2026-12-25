@@ -6148,7 +6148,7 @@ async function refreshComm(){
 function bioCard(raw,accent,nitro){
   const m=String(raw||'').match(BIO_MARK),cls=m&&nitro?m[1]:'',text=bioPlain(raw);
   const st=accent?` style="--acc:${esc(accent)}"`:'';
-  return `<div class="bio-card"${st}><div class="bio-tag">Tiểu sử</div>${text?`<div class="bio-text">${cls?`<span class="chat-text ${cls}">${esc(text)}</span>`:esc(text)}</div>`:'<div class="bio-text bio-empty">Chưa có tiểu sử. Hãy giới thiệu bản thân bằng vài dòng ngắn gọn.</div>'}</div>`;
+  return `<div class="bio-card"${st}><div class="bio-tag">Tiểu sử</div>${text?`<div class="bio-text">${cls?`<span class="chat-text ${cls}">${profLinks(esc(text))}</span>`:profLinks(esc(text))}</div>`:'<div class="bio-text bio-empty">Chưa có tiểu sử. Hãy giới thiệu bản thân bằng vài dòng ngắn gọn.</div>'}</div>`;
 }
 const profData=()=>SRV.on?(MEP||{}):{...store.get('darktool_profile_'+me,{}),cover:store.get('darktool_cover_'+me,''),avatar:store.get('darktool_avatar_'+me,''),created:(getRec(me)||{}).created};
 /* ===== Đăng nhập Google ===== */
@@ -9849,7 +9849,7 @@ function histHTML(){
 ${rows||empty('Chưa có lịch sử. Hãy mở một công cụ để bắt đầu.')}`;
 }
 /* ===== Hồ sơ: hoàn thiện, huy hiệu, truy cập nhanh ===== */
-const profLinks=h=>h.replace(/https?:\/\/[^\s<"']+[^\s<"'.,!?)]/g,u=>'<a href="'+u+'" target="_blank" rel="noopener noreferrer" style="color:#60a5fa">'+u+'</a>');
+const profLinks=h=>h.replace(/https?:\/\/[^\s<"']+[^\s<"'.,!?)]/g,u=>'<a href="'+u+'" target="_blank" rel="noopener noreferrer" style="color:#60a5fa;-webkit-text-fill-color:#60a5fa;text-decoration:underline">'+u+'</a>');
 function profExtra(P){
   const used=uniq(hists().map(h=>h.id)),fav=favs(),posts=commAll().filter(x=>x.a===me).length;
   const todo=[['Tên hiển thị',P.name],['Ảnh đại diện',P.avatar],['Ảnh bìa',P.cover],['Tiểu sử',P.bio],['Website',P.web]],done=todo.filter(x=>x[1]).length,pc=done*20;
@@ -9898,7 +9898,7 @@ function profHTML(){
     <h2 class="prof-name"${accent?` style="color:${esc(accent)}"`:''}>${esc(name)}${vTag(me)}</h2><div class="role-row">${roleBadges(P.roles)}</div>
     <p class="prof-handle">@${esc(me)}</p>
     <div class="prof-meta"><span>${ic('calendar',14)} Tham gia ${esc(joined)}</span>${p.web?`<a href="${esc(p.web)}" target="_blank" rel="noopener">${ic('globe',14)} ${esc(p.web.replace(/^https?:\/\//,''))}</a>`:''}</div>
-    ${profLinks(bioCard(p.bio,accent,P.nitro))}
+    ${bioCard(p.bio,accent,P.nitro)}
     <div class="prof-stats">
       <a href="#/dashboard"><b>${TOOLS.length}</b><span>Công cụ có sẵn</span></a>
       <a href="#/history"><b>${uniq(hists().map(h=>h.id)).length}</b><span>Đã dùng</span></a>
