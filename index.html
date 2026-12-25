@@ -3653,10 +3653,69 @@ function devJsx(h){const camel=s=>s.startsWith('--')?s:s.replace(/-([a-z])/g,(_,
 const DEV_DOCKER={node:'FROM node:22-alpine\nWORKDIR /app\nCOPY package*.json ./\nRUN npm ci --omit=dev\nCOPY . .\nUSER node\nEXPOSE {P}\nCMD ["node", "server.js"]',python:'FROM python:3.13-slim\nWORKDIR /app\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\nCOPY . .\nRUN useradd -m app\nUSER app\nEXPOSE {P}\nCMD ["python", "app.py"]',go:'FROM golang:1.25-alpine AS build\nWORKDIR /src\nCOPY . .\nRUN CGO_ENABLED=0 go build -o /app .\n\nFROM alpine:3.22\nCOPY --from=build /app /app\nUSER nobody\nEXPOSE {P}\nCMD ["/app"]',static:'FROM nginx:alpine\nCOPY . /usr/share/nginx/html\nEXPOSE 80'};
 const DEV_GIT=['Tạo nhánh mới và chuyển sang | git switch -c ten-nhanh','Sửa tin nhắn commit cuối | git commit --amend -m "noi dung"','Bỏ commit cuối, giữ thay đổi | git reset --soft HEAD~1','Đảo ngược commit đã push | git revert <hash>','Cất tạm thay đổi | git stash push -u','Lấy lại thay đổi đã cất | git stash pop','Bỏ file khỏi staging | git restore --staged <file>','Hủy thay đổi của file (mất hẳn) | git restore <file>','Xem lịch sử gọn | git log --oneline --graph --all','Cập nhật kiểu rebase | git pull --rebase','Xóa nhánh đã merge | git branch -d ten-nhanh','Xóa nhánh trên remote | git push origin --delete ten-nhanh','Lấy một commit từ nhánh khác | git cherry-pick <hash>','Tìm lại commit bị mất | git reflog','Ai sửa dòng này | git blame <file>','Ngừng theo dõi file, giữ trên máy | git rm --cached <file>','Gắn tag phiên bản | git tag -a v1.0.0 -m "v1.0.0"','Đổi địa chỉ remote | git remote set-url origin <url>'];
 /* ===== DARKCODE: trình viết code kiểu VS Code ===== */
+/* Bài học từng dòng cho DarkCode: [mã, giải thích] */
+const IDE_LESSONS={
+'hoc.html':['1. HTML: khung trang',[
+['<!doctype html>','Báo cho trình duyệt đây là trang HTML5.'],
+['<html lang="vi">','Thẻ gốc của trang, lang="vi" cho biết nội dung là tiếng Việt.'],
+['<head>','Phần đầu: chứa thông tin về trang, không hiển thị trực tiếp.'],
+['  <meta charset="utf-8">','Dùng bảng mã UTF-8 để chữ có dấu hiện đúng.'],
+['  <meta name="viewport" content="width=device-width, initial-scale=1">','Giúp trang co vừa màn hình điện thoại.'],
+['  <title>Trang đầu tiên</title>','Tên hiện trên tab trình duyệt.'],
+['  <link rel="stylesheet" href="hoc.css">','Nối file CSS để trang trí.'],
+['</head>','Đóng phần đầu.'],
+['<body>','Phần thân: mọi thứ người xem nhìn thấy.'],
+['  <h1>Xin chào</h1>','Tiêu đề lớn nhất.'],
+['  <p id="msg">Bạn chưa bấm nút.</p>','Một đoạn văn, id="msg" để JavaScript tìm được nó.'],
+['  <button id="btn">Bấm vào đây</button>','Một nút bấm.'],
+['  <script src="hoc.js"><\/script>','Nạp JavaScript sau khi các thẻ ở trên đã có.'],
+['</body>','Đóng phần thân.'],
+['</html>','Kết thúc trang.']]],
+'hoc.css':['2. CSS (style): trang trí',[
+['body {','Chọn phần thân trang để đặt kiểu.'],
+['  font-family: sans-serif;','Dùng phông chữ không chân.'],
+['  text-align: center;','Căn giữa nội dung chữ.'],
+['  background: #0f172a;','Màu nền xanh đen.'],
+['  color: white;','Màu chữ trắng.'],
+['}','Đóng khối của body.'],
+['button {','Chọn mọi nút bấm.'],
+['  padding: 12px 24px;','Khoảng đệm trên dưới 12px, trái phải 24px.'],
+['  border: 0;','Bỏ viền mặc định.'],
+['  border-radius: 8px;','Bo tròn góc.'],
+['  cursor: pointer;','Con trỏ thành hình bàn tay.'],
+['}','Đóng khối của button.']]],
+'hoc.js':['3. JavaScript: tương tác',[
+['const btn = document.querySelector("#btn");','Tìm nút có id="btn" và lưu vào biến btn.'],
+['const msg = document.querySelector("#msg");','Tìm đoạn văn có id="msg".'],
+['let count = 0;','Biến đếm số lần bấm, bắt đầu từ 0.'],
+['btn.addEventListener("click", () => {','Khi nút được bấm thì chạy đoạn bên trong.'],
+['  count++;','Tăng biến đếm thêm 1.'],
+['  msg.textContent = `Bạn đã bấm ${count} lần`;','Đổi chữ trong đoạn văn, ${count} được thay bằng số.'],
+['  console.log(count);','In số ra console để kiểm tra.'],
+['});','Đóng hàm và lệnh lắng nghe sự kiện.']]],
+'server.js':['4. Server: Node.js',[
+['const http = require("node:http");','Nạp thư viện HTTP có sẵn của Node.js.'],
+['const server = http.createServer((req, res) => {','Tạo server. req là yêu cầu gửi đến, res là phản hồi trả về.'],
+['  if (req.url === "/api/hello") {','Nếu khách gọi đường dẫn /api/hello.'],
+['    res.writeHead(200, { "Content-Type": "application/json" });','Trả mã 200 (thành công), dữ liệu kiểu JSON.'],
+['    return res.end(JSON.stringify({ message: "Xin chào" }));','Gửi dữ liệu rồi kết thúc.'],
+['  }','Đóng khối if.'],
+['  res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });','Đường dẫn khác thì trả mã 404.'],
+['  res.end("Không tìm thấy");','Gửi thông báo cho khách.'],
+['});','Đóng phần tạo server.'],
+['server.listen(3000, () => console.log("http://localhost:3000"));','Mở server ở cổng 3000. Chạy trên máy bằng lệnh: node server.js']]]};
 const IDE_UI=`<div id="ide"><style>
 #ide{position:relative;background:#1e1e1e;color:#ccc;border:1px solid #333;border-radius:10px;overflow:hidden;font:13px system-ui,sans-serif}
 #ide .ide-bar{display:flex;flex-wrap:wrap;gap:6px;padding:6px 8px;background:#2d2d2d;align-items:center}
 #ide button{background:#3c3c3c;color:#eee;border:0;border-radius:5px;padding:6px 10px;cursor:pointer;font:inherit}
+#ide select,#ide #ideFind{background:#3c3c3c;color:#eee;border:0;border-radius:5px;padding:6px;font:inherit}
+#ide #ideTabs{display:flex;overflow-x:auto;background:#252526}
+#ide #ideTabs span{display:flex;flex:none;border-right:1px solid #1e1e1e}
+#ide #ideTabs button{background:none;border-radius:0}
+#ide #ideTabs span.on{background:#1e1e1e;box-shadow:inset 0 2px #007acc}
+#ide #ideHits{max-height:150px;overflow:auto;background:#181818}
+#ide #ideHits button{display:block;width:100%;text-align:left;background:none}
+#ide:fullscreen{overflow:auto}
 #ide .ide-main{display:flex;height:440px}
 #ide .ide-side{width:170px;flex:none;background:#252526;overflow:auto;padding:6px 0}
 #ide .ide-side button{display:block;width:100%;text-align:left;background:none;border-radius:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -3666,13 +3725,24 @@ const IDE_UI=`<div id="ide"><style>
 #ide #ideTa{background:#1e1e1e;color:#d4d4d4;padding:10px;font:14px/1.5 Consolas,monospace;resize:none;outline:0;white-space:pre;tab-size:2}
 #ide .ide-st{background:#007acc;color:#fff;padding:3px 10px}
 #ide #ideView{width:100%;height:300px;border:0;background:#fff;display:block}
+#ide #ideLearn{padding:8px 10px;background:#202a3a}
+#ide #ideCode{margin:8px 0 4px;padding:8px;background:#111;color:#9cdcfe;white-space:pre-wrap;font:13px Consolas,monospace}
+#ide #ideWhy{margin:0;color:#eee}
+#ide #ideView[hidden]{display:none}
 #ide #ideLog{margin:0;padding:8px 10px;max-height:160px;min-height:60px;overflow:auto;background:#181818;color:#d4d4d4;white-space:pre-wrap;font:12px Consolas,monospace}
 @media(max-width:600px){#ide .ide-side{width:110px}}
 </style>
 <div id="ideGate" style="position:absolute;inset:0;z-index:5;background:#1e1e1e;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;text-align:center;padding:20px"><p id="ideMsg">Đang tải trình soạn code...</p><button id="ideRetry" hidden>Thử lại</button></div>
 <div class="ide-bar"><button id="ideNew">+ File mới</button><button id="ideRen">Đổi tên</button><button id="ideDel">Xóa</button><button id="ideOpen">Mở file</button><button id="ideSave">Tải file</button><button id="ideRun" style="background:#0e7a3c">▶ Chạy</button><input type="file" id="idePick" hidden></div>
+<div class="ide-bar"><button id="ideGuide" style="background:#7c3aed">📘 Hướng dẫn</button><button id="ideFmt">Định dạng</button><button id="ideZip">Tải dự án (.zip)</button><button id="ideTheme">Sáng/Tối</button><button id="ideMinus" aria-label="Chữ nhỏ hơn">A−</button><button id="idePlus" aria-label="Chữ to hơn">A+</button><button id="ideWrap">Xuống dòng</button><button id="ideFull">Toàn màn hình</button><label><input type="checkbox" id="ideAuto"> Tự chạy</label><select id="ideTpl" aria-label="Thêm file mẫu"><option value="">+ File mẫu</option><option value="app.js">JavaScript fetch API</option><option value="form.html">Form HTML</option><option value="grid.css">Lưới CSS</option></select><input id="ideFind" type="search" placeholder="Tìm trong dự án..." aria-label="Tìm trong dự án"></div>
+<div id="ideLearn" hidden><select id="ideLesson" aria-label="Chọn bài học"></select> <button id="idePrev">◀ Dòng trước</button> <button id="ideNext">Viết dòng tiếp ▶</button> <button id="ideTry">Chạy thử</button> <span id="ideStep"></span><pre id="ideCode"></pre><p id="ideWhy"></p></div><div id="ideHits" hidden></div><div id="ideTabs"></div>
 <div class="ide-main"><div class="ide-side" id="ideList"></div><div class="ide-ed"><textarea id="ideTa" spellcheck="false" aria-label="Trình soạn code"></textarea></div></div>
 <div class="ide-st" id="ideStat"></div><iframe id="ideView" sandbox="allow-scripts allow-modals" title="Xem trước" hidden></iframe><pre id="ideLog">Console: bấm ▶ Chạy (Ctrl+Enter).</pre></div>`;
+function ideZip(files){const enc=new TextEncoder(),crc=d=>{let c=~0;for(const b of d){c^=b;for(let k=0;k<8;k++)c=c>>>1^(0xEDB88320&-(c&1))}return ~c>>>0};
+ const le=(...f)=>{const o=[];f.forEach(([v,n])=>{for(let i=0;i<n;i++)o.push(v>>>8*i&255)});return new Uint8Array(o)};const parts=[],dir=[];let off=0,size=0,count=0;
+ for(const [name,text] of Object.entries(files)){const n=enc.encode(name),d=enc.encode(text),c=crc(d),m=[[20,2],[0x800,2],[0,2],[0,2],[33,2],[c,4],[d.length,4],[d.length,4],[n.length,2],[0,2]];
+  const h=le([0x04034b50,4],...m),e=le([0x02014b50,4],[20,2],...m,[0,2],[0,2],[0,2],[0,4],[off,4]);parts.push(h,n,d);dir.push(e,n);off+=h.length+n.length+d.length;size+=e.length+n.length;count++}
+ return new Blob([...parts,...dir,le([0x06054b50,4],[0,2],[0,2],[count,2],[count,2],[size,4],[off,4],[0,2])],{type:'application/zip'})}
 function initIde(){
  const KEY='darktool_ide_'+(typeof me!=='undefined'&&me||'guest'),LANG={html:'html',css:'css',js:'javascript',ts:'typescript',json:'json',py:'python',md:'markdown',sql:'sql',java:'java',c:'c',cpp:'cpp',cs:'csharp',php:'php',go:'go',sh:'shell',xml:'xml',yml:'yaml'};
  let st=store.get(KEY,null);
@@ -3680,12 +3750,13 @@ function initIde(){
  const own=n=>Object.prototype.hasOwnProperty.call(st.files,n),ta=$('ideTa'),root=$('ide');let ed=null,mon=null,models={};
  const lang=n=>LANG[n.split('.').pop().toLowerCase()]||'plaintext';
  const stat=m=>{$('ideStat').textContent=st.cur+' · '+lang(st.cur)+(m?' · '+m:'')};
- const save=()=>{store.set(KEY,st);stat('Đã lưu')};
- const model=n=>models[n]||(models[n]=(()=>{const m=mon.editor.createModel(st.files[n],lang(n));m.onDidChangeContent(()=>{st.files[n]=m.getValue();save()});return m})());
- const show=()=>{const l=$('ideList');l.textContent='';Object.keys(st.files).sort().forEach(n=>{const b=document.createElement('button');b.textContent=n;b.className=n===st.cur?'on':'';b.onclick=()=>{st.cur=n;show();save()};l.appendChild(b)});if(ed)ed.setModel(model(st.cur));else ta.value=st.files[st.cur];stat()};
+ const save=()=>{store.set(KEY,st);stat('Đã lưu')};const edited=()=>{save();changed()};
+ const model=n=>models[n]||(models[n]=(()=>{const m=mon.editor.createModel(st.files[n],lang(n));m.onDidChangeContent(()=>{st.files[n]=m.getValue();edited()});return m})());
+ const show=()=>{const l=$('ideList');l.textContent='';Object.keys(st.files).sort().forEach(n=>{const b=document.createElement('button');b.textContent=n;b.className=n===st.cur?'on':'';b.onclick=()=>{st.cur=n;show();save()};l.appendChild(b)});if(ed)ed.setModel(model(st.cur));else ta.value=st.files[st.cur];tabs();stat()};
+ const tabs=()=>{st.open=(st.open||[]).filter(own);if(!st.open.includes(st.cur))st.open.push(st.cur);const t=$('ideTabs');t.textContent='';st.open.forEach(n=>{const w=document.createElement('span'),b=document.createElement('button'),x=document.createElement('button');w.className=n===st.cur?'on':'';b.textContent=n;b.onclick=()=>{st.cur=n;show();save()};x.textContent='×';x.setAttribute('aria-label','Đóng '+n);x.onclick=()=>{if(st.open.length<2)return;st.open=st.open.filter(y=>y!==n);if(st.cur===n)st.cur=st.open[st.open.length-1];show();save()};w.append(b,x);t.appendChild(w)})};
  const drop=n=>{if(models[n]){models[n].dispose();delete models[n]}delete st.files[n]};
  const ask=(msg,def)=>{const n=(prompt(msg,def)||'').trim();if(!n)return '';if(!/^[\w.-]{1,60}$/.test(n)||n==='__proto__'){alert('Tên file chỉ gồm chữ không dấu, số, dấu . _ -');return ''}if(own(n)){alert('File đã tồn tại');return ''}return n};
- ta.oninput=()=>{st.files[st.cur]=ta.value;save()};
+ ta.oninput=()=>{st.files[st.cur]=ta.value;edited()};
  ta.onkeydown=e=>{if(e.key==='Tab'&&!e.shiftKey){e.preventDefault();ta.setRangeText('  ',ta.selectionStart,ta.selectionEnd,'end');ta.oninput()}};
  $('ideNew').onclick=()=>{const n=ask('Tên file mới (vd: app.js)','');if(n){st.files[n]='';st.cur=n;show();save()}};
  $('ideRen').onclick=()=>{const o=st.cur,n=ask('Tên mới',o);if(n){const v=st.files[o];drop(o);st.files[n]=v;st.cur=n;show();save()}};
@@ -3702,6 +3773,27 @@ function initIde(){
    h=h.replace(/<link[^>]*href=["']([^"']+)["'][^>]*>/gi,(m,n)=>own(n)?'<style>'+st.files[n]+'</style>':m).replace(/<script[^>]*src=["']([^"']+)["'][^>]*><\/script>/gi,(m,n)=>own(n)?js(st.files[n]):m)}
   const d=h.match(/^\s*<!doctype[^>]*>/i);view.srcdoc=d?d[0]+hook+h.slice(d[0].length):hook+h};
  $('ideRun').onclick=run;
+ const sel=$('ideLesson');let step=0;Object.entries(IDE_LESSONS).forEach(([f,l])=>sel.add(new Option(l[0],f)));
+ const info=()=>{const L=IDE_LESSONS[sel.value][1];$('ideStep').textContent=step+'/'+L.length+' · file '+sel.value;$('ideCode').textContent=step?L[step-1][0]:'';$('ideWhy').textContent=step?L[step-1][1]:'Bấm "Viết dòng tiếp" để bắt đầu.';$('idePrev').disabled=!step;$('ideNext').disabled=step===L.length;$('ideTry').hidden=sel.value==='server.js'};
+ const put=(f,text)=>{st.files[f]=text;if(models[f])models[f].setValue(text);st.cur=f;show();save()};
+ const text=(f,n)=>IDE_LESSONS[f][1].slice(0,n).map(x=>x[0]).join('\n');
+ const move=d=>{const f=sel.value,next=step+d;if(own(f)&&st.files[f]!==text(f,step)&&!confirm('File '+f+' đã được sửa. Ghi đè bằng nội dung bài học?'))return;step=next;put(f,text(f,step));info()};
+ $('ideNext').onclick=()=>move(1);$('idePrev').onclick=()=>move(-1);
+ sel.onchange=()=>{const f=sel.value,L=IDE_LESSONS[f][1];step=0;if(own(f))for(let i=L.length;i>0;i--)if(st.files[f]===text(f,i)){step=i;break}info()};
+ $('ideGuide').onclick=()=>{$('ideLearn').hidden=!$('ideLearn').hidden;sel.onchange()};
+ $('ideTry').onclick=()=>{if(!own('hoc.html'))return alert('Hãy viết bài HTML trước.');st.cur='hoc.html';show();run()};
+ st.opt=Object.assign({light:false,size:14,wrap:false,auto:false},st.opt);let autoT=0;
+ const apply=()=>{const o=st.opt;ta.style.fontSize=o.size+'px';ta.style.whiteSpace=o.wrap?'pre-wrap':'pre';if(ed){ed.updateOptions({fontSize:o.size,wordWrap:o.wrap?'on':'off'});if(mon.editor.setTheme)mon.editor.setTheme(o.light?'vs':'vs-dark')}};
+ const opt=f=>()=>{f(st.opt);apply();save()};
+ $('ideTheme').onclick=opt(o=>o.light=!o.light);$('ideMinus').onclick=opt(o=>o.size=Math.max(10,o.size-1));$('idePlus').onclick=opt(o=>o.size=Math.min(28,o.size+1));$('ideWrap').onclick=opt(o=>o.wrap=!o.wrap);
+ $('ideAuto').checked=st.opt.auto;$('ideAuto').onchange=e=>opt(o=>o.auto=e.target.checked)();
+ const changed=()=>{clearTimeout(autoT);if(st.opt.auto)autoT=setTimeout(()=>{if(root.isConnected&&$('ideGate').hidden&&['html','css','js'].includes(st.cur.split('.').pop()))run()},800)};
+ $('ideFmt').onclick=()=>{const a=ed&&ed.getAction&&ed.getAction('editor.action.formatDocument');if(a&&a.isSupported())a.run();else stat('Chưa hỗ trợ định dạng loại file này')};
+ $('ideFull').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else if(root.requestFullscreen)root.requestFullscreen()};
+ const TPL={'app.js':"async function main() {\n  const res = await fetch('https://jsonplaceholder.typicode.com/todos/1');\n  if (!res.ok) throw new Error(res.status);\n  console.log(await res.json());\n}\nmain();\n",'form.html':'<form>\n  <label>Email <input type="email" required></label>\n  <button>Gửi</button>\n</form>\n','grid.css':'.grid {\n  display: grid;\n  gap: 16px;\n  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));\n}\n'};
+ $('ideTpl').onchange=e=>{const k=e.target.value;e.target.value='';if(!k)return;if(!own(k))st.files[k]=TPL[k];st.cur=k;show();save()};
+ $('ideFind').oninput=e=>{const q=e.target.value.toLowerCase(),box=$('ideHits');box.textContent='';box.hidden=!q;if(!q)return;let n=0;Object.keys(st.files).sort().forEach(f=>st.files[f].split('\n').forEach((line,i)=>{if(n>=100||!line.toLowerCase().includes(q))return;n++;const b=document.createElement('button');b.textContent=f+':'+(i+1)+'  '+line.trim().slice(0,100);b.onclick=()=>{st.cur=f;show();if(ed&&ed.revealLineInCenter){ed.revealLineInCenter(i+1);ed.setPosition({lineNumber:i+1,column:1});ed.focus()}};box.appendChild(b)}));if(!n)box.textContent='Không tìm thấy'};
+ $('ideZip').onclick=()=>{const url=URL.createObjectURL(ideZip(st.files)),a=document.createElement('a');a.href=url;a.download='darkcode-project.zip';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
  root.onkeydown=e=>{if(!(e.ctrlKey||e.metaKey))return;if(e.key==='Enter'){e.preventDefault();run()}else if(e.key.toLowerCase()==='s'){e.preventDefault();save()}};
  const onMsg=e=>{const v=$('ideView');if(!v){removeEventListener('message',onMsg);return}if(e.source===v.contentWindow&&e.data&&e.data.ide)$('ideLog').textContent+=(e.data.t==='log'?'':'['+e.data.t+'] ')+String(e.data.m).slice(0,2000)+'\n'};
  addEventListener('message',onMsg);
@@ -3710,7 +3802,7 @@ function initIde(){
  const fr=document.createElement('iframe');fr.id='ideFrame';fr.title='Trình soạn code';fr.style.visibility='hidden';
  const base='https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min';
  window.ideReady=(w)=>{if(!fr.isConnected)return;mon=w.monaco;ed=mon.editor.create(w.document.getElementById('e'),{model:model(st.cur),theme:'vs-dark',automaticLayout:true,fontSize:14});
-  ed.addCommand(mon.KeyMod.CtrlCmd|mon.KeyCode.Enter,run);ed.addCommand(mon.KeyMod.CtrlCmd|mon.KeyCode.KeyS,save);fr.style.visibility='';ta.hidden=true;stat('Monaco');if(navigator.onLine)lock('')};
+  ed.addCommand(mon.KeyMod.CtrlCmd|mon.KeyCode.Enter,run);ed.addCommand(mon.KeyMod.CtrlCmd|mon.KeyCode.KeyS,save);fr.style.visibility='';ta.hidden=true;apply();if(ed.onDidChangeCursorPosition)ed.onDidChangeCursorPosition(e=>stat('Dòng '+e.position.lineNumber+', cột '+e.position.column));stat('Monaco');if(navigator.onLine)lock('')};
  fr.srcdoc='<!doctype html><meta charset="utf-8"><style>html,body,#e{margin:0;height:100%;overflow:hidden}</style><div id="e"></div><script src="'+base+'/vs/loader.js"><\/script><script>window.MonacoEnvironment={getWorkerUrl:()=>"data:text/javascript;charset=utf-8,"+encodeURIComponent("self.MonacoEnvironment={baseUrl:\''+base+'/\'};importScripts(\''+base+'/vs/base/worker/workerMain.js\');")};if(window.require)require.config({paths:{vs:"'+base+'/vs"}});if(window.require)require(["vs/editor/editor.main"],()=>parent.ideReady(window))<\/script>';
  ta.parentNode.appendChild(fr);
  // Bắt buộc có mạng: khóa toàn bộ khi mất mạng hoặc chưa tải được trình soạn
