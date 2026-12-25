@@ -1371,7 +1371,7 @@ html[data-accent="navy"]{--grad:linear-gradient(135deg,var(--violet),var(--blue)
             <a class="am-item" href="#/packs"><span class="fi" data-ic="layers" data-s="16"></span>Gói tool (xuất/nhập)</a>
             <a class="am-item" href="#/os"><span class="fi" data-ic="layers" data-s="16"></span>DarkTool OS</a>
             <a class="am-item" href="#/devstudio"><span class="fi" data-ic="pen" data-s="16"></span>Dark Dev Studio</a>
-            <a class="am-item" href="#/tool/darkcode"><span class="fi" data-ic="pen" data-s="16"></span>DarkCode (viết code)</a>
+            <a class="am-item" href="#/aihub"><span class="fi" data-ic="sparkle" data-s="16"></span>AI Hub</a>
 <a class="am-item" href="#/gaming"><span class="fi" data-ic="sparkle" data-s="16"></span>Dark Gaming Center</a>
             <a class="am-item" href="#/apps"><span class="fi" data-ic="layers" data-s="16"></span>Ứng dụng máy tính</a>
             <a class="am-item" href="#/donate"><span class="fi" data-ic="heart" data-s="16"></span>Ủng hộ</a>
@@ -3743,14 +3743,20 @@ function ideZip(files){const enc=new TextEncoder(),crc=d=>{let c=~0;for(const b 
  for(const [name,text] of Object.entries(files)){const n=enc.encode(name),d=enc.encode(text),c=crc(d),m=[[20,2],[0x800,2],[0,2],[0,2],[33,2],[c,4],[d.length,4],[d.length,4],[n.length,2],[0,2]];
   const h=le([0x04034b50,4],...m),e=le([0x02014b50,4],[20,2],...m,[0,2],[0,2],[0,2],[0,4],[off,4]);parts.push(h,n,d);dir.push(e,n);off+=h.length+n.length+d.length;size+=e.length+n.length;count++}
  return new Blob([...parts,...dir,le([0x06054b50,4],[0,2],[0,2],[count,2],[count,2],[size,4],[off,4],[0,2])],{type:'application/zip'})}
-function initIde(){
+/* Lưu dự án vào IndexedDB để chứa được file lớn */
+function ideDb(mode,fn){return new Promise((ok,no)=>{const o=indexedDB.open('darktool_ide',1);o.onupgradeneeded=()=>o.result.createObjectStore('p');o.onerror=()=>no(o.error);o.onsuccess=()=>{const db=o.result,t=db.transaction('p',mode),q=fn(t.objectStore('p'));t.oncomplete=()=>{db.close();ok(q.result)};t.onabort=t.onerror=()=>{db.close();no(t.error)}}})}
+async function initIde(){
  const KEY='darktool_ide_'+(typeof me!=='undefined'&&me||'guest'),LANG={html:'html',css:'css',js:'javascript',ts:'typescript',json:'json',py:'python',md:'markdown',sql:'sql',java:'java',c:'c',cpp:'cpp',cs:'csharp',php:'php',go:'go',sh:'shell',xml:'xml',yml:'yaml'};
- let st=store.get(KEY,null);
+ let st=null;const host=$('ide');try{st=await ideDb('readonly',o=>o.get(KEY))}catch(e){}
+ if(!host.isConnected)return;if(!st)st=store.get(KEY,null);
  if(!st||!st.files||!Object.keys(st.files).length)st={cur:'index.html',files:{'index.html':'<!doctype html>\n<html>\n<head>\n  <link rel="stylesheet" href="style.css">\n</head>\n<body>\n  <h1>Xin chào DarkCode</h1>\n  <script src="script.js"><\/script>\n</body>\n</html>','style.css':'body { font-family: sans-serif; padding: 20px; }','script.js':'console.log("Chạy thành công");'}};
  const own=n=>Object.prototype.hasOwnProperty.call(st.files,n),ta=$('ideTa'),root=$('ide');let ed=null,mon=null,models={};
  const lang=n=>LANG[n.split('.').pop().toLowerCase()]||'plaintext';
  const stat=m=>{$('ideStat').textContent=st.cur+' · '+lang(st.cur)+(m?' · '+m:'')};
- const save=()=>{store.set(KEY,st);stat('Đã lưu')};const edited=()=>{save();changed()};
+ let saveT=0;
+ const flush=()=>{if(!saveT)return;clearTimeout(saveT);saveT=0;ideDb('readwrite',o=>o.put(st,KEY)).then(()=>{try{localStorage.removeItem(KEY)}catch(e){}stat('Đã lưu')},()=>stat('CHƯA LƯU ĐƯỢC: hãy tải file về máy'))};
+ const save=()=>{clearTimeout(saveT);saveT=setTimeout(flush,400);stat('Đang lưu...')};
+ const bye=()=>{flush();if(!root.isConnected){removeEventListener('pagehide',bye);removeEventListener('hashchange',bye)}};addEventListener('pagehide',bye);addEventListener('hashchange',bye);const edited=()=>{save();changed()};
  const model=n=>models[n]||(models[n]=(()=>{const m=mon.editor.createModel(st.files[n],lang(n));m.onDidChangeContent(()=>{st.files[n]=m.getValue();edited()});return m})());
  const show=()=>{const l=$('ideList');l.textContent='';Object.keys(st.files).sort().forEach(n=>{const b=document.createElement('button');b.textContent=n;b.className=n===st.cur?'on':'';b.onclick=()=>{st.cur=n;show();save()};l.appendChild(b)});if(ed)ed.setModel(model(st.cur));else ta.value=st.files[st.cur];tabs();stat()};
  const tabs=()=>{st.open=(st.open||[]).filter(own);if(!st.open.includes(st.cur))st.open.push(st.cur);const t=$('ideTabs');t.textContent='';st.open.forEach(n=>{const w=document.createElement('span'),b=document.createElement('button'),x=document.createElement('button');w.className=n===st.cur?'on':'';b.textContent=n;b.onclick=()=>{st.cur=n;show();save()};x.textContent='×';x.setAttribute('aria-label','Đóng '+n);x.onclick=()=>{if(st.open.length<2)return;st.open=st.open.filter(y=>y!==n);if(st.cur===n)st.cur=st.open[st.open.length-1];show();save()};w.append(b,x);t.appendChild(w)})};
@@ -3762,7 +3768,7 @@ function initIde(){
  $('ideRen').onclick=()=>{const o=st.cur,n=ask('Tên mới',o);if(n){const v=st.files[o];drop(o);st.files[n]=v;st.cur=n;show();save()}};
  $('ideDel').onclick=()=>{if(Object.keys(st.files).length<2)return alert('Cần giữ ít nhất 1 file');if(confirm('Xóa '+st.cur+'?')){drop(st.cur);st.cur=Object.keys(st.files)[0];show();save()}};
  $('ideOpen').onclick=()=>$('idePick').click();
- $('idePick').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(f.size>500000)return alert('File quá lớn (tối đa 500 KB)');const n=f.name.replace(/[^\w.-]/g,'_');if(own(n)&&!confirm('Ghi đè '+n+'?'))return;const v=await f.text();drop(n);st.files[n]=v;st.cur=n;show();save()};
+ $('idePick').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const n=f.name.replace(/[^\w.-]/g,'_');if(own(n)&&!confirm('Ghi đè '+n+'?'))return;stat('Đang mở '+n+'...');let v;try{v=await f.text()}catch(err){stat();return alert('Không đọc được file này. File có thể quá lớn so với bộ nhớ trình duyệt.')}drop(n);st.files[n]=v;st.cur=n;show();save()};
  $('ideSave').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([st.files[st.cur]]));a.download=st.cur;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
  const run=()=>{const log=$('ideLog'),view=$('ideView'),ext=st.cur.split('.').pop().toLowerCase();
   if(!['html','js','css'].includes(ext)){log.textContent='Chỉ chạy được HTML, CSS, JavaScript trên trình duyệt. File .'+ext+' chỉ soạn thảo.';return}
@@ -3861,7 +3867,7 @@ let CATS=uniq(TOOLS.map(t=>t.g));
 const WC_KEY='darktool_wc_v1',WC_UNLOCK='darktool_wc_unlock';
 const WC_DEF=()=>({ts:0,pin:'',ui:{c1:'',c2:'',c3:'',radius:'',zoom:100,brand:'',title:'',fav:'',font:'',calm:false,hideSig:false,css:''},cats:{off:[]},tools:{off:[]},pages:{off:[]},popup:{on:false,title:'',text:'',btn:'',link:'',id:1},event:{on:false,title:'',text:'',start:'',end:'',id:1},notices:[],fx:{on:true},maint:{on:false,title:'Website đang bảo trì',msg:'Chúng tôi đang nâng cấp hệ thống. Vui lòng quay lại sau ít phút.',eta:''},ver:{current:'',history:[]},gifts:[]});
 const WC_PRESETS=[['Mặc định','#8b5cf6','#3b82f6','#22d3ee'],['Đỏ cam','#ef4444','#f97316','#facc15'],['Xanh lá','#10b981','#22c55e','#84cc16'],['Hồng tím','#ec4899','#a855f7','#f472b6'],['Xanh dương','#2563eb','#0ea5e9','#22d3ee']];
-const WC_TABS=[['overview','Tổng quan','settings'],['ui','Giao diện','palette'],['fx','Hiệu ứng','star'],['plus','Tiện ích','bell'],['stats','Thống kê','list'],['cats','Danh mục tool','layers'],['tools','Từng tool','layers'],['adtools','Tool online','tag'],['shop','Shop DT','tag'],['roles','Vai trò','tag'],['members','Thành viên','user'],['bdgadm','Huy hiệu','star'],['tickets','Ticket','mail'],['mailstock','Kho mã','key'],['bugs','Báo lỗi tool','tag'],['faq','Câu hỏi AI','tag'],['pages','Ẩn/hiện trang','list'],['notice','Thông báo','bell'],['popup','Popup','bell'],['maint','Bảo trì','alert'],['ver','Phiên bản','list'],['gift','Giftcode','tag'],['data','Cấu hình','download'],['log','Nhật ký','list']];
+const WC_TABS=[['overview','Tổng quan','settings'],['ui','Giao diện','palette'],['fx','Hiệu ứng','star'],['plus','Tiện ích','bell'],['stats','Thống kê','list'],['cats','Danh mục tool','layers'],['tools','Từng tool','layers'],['adtools','Tool online','tag'],['shop','Shop DT','tag'],['roles','Vai trò','tag'],['members','Thành viên','user'],['bdgadm','Huy hiệu','star'],['tickets','Ticket','mail'],['mailstock','Kho mã','key'],['bugs','Báo lỗi tool','tag'],['faq','Câu hỏi AI','tag'],['pages','Quản lý trang','list'],['notice','Thông báo','bell'],['popup','Popup','bell'],['maint','Bảo trì','alert'],['ver','Phiên bản','list'],['gift','Giftcode','tag'],['data','Cấu hình','download'],['log','Nhật ký','list']];
 let WC_REMOTE=null,WC_SRV_MAINT=null,WC_TAB='overview',WC_DEPLOY=null,WC_TQ='',WC_TC='';
 function wcMerge(s){
   const b=WC_DEF();s=s||{};
@@ -4091,12 +4097,60 @@ function wcToolsTab(){
     <div class="btn-row"><button class="btn-ghost" type="button" data-wc-toolsall="on">Bật lại tất cả tool</button></div>
     <div id="wcTList">${wcToolsList()}</div></section>`;
 }
-/* Tab: Ẩn / hiện trang */
+/* ===== Quản lý trang: thứ tự, tên, nội dung ===== */
+let WC_NAMES0=null;
+const wcPmap=o=>o&&typeof o==='object'&&!Array.isArray(o)?o:{};
+const wcPkey=a=>(a.getAttribute('href')||'').slice(2);
+function wcBaseName(k){
+  const t=TN_TABS.find(([h])=>h.slice(2)===k);if(t)return t[1];
+  if(WC_NAMES0&&WC_NAMES0[k])return WC_NAMES0[k];if(PAGE_NAMES[k])return PAGE_NAMES[k];
+  const a=document.querySelector('#acctMenu a[href="#/'+k+'"]');return a?(a.dataset.name0||a.textContent.trim()):k;
+}
+const wcPname=k=>String(wcPmap(wcCfg().pages.names)[k]||'')||wcBaseName(k);
+function wcSorted(list,key){const o=wcCfg().pages.order,order=Array.isArray(o)?o:[],at=k=>{const i=order.indexOf(k);return i<0?order.length:i};return [...list].sort((a,b)=>at(key(a))-at(key(b)))}
+function wcPageKeys(){
+  const keys=[...TN_TABS.map(([h])=>h.slice(2)),...[...document.querySelectorAll('#acctMenu a.am-item')].map(wcPkey),...WC_PAGES];
+  return wcSorted([...new Set(keys)].filter(k=>k&&k!=='admin'),k=>k);
+}
+function wcApplyPages(){
+  if(!WC_NAMES0)WC_NAMES0={...PAGE_NAMES};
+  const names=wcPmap(wcCfg().pages.names);
+  Object.keys(PAGE_NAMES).forEach(k=>{if(!(k in WC_NAMES0))delete PAGE_NAMES[k]});Object.assign(PAGE_NAMES,WC_NAMES0);
+  Object.keys(names).forEach(k=>{if(names[k])PAGE_NAMES[k]=String(names[k])});
+  const items=[...document.querySelectorAll('#acctMenu a.am-item')];
+  items.forEach((a,i)=>{const n=[...a.childNodes].reverse().find(x=>x.nodeType===3&&x.textContent.trim());if(!n)return;
+    if(a.dataset.name0===undefined){a.dataset.name0=n.textContent.trim();a.dataset.pos=i}n.textContent=names[wcPkey(a)]||a.dataset.name0});
+  const groups=new Map();items.forEach(a=>{const g=groups.get(a.parentNode)||[];g.push(a);groups.set(a.parentNode,g)});
+  groups.forEach(g=>{const slots=g.map(a=>{const m=document.createComment('');a.replaceWith(m);return m});
+    wcSorted([...g].sort((a,b)=>a.dataset.pos-b.dataset.pos),wcPkey).forEach((a,i)=>slots[i].replaceWith(a))});
+}
+/* Nội dung do quản trị viên thêm hoặc thay cho trang (chỉ văn bản thường) */
+function wcPageContent(r){
+  const v=$('view'),k=r.page==='tool'?'tool/'+r.id:r.page;if(!v||k==='admin')return;
+  const e=wcPmap(wcCfg().pages.edits)[k],name=wcPmap(wcCfg().pages.names)[k];
+  const h=v.querySelector('.page-head h1');if(name&&h)h.textContent=name;
+  v.querySelector('#wcNote')?.remove();if(!e||!e.text)return;
+  const box=document.createElement('section');box.id='wcNote';box.className='card';box.style.cssText='margin-bottom:16px;white-space:pre-wrap;line-height:1.6';box.textContent=e.text;
+  if(e.replace){const t=document.createElement('h1');t.textContent=wcPname(k);const head=document.createElement('div');head.className='page-head';head.appendChild(t);v.replaceChildren(head,box)}else{const ph=v.querySelector('.page-head');if(ph)ph.after(box);else v.prepend(box)};
+}
+/* Tab: Quản lý trang */
 function wcPagesTab(){
-  const off=wcCfg().pages.off;
-  return `<section class="card"><h3>${ic('list',16)} Ẩn / hiện trang</h3>
-    <p class="hint">Trang bị đóng sẽ biến mất khỏi menu và hiện “Trang tạm đóng” khi truy cập. Quản trị viên vẫn vào được. Khám Phá, Hồ sơ, Cài đặt và Quản trị không thể đóng.</p>
-    <div class="wc-grid" style="margin-top:12px">${WC_PAGES.map(p=>`<div class="wc-row"><div><b>${esc(PAGE_NAMES[p]||p)}</b></div>${wcSw(!off.includes(p),`data-wc-page="${p}"`)}</div>`).join('')}</div></section>`;
+  const c=wcCfg(),off=c.pages.off,edits=wcPmap(c.pages.edits),names=wcPmap(c.pages.names),keys=wcPageKeys();
+  return `<section class="card"><h3>${ic('list',16)} Quản lý trang</h3>
+    <p class="hint">Dùng ▲▼ để đổi thứ tự trên thanh tab và trong menu tài khoản (mỗi nơi sắp riêng). Gạt công tắc để ẩn/hiện. Sửa tên hoặc nội dung rồi bấm Lưu. Khám Phá không thể ẩn.</p>
+    ${keys.map((k,i)=>{const e=edits[k]||{};return `<div data-wc-pbox="${esc(k)}" style="margin-top:8px;padding:10px;border:1px solid var(--border);border-radius:12px">
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+        <button class="btn-ghost" type="button" data-wc-pmove="-1" aria-label="Đưa lên" ${i?'':'disabled'} style="width:auto;margin:0">▲</button>
+        <button class="btn-ghost" type="button" data-wc-pmove="1" aria-label="Đưa xuống" ${i<keys.length-1?'':'disabled'} style="width:auto;margin:0">▼</button>
+        <input class="inp" data-wc-pname maxlength="40" aria-label="Tên trang" value="${esc(names[k]||wcBaseName(k))}" style="flex:1;min-width:150px;margin:0">
+        <button class="btn" type="button" data-wc-psave style="width:auto;margin:0">Lưu</button>
+        ${k==='dashboard'?'':wcSw(!off.includes(k),`data-wc-page="${esc(k)}"`)}
+      </div>
+      <details style="margin-top:6px"><summary style="cursor:pointer">Chỉnh sửa nội dung${e.text?' (đã sửa)':''}</summary>
+        <textarea class="ta" data-wc-ptext maxlength="5000" aria-label="Nội dung thêm" placeholder="Nội dung hiện ở đầu trang" style="min-height:90px">${esc(e.text||'')}</textarea>
+        <label class="check"><input type="checkbox" data-wc-prep ${e.replace?'checked':''}> Thay toàn bộ nội dung gốc bằng nội dung này</label>
+      </details></div>`}).join('')}
+    <div class="btn-row" style="margin-top:12px"><button class="btn-ghost" type="button" data-wc-preset>Khôi phục thứ tự, tên và nội dung gốc</button></div></section>`;
 }
 function wcEventSection(){
   const e=wcCfg().event;
@@ -4717,6 +4771,10 @@ document.addEventListener('click',async e=>{
   if(q('#wcOvPull')){await wcLoadRemote();wcTab();toast('Đã tải lại file cấu hình trên website.');return}
   if((b=q('[data-wc-tool]'))){cfgEdit(c=>{const i=b.dataset.wcTool;c.tools.off=c.tools.off.includes(i)?c.tools.off.filter(x=>x!==i):[...c.tools.off,i]});wcTab();return}
   if(q('[data-wc-toolsall]')){cfgEdit(c=>{c.tools.off=[]});wcTab();toast('Đã bật lại tất cả tool.');return}
+  if((b=q('[data-wc-pmove]'))){const k=b.closest('[data-wc-pbox]').dataset.wcPbox,keys=wcPageKeys(),i=keys.indexOf(k),j=i+Number(b.dataset.wcPmove);if(j<0||j>=keys.length)return;[keys[i],keys[j]]=[keys[j],keys[i]];cfgEdit(c=>{c.pages.order=keys});wcTab();return}
+  if((b=q('[data-wc-psave]'))){const box=b.closest('[data-wc-pbox]'),k=box.dataset.wcPbox,name=box.querySelector('[data-wc-pname]').value.trim(),text=box.querySelector('[data-wc-ptext]').value.trim(),replace=box.querySelector('[data-wc-prep]').checked;
+    cfgEdit(c=>{const n={...wcPmap(c.pages.names)},e={...wcPmap(c.pages.edits)};if(name&&name!==wcBaseName(k))n[k]=name;else delete n[k];if(text)e[k]={text,replace};else delete e[k];c.pages.names=n;c.pages.edits=e});wcTab();toast('Đã lưu trang.');return}
+  if(q('[data-wc-preset]')){if(confirm('Khôi phục thứ tự, tên và nội dung gốc của các trang?')){cfgEdit(c=>{c.pages={off:c.pages.off}});wcTab()}return}
   if((b=q('[data-wc-page]'))){cfgEdit(c=>{const p=b.dataset.wcPage;c.pages.off=c.pages.off.includes(p)?c.pages.off.filter(x=>x!==p):[...c.pages.off,p]});wcTab();return}
   if(q('#wcPopOn')){const sw=q('#wcPopOn'),on=!sw.classList.contains('on');sw.classList.toggle('on',on);sw.setAttribute('aria-checked',on);return}
   if(q('#wcPopPrev')){wcPopupShow({title:$('wcPopT').value.trim()||'Tiêu đề popup',text:$('wcPopM').value.trim(),btn:$('wcPopB').value.trim(),link:$('wcPopL').value.trim()},'');return}
@@ -5155,17 +5213,18 @@ const SUP_TG_URL='https://t.me/+4rKKGmf00iliYzA1';   // dán link Telegram (ví 
 const SUP_DC_URL='https://discord.com/invite/4mqSXs3Gjt';   // dán link mời Discord (ví dụ https://discord.gg/xxxx) vào đây; để trống thì ẩn nút
 const SUP_FB_URL='https://www.facebook.com/tien.thu.1008';   // link Facebook (để trống thì ẩn nút)
 function supInit(){const tg=$('supTg'),dc=$('supDc'),fb=$('supFb');if(tg){tg.hidden=!SUP_TG_URL;tg.href=SUP_TG_URL||'#'}if(dc){dc.hidden=!SUP_DC_URL;dc.href=SUP_DC_URL||'#'}if(fb){fb.hidden=!SUP_FB_URL;fb.href=SUP_FB_URL||'#'}}
-const TN_TABS=[['#/dashboard','Khám Phá'],['#/community','Cộng Đồng'],['#/online','Tool Online'],['#/partner','Sản Phẩm'],['#/shop','Shop DT'],['#/badges','Huy Hiệu'],['#/leaderboard','Bảng Xếp Hạng'],['#/rooms','Phòng Nghe'],['#/aihub','AI Hub'],['#/codeai','Trợ Lý Code'],['#/analytics','Thống Kê']];
+const TN_TABS=[['#/dashboard','Khám Phá'],['#/community','Cộng Đồng'],['#/online','Tool Online'],['#/partner','Sản Phẩm'],['#/shop','Shop DT'],['#/badges','Huy Hiệu'],['#/leaderboard','Bảng Xếp Hạng'],['#/rooms','Phòng Nghe'],['#/tool/darkcode','DarkCode'],['#/codeai','Trợ Lý Code'],['#/analytics','Thống Kê']];
 function buildNav(){supInit();
   const tabs=$('tnTabs');if(!tabs)return;
-  tabs.innerHTML=TN_TABS.filter(([h])=>!wcPageOff(h.slice(2))).map(([h,l])=>`<a href="${h}">${l}</a>`).join('');
+  wcApplyPages();
+  tabs.innerHTML=wcSorted(TN_TABS,([h])=>h.slice(2)).filter(([h])=>!wcPageOff(h.slice(2))).map(([h])=>`<a href="${h}">${esc(wcPname(h.slice(2)))}</a>`).join('');
   const z=$('tnZalo');
   if(z){z.hidden=!ZALO_GROUP_URL;z.href=ZALO_GROUP_URL||'#';z.innerHTML=ic('send',14)+' Group Zalo'}
   const ad=$('acAdmin');if(ad)ad.classList.toggle('hidden',SRV.on&&!(MEP&&MEP.admin));
   updateActive();
 }
 function updateActive(){
-  const h=location.hash||'#/dashboard';const sec=h.startsWith('#/tool/')?'#/dashboard':h;
+  const h=location.hash||'#/dashboard';const sec=h.startsWith('#/tool/')&&h!=='#/tool/darkcode'?'#/dashboard':h;
   document.querySelectorAll('#tnTabs a').forEach(a=>a.classList.toggle('active',a.getAttribute('href')===sec));
   document.querySelectorAll('#acctMenu a').forEach(a=>a.classList.toggle('active',a.getAttribute('href')===h));
 }
@@ -6638,7 +6697,7 @@ function route(){
   wcMaintCheck();wcVerNotify();wcPopupCheck();wcEventCheck();renderNotice();const r=parseHash();if(!r)return;
   const tok=++routeTok;
   updateActive();crumbs(r);closeMenu();
-  if(wcPageClosed(r.page))$('view').innerHTML=wcClosedHTML(r.page);else render(r);window.scrollTo(0,0);
+  const pk=r.page==='tool'&&r.id==='darkcode'?'tool/darkcode':r.page;if(wcPageClosed(pk))$('view').innerHTML=wcClosedHTML(pk);else{render(r);wcPageContent(r)}window.scrollTo(0,0);
 }
 /* ===== Tính năng AI: AI Hub, Trợ lý code, Thống kê, trợ lý hỏi đáp thông minh ===== */
 const aiFold=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d');
@@ -6909,7 +6968,7 @@ function render(r){
   else v.innerHTML=`<div class="nf"><div class="code">404</div><h1>Không tìm thấy trang</h1><p>Trang bạn mở không tồn tại hoặc đã được chuyển đi.</p><a class="btn" href="#/dashboard">Về tổng quan</a></div>`;
 }
 const empty=t=>`<div class="empty">${t}</div>`;
-function refresh(){const r=parseHash();if(r)render(r)}
+function refresh(){const r=parseHash();if(r){render(r);wcPageContent(r)}}
 
 /* Thẻ công cụ kiểu chợ ứng dụng: icon, nhãn, mô tả, số liệu và nút Dùng thử */
 function toolCard(t){
