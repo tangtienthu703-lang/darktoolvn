@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>DARKTOOL · 500+ Tất Cả Trong Web Tools</title>
+<title>DARKTOOL · 360+ All-in-One Web Tools</title>
 <meta name="theme-color" content="#000000">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;650;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -3321,6 +3321,69 @@ const NEW_SPECS=[
   ['lgText','lgSub','lgC1','lgC2','lgLine','lgSize'].forEach(id=>$(id).addEventListener('input',paint));
   $('lgBg').addEventListener('change',paint);
   sync();paint();
+}],
+ ['darkwork','DarkWork','Năng suất','layers','Soạn văn bản, bảng tính và trình chiếu ngay trên web. Mở được file Word, Excel, PowerPoint, CSV, TXT và PDF.','Bấm Mở file hoặc gõ trực tiếp, sửa xong bấm Lưu file để tải về. File chỉ được xử lý trên máy bạn. Đóng công cụ mà chưa lưu sẽ mất nội dung.',
+`<div class="row"><button class="btn-ghost" type="button" data-dw="work">Work</button><button class="btn-ghost" type="button" data-dw="excel">Excel</button><button class="btn-ghost" type="button" data-dw="power">Power</button><label class="btn-ghost">Mở file <input type="file" id="dwFile" accept=".docx,.xlsx,.xls,.csv,.pptx,.txt,.pdf"></label><button class="btn-ghost" type="button" id="dwSave">Lưu file</button></div>
+<div class="muted" id="dwMsg" role="status"></div>
+<div id="dw-work"><div class="row" id="dwBar"></div><div id="dwDoc" contenteditable="true" style="background:#fff;color:#111;padding:40px;min-height:480px;max-height:70vh;overflow:auto;border-radius:8px;line-height:1.6"><p>Bắt đầu soạn thảo...</p></div></div>
+<div id="dw-excel" hidden><div class="row" id="dwSheets"></div><div style="overflow:auto;max-height:65vh;background:#fff;color:#111;border-radius:8px"><table id="dwGrid" style="border-collapse:collapse"></table></div><div class="row"><button class="btn-ghost" type="button" id="dwRow">Thêm dòng</button><button class="btn-ghost" type="button" id="dwCol">Thêm cột</button></div></div>
+<div id="dw-power" hidden><div class="row" id="dwNav"></div><div id="dwSlide" style="background:#fff;color:#111;aspect-ratio:16/9;width:100%;border-radius:8px;padding:5%;box-sizing:border-box;overflow:auto"><h2 id="dwT" contenteditable="true"></h2><div id="dwB" contenteditable="true" style="white-space:pre-wrap;font-size:1.2em;min-height:50%"></div></div><div class="row"><button class="btn-ghost" type="button" id="dwAdd">Thêm slide</button><button class="btn-ghost" type="button" id="dwDel">Xóa slide</button><button class="btn-ghost" type="button" id="dwShow">Trình chiếu (dùng phím ← →)</button></div></div>
+<iframe id="dw-pdf" title="Xem PDF" hidden style="width:100%;height:70vh;border:0"></iframe>`,
+()=>{
+  let mode='work',name='tai-lieu',book=[{n:'Sheet1',d:[]}],si=0,slides=[{t:'Tiêu đề',b:'Nội dung'}],cur=0,pdf='';
+  const msg=t=>{$('dwMsg').textContent=t};
+  const load=(src,key)=>window[key]?Promise.resolve():new Promise((ok,no)=>{const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=()=>no(new Error('Không tải được thư viện, kiểm tra mạng.'));document.head.appendChild(e)});
+  const CDN='https://cdnjs.cloudflare.com/ajax/libs/';
+  const xl=()=>load(CDN+'xlsx/0.18.5/xlsx.full.min.js','XLSX'),zip=()=>load(CDN+'jszip/3.10.1/jszip.min.js','JSZip');
+  const show=m=>{mode=m;['work','excel','power','pdf'].forEach(k=>{$('dw-'+k).hidden=k!==m})};
+  const btn=(box,label,fn,on)=>{const b=document.createElement('button');b.type='button';b.className='btn-ghost';b.textContent=label;if(on)b.style.borderColor='#ff3b1f';b.onmousedown=e=>e.preventDefault();b.onclick=fn;$(box).appendChild(b)};
+  [['Đậm','bold'],['Nghiêng','italic'],['Gạch chân','underline'],['Tiêu đề','formatBlock','h2'],['Đoạn','formatBlock','p'],['Danh sách','insertUnorderedList'],['Trái','justifyLeft'],['Giữa','justifyCenter'],['Phải','justifyRight'],['Hoàn tác','undo']].forEach(a=>btn('dwBar',a[0],()=>document.execCommand(a[1],false,a[2])));
+  const col=i=>(i>=26?col(Math.floor(i/26)-1):'')+String.fromCharCode(65+i%26);
+  const val=(r,c,seen)=>{const raw=String((book[si].d[r]||[])[c]??'');if(raw[0]!=='=')return raw;const id=r+','+c;if(seen.has(id))return '#VÒNG';seen.add(id);
+    const at=(a,n)=>{const x=[...a.toUpperCase()].reduce((v,ch)=>v*26+ch.charCodeAt(0)-64,0)-1;return +val(n-1,x,seen)||0};
+    const num=a=>[...a.toUpperCase()].reduce((v,ch)=>v*26+ch.charCodeAt(0)-64,0)-1;
+    let f=raw.slice(1).replace(/(SUM|AVERAGE|MIN|MAX)\(([A-Z]+)(\d+):([A-Z]+)(\d+)\)/gi,(m,fn,a,b,c2,d)=>{const v=[];for(let y=+b;y<=Math.min(+d,5000);y++)for(let x=num(a);x<=Math.min(num(c2),200);x++){const t=val(y-1,x,seen);if(t!==''&&!isNaN(t))v.push(+t)}
+      const sum=v.reduce((p,q)=>p+q,0),k=fn.toUpperCase();return '('+(k==='SUM'?sum:k==='AVERAGE'?sum/v.length:v.length?Math[k.toLowerCase()](...v):0)+')'}).replace(/([A-Z]+)(\d+)/gi,(m,a,n)=>'('+at(a,+n)+')');
+    seen.delete(id);if(!/^[\d\s.+\-*\/()]+$/.test(f))return '#LỖI';try{return String(Function('return '+f.replace(/--/g,'- -'))())}catch(e){return '#LỖI'}};
+  const grid=()=>{const d=book[si].d,R=Math.min(Math.max(d.length,20),300),C=Math.min(d.reduce((m,r)=>Math.max(m,(r||[]).length),8),40),t=$('dwGrid');t.innerHTML='';
+    const cell=(tr,tag,text)=>{const e=document.createElement(tag);e.textContent=text;e.style.cssText='border:1px solid #cbd5e1;padding:4px 8px;min-width:'+(tag==='td'?'90px':'28px');tr.appendChild(e);return e};
+    const h=t.insertRow();cell(h,'th','');for(let c=0;c<C;c++)cell(h,'th',col(c));
+    const tds=[];for(let r=0;r<R;r++){const tr=t.insertRow();cell(tr,'th',r+1);for(let c=0;c<C;c++){const e=cell(tr,'td',val(r,c,new Set()));e.contentEditable=true;tds.push([e,r,c]);
+      e.onfocus=()=>{e.textContent=(d[r]||[])[c]??''};e.onblur=()=>{(d[r]=d[r]||[])[c]=e.textContent;tds.forEach(q=>{if(q[0]!==document.activeElement)q[0].textContent=val(q[1],q[2],new Set())})};
+      e.onkeydown=k=>{if(k.key==='Enter'){k.preventDefault();const n=tds[r*C+C+c];n?n[0].focus():e.blur()}}}}
+    $('dwSheets').innerHTML='';book.forEach((b,i)=>btn('dwSheets',b.n,()=>{si=i;grid()},i===si))};
+  $('dwRow').onclick=()=>{const d=book[si].d;d.length=Math.max(d.length,20)+1;grid()};
+  $('dwCol').onclick=()=>{const d=book[si].d;d[0]=d[0]||[];d[0].length=Math.max(d[0].length,8)+1;grid()};
+  const slide=()=>{$('dwT').textContent=slides[cur].t;$('dwB').textContent=slides[cur].b;$('dwNav').innerHTML='';slides.forEach((x,i)=>btn('dwNav',i+1,()=>{cur=i;slide()},i===cur))};
+  $('dwT').oninput=()=>{slides[cur].t=$('dwT').innerText};$('dwB').oninput=()=>{slides[cur].b=$('dwB').innerText};
+  $('dwAdd').onclick=()=>{slides.splice(++cur,0,{t:'Slide mới',b:''});slide()};
+  $('dwDel').onclick=()=>{if(slides.length>1){slides.splice(cur,1);cur=Math.min(cur,slides.length-1);slide()}};
+  const sl=$('dwSlide');sl.tabIndex=0;$('dwShow').onclick=()=>{if(sl.requestFullscreen){sl.requestFullscreen();sl.focus()}};
+  sl.onkeydown=e=>{if(!document.fullscreenElement)return;const k={ArrowRight:1,ArrowLeft:-1}[e.key];if(k){e.preventDefault();cur=Math.max(0,Math.min(slides.length-1,cur+k));slide();sl.focus()}};
+  document.querySelectorAll('[data-dw]').forEach(b=>b.onclick=()=>{show(b.dataset.dw);if(mode==='excel')grid();if(mode==='power')slide()});
+  const clean=h=>{const d=new DOMParser().parseFromString(h,'text/html');d.querySelectorAll('script,iframe,object,embed').forEach(e=>e.remove());d.querySelectorAll('*').forEach(e=>[...e.attributes].forEach(a=>{if(/^on/i.test(a.name)||/^\s*javascript:/i.test(a.value))e.removeAttribute(a.name)}));return d.body.innerHTML};
+  $('dwFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const ext=f.name.split('.').pop().toLowerCase();msg('Đang mở '+f.name+'...');
+    try{
+      if(ext==='docx'){await load(CDN+'mammoth/1.6.0/mammoth.browser.min.js','mammoth');const r=await mammoth.convertToHtml({arrayBuffer:await f.arrayBuffer()});$('dwDoc').innerHTML=clean(r.value);show('work')}
+      else if(ext==='txt'){const t=await f.text();$('dwDoc').textContent=t;$('dwDoc').style.whiteSpace='pre-wrap';show('work')}
+      else if(['xlsx','xls','csv'].includes(ext)){await xl();const w=ext==='csv'?XLSX.read(await f.text(),{type:'string',raw:true}):XLSX.read(await f.arrayBuffer());
+        book=w.SheetNames.map(n=>{const ws=w.Sheets[n],d=[];Object.keys(ws).filter(k=>k[0]!=='!').forEach(k=>{const a=XLSX.utils.decode_cell(k),c=ws[k];(d[a.r]=d[a.r]||[])[a.c]=c.f?'='+c.f:String(c.w??c.v??'')});return{n,d}});si=0;show('excel');grid()}
+      else if(ext==='pptx'){await zip();const z=await JSZip.loadAsync(await f.arrayBuffer()),no=n=>+n.match(/(\d+)\.xml$/)[1];
+        const list=Object.keys(z.files).filter(n=>/^ppt\/slides\/slide\d+\.xml$/.test(n)).sort((a,b)=>no(a)-no(b));
+        const out=[];for(const n of list){const x=new DOMParser().parseFromString(await z.file(n).async('string'),'application/xml');const l=[...x.getElementsByTagName('a:p')].map(q=>[...q.getElementsByTagName('a:t')].map(t=>t.textContent).join('')).filter(Boolean);out.push({t:l[0]||'',b:l.slice(1).join('\n')})}
+        if(!out.length)throw new Error('File không có slide.');slides=out;cur=0;show('power');slide()}
+      else if(ext==='pdf'){if(pdf)URL.revokeObjectURL(pdf);pdf=URL.createObjectURL(new Blob([f],{type:'application/pdf'}));$('dw-pdf').src=pdf;show('pdf')}
+      else throw new Error('Chưa hỗ trợ đuôi .'+ext);
+      name=f.name.replace(/\.[^.]+$/,'');msg('Đã mở '+f.name+(ext==='pptx'?' (chỉ lấy chữ, không giữ hình và thiết kế).':ext==='pdf'?'.':' (một số định dạng có thể không giữ được).'));
+    }catch(err){msg('Không mở được file: '+err.message)}};
+  $('dwSave').onclick=async()=>{try{
+    if(mode==='work'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff<html><head><meta charset="utf-8"></head><body>'+$('dwDoc').innerHTML+'</body></html>'],{type:'application/msword'}));a.download=name+'.doc';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+    else if(mode==='excel'){await xl();const w=XLSX.utils.book_new();book.forEach((b,i)=>{const ws=XLSX.utils.aoa_to_sheet(Array.from(b.d,r=>Array.from(r||[],v=>v&&v!==''&&!isNaN(v)&&!/^0\d/.test(v)?+v:v||null)));
+      Object.keys(ws).forEach(k=>{const c=ws[k];if(typeof c.v==='string'&&c.v[0]==='='){c.f=c.v.slice(1);c.t='n';delete c.v}});XLSX.utils.book_append_sheet(w,ws,b.n||'Sheet'+(i+1))});XLSX.writeFile(w,name+'.xlsx')}
+    else if(mode==='power'){await load('https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js','PptxGenJS');const x=new PptxGenJS();x.layout='LAYOUT_16x9';slides.forEach(q=>{const sd=x.addSlide();sd.addText(q.t||' ',{x:.5,y:.3,w:9,h:1,fontSize:30,bold:true});sd.addText(q.b||' ',{x:.5,y:1.5,w:9,h:3.7,fontSize:18,valign:'top'})});await x.writeFile({fileName:name+'.pptx'})}
+    else msg('PDF chỉ xem, không sửa được.')
+  }catch(err){msg('Không lưu được: '+err.message)}};
+  show('work');
 }],
  ['pcbuild','PC Build Simulator',"Dark Gaming Center",'layers','Chọn một trong 32 cấu hình sẵn từ máy H61 đời 2011 đến AM5 và Core Ultra mới nhất, hoặc tự chọn từng linh kiện. Kiểm tra socket, loại RAM, độ dài GPU so với vỏ case và công suất nguồn.','Chọn cấu hình sẵn rồi bấm Áp dụng. Có thể đổi từng linh kiện. Các dòng ✓ là tương thích, ✗ là cần đổi.',
 `<label class="lbl" for="pbPreset">Cấu hình sẵn</label>
