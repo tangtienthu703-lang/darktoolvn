@@ -7565,7 +7565,7 @@ async function vcJoin(watch){
   if(RMS.id!==room){vcStopStream();return fail()}
   const cfg=await api('GET','/api/rooms/voice-config');
   VC.ice=(cfg.ok&&cfg.data&&cfg.data.iceServers)||[{urls:'stun:stun.l.google.com:19302'}];
-  const tk=await rmCall('POST','/api/rooms/'+encodeURIComponent(room)+'/voice/ticket');
+  const tk=await rmCall('POST','/api/rooms/'+encodeURIComponent(room)+'/voice/ticket',{watch:asWatch});
   if(!tk.ok||RMS.id!==room){vcStopStream();return fail()}
   VC.room=room;
   const es=new EventSource('/api/rooms/'+encodeURIComponent(room)+'/voice/events?ticket='+encodeURIComponent(tk.data.ticket));
@@ -7586,7 +7586,6 @@ function vcMsg(m){
   if(m.type==='hello'){
     VC.me=m.me;VC.on=true;VC.busy=false;
     if(VC.stream)vcWatch(VC.me,VC.stream);
-    if(VC.watch)api('POST','/api/rooms/'+encodeURIComponent(VC.room)+'/voice/state',{muted:true});
     (m.peers||[]).forEach(u=>vcCall(u));
     vcRender();
   }else if(m.type==='signal'&&m.data){
