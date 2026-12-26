@@ -7195,6 +7195,16 @@ html[data-theme="light"] .rm-glow{opacity:.22}
 .rm-chat{height:340px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding-right:4px;scrollbar-width:thin;scrollbar-color:rgba(var(--vr),.5) transparent}
 .rm-chat::-webkit-scrollbar{width:6px}.rm-chat::-webkit-scrollbar-thumb{background:rgba(var(--vr),.5);border-radius:6px}
 .rm-m{display:flex;align-items:flex-end;gap:8px;max-width:94%;contain:layout style}
+.rm-pin{margin:0 0 12px;padding:10px;border-radius:14px;border:1px solid var(--border);background:var(--surface-hi)}
+.rm-pin-hd{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:4px 8px;margin-bottom:8px;font-weight:600;font-size:13px}
+.rm-pin-hd small{color:var(--muted);font-weight:400;font-size:12px}
+.rm-pin-list{display:flex;flex-direction:column;gap:6px}
+.rm-pin-cmd{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;text-align:left;padding:7px 9px;border-radius:10px;border:1px solid var(--border);background:var(--surface);cursor:pointer;color:inherit;font:inherit}
+.rm-pin-cmd:hover:not(:disabled){border-color:var(--border-hi)}
+.rm-pin-cmd:disabled{opacity:.5;cursor:not-allowed}
+.rm-pin-cmd code{font-size:12.5px;color:var(--violet);background:none;padding:0}
+.rm-pin-cmd span{font-size:12px;color:var(--muted)}
+
 .rm-m.me{align-self:flex-end;flex-direction:row-reverse}
 .rm-ava,.vc-av{position:relative;flex:none;display:grid;place-items:center;border-radius:50%;color:#fff;font-weight:700;background-color:hsl(var(--h,260) 65% 45%);background-image:linear-gradient(135deg,hsl(var(--h,260) 70% 55%),hsl(calc(var(--h,260) + 50) 70% 42%))!important}
 .rm-ava{width:28px;height:28px;font-size:12px}
@@ -7283,7 +7293,7 @@ function rmShell(){
   RMS.glow='';RMS.chatInit=false;RMS.infoKey=null;RMS.chatIds=[];RMS.chatMode=null;RMS.pkey=null;VC.rkey=null;
   main.innerHTML='<div class="rm-wrap'+(RMS.theater?' theater':'')+'" id="rmWrap"><div class="rm-left"><div class="rm-stage"><div class="rm-glow" id="rmGlow"></div><div class="rm-player"><div id="rmYt"></div><div class="rm-empty" id="rmEmpty">'+RM_IC.note+'<b>Phòng đang yên tĩnh</b><span>Tìm bài hát hoặc phim ở bên dưới để mở đầu buổi xem và nghe chung.</span></div></div><div class="rm-now" id="rmInfo"></div>'+rmSeekHTML()+'</div>'
     +'<section class="rm-panel"><div class="rm-hd"><span class="rm-hd-t">'+RM_IC.search+'Thêm vào phòng</span></div><div class="rm-segrow"><span class="rm-seg"><button type="button" data-rm-act="kmusic" id="rmKM" class="'+(RMS.kind==='movie'?'':'on')+'">Nhạc</button><button type="button" data-rm-act="kmovie" id="rmKV" class="'+(RMS.kind==='movie'?'on':'')+'">Phim</button></span></div><div class="rm-searchbar"><input class="inp" id="rmQ" maxlength="300" placeholder="'+rmPh()+'"><button class="rm-b pri" type="button" data-rm-act="search">Tìm</button></div><div class="rm-results" id="rmRes"></div></section></div>'
-    +'<div class="rm-right"><section class="rm-panel" id="rmPeople"></section><section class="rm-panel" id="rmVoice"></section><div id="vcAudio" hidden></div><div id="vcScreens"></div><section class="rm-panel"><div class="rm-hd"><span class="rm-hd-t">'+RM_IC.chat+'Trò chuyện</span></div><div class="rm-chat" id="rmChat"></div><div class="rm-compose"><input class="inp" id="rmChatIn" maxlength="200"'+(canChat?'':' disabled')+' placeholder="'+(canChat?'Nhập tin nhắn (cách nhau 2 giây)':'Đăng nhập để chat')+'"><button class="rm-send" type="button" data-rm-act="send" aria-label="Gửi tin nhắn"'+(canChat?'':' disabled')+'>'+RM_IC.send+'</button></div></section></div></div>';
+    +'<div class="rm-right"><section class="rm-panel" id="rmPeople"></section><section class="rm-panel" id="rmVoice"></section><div id="vcAudio" hidden></div><div id="vcScreens"></div><section class="rm-panel"><div class="rm-hd"><span class="rm-hd-t">'+RM_IC.chat+'Trò chuyện</span></div>'+rmPinHTML()+'<div class="rm-chat" id="rmChat"></div><div class="rm-compose"><input class="inp" id="rmChatIn" maxlength="200"'+(canChat?'':' disabled')+' placeholder="'+(canChat?'Nhập tin nhắn hoặc /phongnghe (cách nhau 2 giây)':'Đăng nhập để chat')+'"><button class="rm-send" type="button" data-rm-act="send" aria-label="Gửi tin nhắn"'+(canChat?'':' disabled')+'>'+RM_IC.send+'</button></div></section></div></div>';
   vcRender();
   rmPeopleRender();
 }
@@ -7404,6 +7414,27 @@ function rmSeekTo(pos){
 }
 function rmSeekBy(delta){const p=RMS.ytp,dur=p&&p.getDuration?p.getDuration():0;let pos=rmPos()+delta;if(dur>0)pos=Math.min(pos,dur-1);rmSeekTo(pos)}
 function rmResync(){const p=RMS.ytp;if(!p||!RMS.ytReady||!RMS.state||!RMS.state.track)return;p.seekTo(Math.max(0,rmPos()),true);rmSync();toast('Đã đồng bộ lại với phòng.')}
+/* ===== Lệnh ghim trong phòng nghe ===== */
+const RM_CMDS=[
+  {c:'/phongnghe nhạc',d:'Bot tự chọn nhạc và phát',text:'/phongnghe nhạc',fill:false},
+  {c:'/phongnghe nhạc <tên bài>',d:'Phát đúng bài bạn ghi tên',text:'/phongnghe nhạc ',fill:true},
+  {c:'/phongnghe phim',d:'Bot tự chọn phim và phát',text:'/phongnghe phim',fill:false},
+  {c:'/phongnghe phim <tên phim>',d:'Phát đúng phim bạn ghi tên',text:'/phongnghe phim ',fill:true},
+  {c:'/phongnghe <tên phòng>',d:'Mở phòng khác, không phát',text:'/phongnghe ',fill:true},
+  {c:'/phongnghe help',d:'Xem danh sách lệnh',text:'/phongnghe help',fill:false}
+];
+function rmPinHTML(){
+  const logged=!!getTok();
+  return '<div class="rm-pin" id="rmPin"><div class="rm-pin-hd"><span>📌 Lệnh bot phòng nghe</span><small>'+(logged?'bấm để dùng':'đăng nhập để dùng')+'</small></div><div class="rm-pin-list">'
+    +RM_CMDS.map((k,i)=>'<button class="rm-pin-cmd" type="button" data-rm-cmd="'+i+'"'+(logged?'':' disabled title="Đăng nhập để dùng lệnh"')+'><code>'+esc(k.c)+'</code><span>'+esc(k.d)+'</span></button>').join('')
+    +'</div></div>';
+}
+function rmRunCmd(k){
+  if(!k)return;
+  if(!getTok())return toast('Đăng nhập để dùng lệnh.',false);
+  if(k.fill){const inp=$('rmChatIn');if(inp){inp.value=k.text;inp.focus()}return}
+  botPhongNghe(k.text);
+}
 function rmKind(k){
   RMS.kind=k;
   const a=$('rmKM'),b=$('rmKV'),q=$('rmQ');
@@ -7502,6 +7533,7 @@ function rmClick(e){
   if(!t||!root||!root.contains(t))return;
   const open=t.closest&&t.closest('[data-rm-open]');if(open){rmOpen(open.dataset.rmOpen);return}
   const del=t.closest&&t.closest('[data-rm-del]');if(del&&RMS.id)return rmCall('POST','/api/rooms/'+RMS.id+'/chat/delete',{id:del.dataset.rmDel});
+  const cmd=t.closest&&t.closest('[data-rm-cmd]');if(cmd){rmRunCmd(RM_CMDS[+cmd.dataset.rmCmd]);return}
   const play=t.closest&&t.closest('[data-rm-play]');if(play&&RMS.id){const x=RMS.search[+play.dataset.rmPlay];if(x)rmCall('POST','/api/rooms/'+RMS.id+'/play',{action:'track',track:{id:x.id,title:x.title,channel:x.channel,thumb:x.thumb}});return}
   const vc=t.closest&&t.closest('[data-vc]');if(vc&&vc.dataset.vc==='screen')return vcScreen();
   if(vc){const n=vc.dataset.vc;if(n==='join')vcJoin(false);else if(n==='watch')vcJoin(true);else if(n==='upgrade')vcUpgrade();else if(n==='mute')vcMute();else if(n==='leave')vcLeave();return}
