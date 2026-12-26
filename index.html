@@ -3322,6 +3322,14 @@ const NEW_SPECS=[
   $('lgBg').addEventListener('change',paint);
   sync();paint();
 }],
+ ['flashcard','Thẻ ghi nhớ','Năng suất','book','Tạo bộ thẻ hỏi đáp và lật thẻ để ôn bài.','Mỗi dòng một thẻ, dạng: câu hỏi | đáp án. Bấm vào thẻ để lật. Bộ thẻ được lưu trên trình duyệt này.',
+`<textarea class="inp" id="fcIn" rows="6" aria-label="Danh sách thẻ" placeholder="apple | quả táo"></textarea><div class="row"><button class="btn-ghost" type="button" id="fcCard" style="width:100%;min-height:160px;font-size:1.4em"></button></div><div class="row"><button class="btn-ghost" type="button" id="fcNext">Thẻ tiếp</button><button class="btn-ghost" type="button" id="fcMix">Ngẫu nhiên</button><span class="muted" id="fcNo"></span></div>`,
+()=>{let i=0,back=false;try{$('fcIn').value=localStorage.getItem('flashcards')||''}catch(e){}
+  const list=()=>$('fcIn').value.split('\n').filter(x=>x.trim()).map(x=>x.split('|'));
+  const paint=()=>{const l=list();i=l.length?i%l.length:0;const c=l[i];$('fcCard').textContent=c?(back?(c[1]||'(chưa có đáp án)'):c[0]):'Nhập thẻ ở ô trên';$('fcNo').textContent=c?(i+1)+'/'+l.length:''};
+  $('fcIn').oninput=()=>{try{localStorage.setItem('flashcards',$('fcIn').value)}catch(e){}back=false;paint()};
+  $('fcCard').onclick=()=>{back=!back;paint()};$('fcNext').onclick=()=>{i++;back=false;paint()};$('fcMix').onclick=()=>{i=Math.floor(Math.random()*(list().length||1));back=false;paint()};paint();
+}],
  ['darkwork','DarkWork','Năng suất','layers','Soạn văn bản, bảng tính và trình chiếu ngay trên web. Mở được file Word, Excel, PowerPoint, CSV, TXT và PDF.','Bấm Mở file hoặc gõ trực tiếp, sửa xong bấm Lưu file để tải về. File chỉ được xử lý trên máy bạn. Đóng công cụ mà chưa lưu sẽ mất nội dung.',
 `<div class="row"><button class="btn-ghost" type="button" data-dw="work">Work</button><button class="btn-ghost" type="button" data-dw="excel">Excel</button><button class="btn-ghost" type="button" data-dw="power">Power</button><label class="btn-ghost">Mở file <input type="file" id="dwFile" accept=".docx,.xlsx,.xls,.csv,.pptx,.txt,.pdf"></label><button class="btn-ghost" type="button" id="dwSave">Lưu file</button></div>
 <div class="muted" id="dwMsg" role="status"></div>
@@ -3383,6 +3391,12 @@ const NEW_SPECS=[
     else if(mode==='power'){await load('https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js','PptxGenJS');const x=new PptxGenJS();x.layout='LAYOUT_16x9';slides.forEach(q=>{const sd=x.addSlide();sd.addText(q.t||' ',{x:.5,y:.3,w:9,h:1,fontSize:30,bold:true});sd.addText(q.b||' ',{x:.5,y:1.5,w:9,h:3.7,fontSize:18,valign:'top'})});await x.writeFile({fileName:name+'.pptx'})}
     else msg('PDF chỉ xem, không sửa được.')
   }catch(err){msg('Không lưu được: '+err.message)}};
+  const KEY='darkwork-autosave';
+  try{const o=JSON.parse(localStorage.getItem(KEY));if(o){$('dwDoc').innerHTML=clean(o.doc);book=o.book;slides=o.slides;name=o.name;msg('Đã khôi phục bản tự lưu.')}}catch(e){}
+  let last='',off=false;const auto=()=>{if(off)return;const v=JSON.stringify({doc:$('dwDoc').innerHTML,book,slides,name});if(v===last)return;try{localStorage.setItem(KEY,v);last=v}catch(e){msg('Không tự lưu được (file quá lớn), hãy bấm Lưu file.')}};
+  const root=$('dwDoc'),timer=setInterval(()=>{if(!root.isConnected){clearInterval(timer);return}auto()},2000);
+  root.addEventListener('input',auto);
+  btn('dwBar','Tạo mới',()=>{if(!btn.sure){btn.sure=1;msg('Bấm Tạo mới lần nữa để xóa toàn bộ bản tự lưu.');setTimeout(()=>btn.sure=0,4000);return}btn.sure=0;$('dwDoc').innerHTML='<p></p>';book=[{n:'Sheet1',d:[]}];si=0;slides=[{t:'Tiêu đề',b:''}];cur=0;name='tai-lieu';auto();msg('Đã tạo mới.')});
   show('work');
 }],
  ['pcbuild','PC Build Simulator',"Dark Gaming Center",'layers','Chọn một trong 32 cấu hình sẵn từ máy H61 đời 2011 đến AM5 và Core Ultra mới nhất, hoặc tự chọn từng linh kiện. Kiểm tra socket, loại RAM, độ dài GPU so với vỏ case và công suất nguồn.','Chọn cấu hình sẵn rồi bấm Áp dụng. Có thể đổi từng linh kiện. Các dòng ✓ là tương thích, ✗ là cần đổi.',
@@ -3399,12 +3413,15 @@ const NEW_SPECS=[
 <canvas id="v3Cv" aria-label="Mô hình PC 3D, kéo để xoay" style="width:100%;height:560px;display:block;border-radius:14px;background:radial-gradient(circle at 50% 40%,#242833,#0c0e13);touch-action:none;cursor:grab"></canvas>
 <div class="muted" id="v3Info">Đang tải mô hình 3D...</div>
 <div class="row" id="v3List"></div>
+<div class="row"><button class="btn-ghost" type="button" id="pbShare">Chia sẻ cấu hình</button><button class="btn-ghost" type="button" id="pbKeep">Ghim để so sánh</button></div>
+<input class="inp" id="pbLink" readonly hidden aria-label="Link cấu hình"><div id="pbQr" style="max-width:200px;background:#fff" hidden></div>
+<div class="result" id="pbFps"></div><div class="result" id="pbCmp" hidden></div>
 <div class="result" id="pbOut" style="margin-top:12px"></div>`,
 ()=>{
   const KEYS=['cpu','mb','ram','gpu','psu','case','ssd'];
   KEYS.forEach(k=>{$('pb'+k).innerHTML=PC_PARTS[k].map((p,i)=>`<option value="${i}">${esc(p.n)} — ${p.p.toLocaleString('vi-VN')} đ</option>`).join('')});
   $('pbPreset').innerHTML=PC_BUILDS.map((b,i)=>`<option value="${i}">${esc(b.name)} — ${esc(b.tier)}</option>`).join('');
-  let cur=null,draw=()=>{};
+  let cur=null,draw=()=>{},after=()=>{};
   const init3d=()=>{
     const T=window.THREE,cv=$('v3Cv');if(!cv||!cv.isConnected)return;
     const R=new T.WebGLRenderer({canvas:cv,antialias:true,alpha:true});R.setPixelRatio(Math.min(devicePixelRatio,2));
@@ -3516,7 +3533,7 @@ const NEW_SPECS=[
   if(window.THREE)setTimeout(start3d);else{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';s.onload=start3d;s.onerror=()=>{$('v3Info').textContent='Không tải được thư viện 3D. Kiểm tra mạng rồi mở lại công cụ.'};document.head.appendChild(s)}
   const run=()=>{
     const p={};KEYS.forEach(k=>p[k]=PC_PARTS[k][Number($('pb'+k).value)]);
-    cur=p;draw(p);
+    cur=p;draw(p);after();
     const total=KEYS.reduce((a,k)=>a+p[k].p,0);
     const power=p.cpu.w+p.gpu.w+100;
     const need=Math.ceil(1.3*power/50)*50;
@@ -3549,7 +3566,22 @@ const NEW_SPECS=[
   $('pbApply').onclick=()=>apply(Number($('pbPreset').value));
   $('pbPreset').onchange=()=>{$('pbDesc').textContent=PC_BUILDS[Number($('pbPreset').value)].desc};
   KEYS.forEach(k=>$('pb'+k).addEventListener('change',run));
+  const GPU_S=[['4090',320],['7900 XTX',270],['5080',270],['4080',250],['5070 Ti',225],['7800 XT',180],['4070 Super',185],['5070',190],['4070',160],['7700 XT',155],['6700 XT',125],['3060 Ti',130],['4060 Ti',135],['5060',125],['4060',115],['7600',110],['3060',100],['6600',95],['3050',65],['6500',45],['1660',60],['1650',40],['1050',28],['750',15]];
+  const info=()=>{const p={};KEYS.forEach(k=>p[k]=PC_PARTS[k][Number($('pb'+k).value)]);const g=(GPU_S.find(x=>p.gpu.n.includes(x[0]))||[0,p.gpu.l?50:14])[1],f=Math.min(1,.45+p.cpu.p/8e6);
+    return{p,price:KEYS.reduce((a,k)=>a+p[k].p,0),fps:[['Valorant',300],['LOL',240],['CS2',200],['GTA V',110],['PUBG',110],['Cyberpunk 2077',60],['Black Myth: Wukong',45]].map(x=>[x[0],Math.round(x[1]*g/100*f)])}};
+  let kept=null;
+  const extra=()=>{const a=info();$('pbFps').textContent='FPS ước tính thô (1080p, đồ họa cao, không phải số đo thật): '+a.fps.map(x=>x[0]+' ~'+x[1]).join(' · ');
+    const box=$('pbCmp');box.hidden=!kept;$('pbLink').hidden=$('pbQr').hidden=true;if(!kept)return;
+    const rows=[['','Đã ghim','Đang chọn'],['Giá',kept.price.toLocaleString('vi-VN')+' đ',a.price.toLocaleString('vi-VN')+' đ'],...KEYS.map(k=>[k.toUpperCase(),kept.p[k].n,a.p[k].n]),...a.fps.map((x,i)=>[x[0],'~'+kept.fps[i][1]+' FPS','~'+x[1]+' FPS'])];
+    box.innerHTML='<table style="width:100%">'+rows.map(r=>'<tr>'+r.map(c=>'<td style="padding:3px 6px">'+esc(c)+'</td>').join('')+'</tr>').join('')+'</table>'};
+  $('pbKeep').onclick=()=>{kept=info();extra()};
+  after=extra;
+  $('pbShare').onclick=()=>{const url=location.href.split(/[?#]/)[0]+'?pc='+KEYS.map(k=>$('pb'+k).value).join('.')+'#/tool/pcbuild';
+    $('pbLink').hidden=false;$('pbLink').value=url;$('pbLink').select();navigator.clipboard&&navigator.clipboard.writeText(url).catch(()=>{});
+    if(window.qrcode&&/^https?:/.test(url)){const q=qrcode(0,'M');q.addData(url);q.make();$('pbQr').innerHTML=q.createSvgTag({cellSize:4,margin:8,scalable:true});$('pbQr').hidden=false}};
   apply(2,true);
+  const sh=new URLSearchParams(location.search).get('pc');if(sh){sh.split('.').forEach((v,i)=>{const k=KEYS[i];if(k&&PC_PARTS[k][v])$('pb'+k).value=v});run()}
+  extra();
  }],
 ['ytmovies','Xem phim YouTube (Data API v3)',"Giải trí & Video",'video','Bảng phim và video từ YouTube theo từ khóa, độ dài, thứ tự và khu vực. Dùng API key YouTube Data API v3 của bạn.','Dán API key, chọn bộ lọc rồi bấm Tìm. Bấm Xem để phát ngay trong khung, hoặc mở trên YouTube.',
 `<div class="card"><b>API key YouTube Data API v3</b> <span class="muted">Key chỉ lưu trên trình duyệt của bạn.</span>
