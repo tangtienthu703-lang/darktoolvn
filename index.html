@@ -6546,6 +6546,7 @@ function initChat(){
     e.preventDefault();
     const inp=$('chatInput'),text=inp.value.trim();
     if(!text)return;
+    if(/^\/phongnghe(\s|$)/i.test(text)){inp.value='';return botPhongNghe(text)}
     const r=await api('POST','/api/chat',{text});
     if(!r.ok)return msg('chatMsg',r.data.error||'Không gửi được tin nhắn.',false);
     inp.value='';msg('chatMsg','',true);
@@ -7427,7 +7428,54 @@ function rmOpen(id){
   RMS.prevPeople=null;rmPing();RMS.presence=setInterval(rmPing,20000);
   rmPlayer();
 }
-async function rmSend(){const inp=$('rmChatIn');if(!inp||!RMS.id)return;const text=inp.value.trim();if(!text)return;const r=await rmCall('POST','/api/rooms/'+RMS.id+'/chat',{text});if(r.ok)inp.value=''}
+/* ===== Bot lệnh: /phongnghe ===== */
+const BOT_PICK={music:['nhạc chill hay nhất','nhạc trẻ hot nhất','nhạc trữ tình hay','lofi chill','nhạc acoustic hay'],movie:['phim hành động hay','phim hài hay','phim tình cảm hay','phim kinh dị hay']};
+async function botFindTrack(q,kind){
+  const r=await api('GET','/api/youtube/search?q='+encodeURIComponent(q)+(kind==='movie'&&!ytLooksLink(q)?'&kind=movie':''));
+  const items=((r.ok&&r.data&&r.data.items)||[]).filter(x=>/^[\w-]{11}$/.test(String(x.id||'')));
+  return items[0]||null;
+}
+async function botPhongNghe(raw){
+  const text=String(raw||'').trim();
+  const rest=text.replace(/^\/phongnghe\s*/i,'').trim();
+  if(/^(help|trợ giúp|\?)$/i.test(rest)){toast('🤖 /phongnghe · /phongnghe <tên phòng> · /phongnghe nhạc [tên bài] · /phongnghe phim [tên phim] · /phongnghe <tên bài>');return true}
+  const low=rest.toLowerCase();
+  const r=await api('GET','/api/rooms');
+  const rooms=(r.ok&&r.data&&r.data.rooms)||[];
+  if(!rooms.length){toast('🤖 Chưa có phòng nào đang mở.',false);return true}
+  // Thứ tự: tên phòng đầy đủ > từ khóa nhạc/phim > một phần tên phòng > tên bài
+  let room=rooms.find(x=>String(x.name).toLowerCase()===low)||null;
+  let kind=null,query='';
+  if(!room&&rest){
+    const mm=/^(nhạc|nhac|phim)(?:\s+(.+))?$/i.exec(rest);
+    if(mm){kind=/^phim$/i.test(mm[1])?'movie':'music';query=(mm[2]||'').trim()}
+    else{
+      room=rooms.find(x=>String(x.name).toLowerCase().includes(low))||null;
+      if(!room){kind='music';query=rest}
+    }
+  }
+  if(!room)room=rooms.find(x=>x.id===RMS.id)||rooms.find(x=>x.playing)||rooms[0];
+  if(kind){
+    // Bot tự chọn nếu không có tên bài
+    const q=query||BOT_PICK[kind][Math.floor(Math.random()*BOT_PICK[kind].length)];
+    toast('🤖 Đang tìm "'+q+'"...');
+    const x=await botFindTrack(q,kind);
+    if(!x){toast('🤖 Không tìm được kết quả cho "'+q+'".',false);return true}
+    const pr=await rmCall('POST','/api/rooms/'+room.id+'/play',{action:'track',track:{id:x.id,title:x.title,channel:x.channel,thumb:x.thumb}});
+    if(!pr.ok)return true;
+    toast('🤖 Đang phát "'+x.title+'" ở phòng "'+room.name+'".');
+  }
+  // Đang ở đúng phòng: không mở lại (mở lại sẽ ngắt voice)
+  if(RMS.id===room.id&&$('rmRoot')&&location.hash==='#/rooms'){
+    if(!kind)toast('🤖 Đang ở phòng "'+room.name+'".');
+    return true;
+  }
+  RMS.id=room.id;
+  if(location.hash==='#/rooms')rmList();else location.hash='#/rooms';
+  if(!kind)toast('🤖 Đang mở phòng "'+room.name+'".');
+  return true;
+}
+async function rmSend(){const inp=$('rmChatIn');if(!inp||!RMS.id)return;const text=inp.value.trim();if(!text)return;if(/^\/phongnghe(\s|$)/i.test(text)){inp.value='';return botPhongNghe(text)}const r=await rmCall('POST','/api/rooms/'+RMS.id+'/chat',{text});if(r.ok)inp.value=''}
 function ytLooksLink(s){return /^(https?:\/\/|(?:www\.|m\.|music\.)?(?:youtube\.com|youtu\.be)\/)/i.test(String(s||'').trim())}
 function ytLinkId(s){
   s=String(s||'').trim();if(!ytLooksLink(s))return'';
