@@ -11,7 +11,7 @@ const HOST = '0.0.0.0';
 
 const DIR = __dirname;
 const DATA_FILE = process.env.DATA_FILE || path.join(DIR, 'data.json');
-const PUBLIC_FILES = { '/': 'index.html', '/index.html': 'index.html', '/music.mp3': 'music.mp3', '/site-config.json': 'site-config.json' };
+const PUBLIC_FILES = { '/': 'index.html', '/index.html': 'index.html', '/privacy.html': 'privacy.html', '/music.mp3': 'music.mp3', '/site-config.json': 'site-config.json' };
 const MIME = { '.html': 'text/html; charset=utf-8', '.mp3': 'audio/mpeg', '.json': 'application/json; charset=utf-8' };
 const CATEGORIES = ['tool', 'upgrade', 'ux', 'bug', 'idea'];
 const TOKEN_DAYS = 30;
