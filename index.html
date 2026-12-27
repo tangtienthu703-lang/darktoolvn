@@ -7192,7 +7192,15 @@ function crumbs(r){
   const t=r.page==='tool'&&TOOLS.find(x=>x.id===r.id);
   $('crumbs').innerHTML=t?`<span>${PAGE_NAMES.dashboard}</span> / <b>${esc(t.name)}</b>`:`<b>${PAGE_NAMES[r.page]}</b>`;
 }
-// Nền dòng code chạy cho trang hồ sơ
+// Nền dòng code chạy
+// Bật nền cho mọi trang: gắn lại mỗi khi nội dung trang được vẽ lại
+function codeBgAll(){
+  const v=document.getElementById('view');if(!v)return;
+  let box=null;
+  const add=()=>{if(box&&box.parentNode===v)return;codeBg(v);box=v.firstChild};
+  new MutationObserver(add).observe(v,{childList:true});add();
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',codeBgAll);else setTimeout(codeBgAll);
 function codeBg(view){
   const LINES=['const darkTool = new Platform();','function build(idea) { return code(idea); }','<div class="profile">Xin chào!</div>','if (coffee < 1) refill();','git commit -m "update profile"','for (const s of skills) learn(s);','.card { border-radius: 16px; }','npm run dev','console.log("Hello DARKTOOL");','await deploy({ fast: true });','SELECT * FROM members;','while (alive) { code(); sleep(); }'];
   const COLORS=['#4ade80','#38bdf8','#ff6b4a','#c084fc'],pick=a=>a[Math.random()*a.length|0],still=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -7233,7 +7241,7 @@ function render(r){
   else if(r.page==='os'){v.innerHTML=osPageHTML();initOS()}
   else if(r.page==='wallet'){v.innerHTML=walletHTML();initWallet()}
     else if(r.page==='rooms'){v.innerHTML=roomsHTML();initRooms()}
-  else if(r.page==='user'){v.innerHTML=userHTML(r.name);initUser(r.name);codeBg(v)}
+  else if(r.page==='user'){v.innerHTML=userHTML(r.name);initUser(r.name)}
   else if(r.page==='leaderboard'){v.innerHTML=leaderHTML();initLeader()}
   else if(r.page==='badges'){v.innerHTML=badgesHTML();initBadges()}
   else if(r.page==='builder'){v.innerHTML=builderHTML();initBuilder()}
@@ -7252,7 +7260,7 @@ function render(r){
   else if(r.page==='analytics'){v.innerHTML=analyticsHTML();initAnalytics()}
   else if(r.page==='history')v.innerHTML=histHTML();
   else if(r.page==='contact')v.innerHTML=contactHTML();
-  else if(r.page==='profile'){v.innerHTML=profHTML()+badgesHTML();initProfile();codeBg(v)}
+  else if(r.page==='profile'){v.innerHTML=profHTML()+badgesHTML();initProfile()}
   else if(r.page==='settings'){v.innerHTML=setHTML();v.insertAdjacentHTML('afterbegin',themeHTML());if(SRV.on){$('pwForm').closest('.card')?.remove();v.insertAdjacentHTML('beforeend',accountHTML());initAccount()}else{$('pwForm').addEventListener('submit',changePw)}}
   else v.innerHTML=`<div class="nf"><div class="code">404</div><h1>Không tìm thấy trang</h1><p>Trang bạn mở không tồn tại hoặc đã được chuyển đi.</p><a class="btn" href="#/dashboard">Về tổng quan</a></div>`;
 }
