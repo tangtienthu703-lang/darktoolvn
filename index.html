@@ -1380,7 +1380,7 @@ html[data-accent="navy"]{--grad:linear-gradient(135deg,var(--violet),var(--blue)
             <a class="am-item" href="#/mail"><span class="fi" data-ic="key" data-s="16"></span>Cổng mã</a>
             <a class="am-item" href="#/support"><span class="fi" data-ic="mail" data-s="16"></span>Hỗ trợ · Ticket</a>
             <a class="am-item" href="#/contact"><span class="fi" data-ic="send" data-s="16"></span>Liên hệ &amp; MXH</a>
-            <a class="am-item" href="https://profile-three-pink.vercel.app" target="_blank" rel="noopener noreferrer"><span class="fi" data-ic="user" data-s="16"></span>Profile</a>
+            <a class="am-item" id="amProfile" href="https://profile-three-pink.vercel.app" target="_blank" rel="noopener noreferrer"><span class="fi" data-ic="user" data-s="16"></span><span id="amProfileName">Profile</span></a>
             <a class="am-item" href="#/giftcode"><span class="fi" data-ic="tag" data-s="16"></span>Nhập Giftcode</a>
             <a class="am-item" href="#/settings"><span class="fi" data-ic="settings" data-s="16"></span>Cài đặt</a>
             <a class="am-item hidden" id="acAdmin" href="#/admin"><span class="fi" data-ic="user" data-s="16"></span>Quản trị</a>
@@ -4095,7 +4095,7 @@ let TOOLS=BASE_TOOLS;
 let CATS=uniq(TOOLS.map(t=>t.g));
 /* ===== WEBSITE CONTROL: giao diện, danh mục, thông báo, bảo trì, phiên bản, giftcode ===== */
 const WC_KEY='darktool_wc_v1',WC_UNLOCK='darktool_wc_unlock';
-const WC_DEF=()=>({ts:0,pin:'',ui:{c1:'',c2:'',c3:'',radius:'',zoom:100,brand:'',title:'',fav:'',font:'',calm:false,hideSig:false,css:''},cats:{off:[]},tools:{off:[]},pages:{off:[]},popup:{on:false,title:'',text:'',btn:'',link:'',id:1},event:{on:false,title:'',text:'',start:'',end:'',id:1},notices:[],fx:{on:true},maint:{on:false,title:'Website đang bảo trì',msg:'Chúng tôi đang nâng cấp hệ thống. Vui lòng quay lại sau ít phút.',eta:''},ver:{current:'',history:[]},gifts:[]});
+const WC_DEF=()=>({ts:0,pin:'',ui:{c1:'',c2:'',c3:'',radius:'',zoom:100,brand:'',title:'',fav:'',font:'',calm:false,hideSig:false,css:''},cats:{off:[]},tools:{off:[]},pages:{off:[]},popup:{on:false,title:'',text:'',btn:'',link:'',id:1},event:{on:false,title:'',text:'',start:'',end:'',id:1},notices:[],fx:{on:true,code:true,codeOp:100,codeSpd:100,type:true,typeSpd:100,hacker:true,hackSpd:100,prof:true,profName:'Profile',profUrl:'https://profile-three-pink.vercel.app',fbBtn:true},maint:{on:false,title:'Website đang bảo trì',msg:'Chúng tôi đang nâng cấp hệ thống. Vui lòng quay lại sau ít phút.',eta:''},ver:{current:'',history:[]},gifts:[]});
 const WC_PRESETS=[['Mặc định','#8b5cf6','#3b82f6','#22d3ee'],['Đỏ cam','#ef4444','#f97316','#facc15'],['Xanh lá','#10b981','#22c55e','#84cc16'],['Hồng tím','#ec4899','#a855f7','#f472b6'],['Xanh dương','#2563eb','#0ea5e9','#22d3ee']];
 const WC_TABS=[['overview','Tổng quan','settings'],['ui','Giao diện','palette'],['fx','Hiệu ứng','star'],['plus','Tiện ích','bell'],['stats','Thống kê','list'],['cats','Danh mục tool','layers'],['tools','Từng tool','layers'],['adtools','Tool online','tag'],['shop','Shop DT','tag'],['roles','Vai trò','tag'],['members','Thành viên','user'],['bdgadm','Huy hiệu','star'],['tickets','Ticket','mail'],['mailstock','Kho mã','key'],['bugs','Báo lỗi tool','tag'],['faq','Câu hỏi AI','tag'],['pages','Quản lý trang','list'],['notice','Thông báo','bell'],['popup','Popup','bell'],['maint','Bảo trì','alert'],['ver','Phiên bản','list'],['gift','Giftcode','tag'],['data','Cấu hình','download'],['log','Nhật ký','list']];
 let WC_REMOTE=null,WC_SRV_MAINT=null,WC_TAB='overview',WC_DEPLOY=null,WC_TQ='',WC_TC='';
@@ -4885,6 +4885,14 @@ function wcFxTab(){
   const rg=(id,k,l,max)=>`<div><label class="lbl" for="${id}">${l}: <b>${+f[k]}</b>%</label><input type="range" id="${id}" min="20" max="${max}" step="10" value="${+f[k]}" oninput="this.parentNode.querySelector('b').textContent=this.value"></div>`;
   return `<section class="card wc-form"><h3>${ic('star',16)} Hiệu ứng</h3>
     ${ck('wcFxOn','on','Bật toàn bộ hiệu ứng')}
+    ${ck('wcFxCode','code','Nền dòng code chạy')}${rg('wcFxCodeOp','codeOp','Độ đậm nền code',250)}${rg('wcFxCodeSpd','codeSpd','Tốc độ nền code',300)}
+    ${ck('wcFxType','type','Tiêu đề trang chủ gõ từng chữ')}${rg('wcFxTypeSpd','typeSpd','Tốc độ gõ chữ',300)}
+    ${ck('wcFxHack','hacker','Cho phép giao diện Hacker (nút >_)')}${rg('wcFxHackSpd','hackSpd','Tốc độ nền code khi bật Hacker',200)}
+    <h3 style="margin-top:16px">Menu &amp; đăng nhập</h3>
+    ${ck('wcFxProf','prof','Hiện mục Profile trong menu')}
+    <div><label class="lbl" for="wcFxProfName">Tên mục</label><input class="inp" id="wcFxProfName" maxlength="30" value="${esc(f.profName)}"></div>
+    <div><label class="lbl" for="wcFxProfUrl">Đường link (bắt đầu bằng https://)</label><input class="inp" id="wcFxProfUrl" type="url" value="${esc(f.profUrl)}"></div>
+    ${ck('wcFxFb','fbBtn','Hiện nút đăng nhập Facebook')}
     <p class="hint">Bấm Lưu để áp dụng. Hiệu ứng luôn tắt khi bật “Giảm hiệu ứng chuyển động” ở mục Giao diện hoặc trên máy người xem.</p>
     <div class="btn-row"><button class="btn" id="wcFxSave" type="button">Lưu hiệu ứng</button><button class="btn-ghost" id="wcFxReset" type="button">Đặt lại mặc định</button></div>
   </section>`;
@@ -5047,7 +5055,7 @@ document.addEventListener('click',async e=>{
   if((b=q('[data-wc-preset]'))){
     const p=WC_PRESETS[+b.dataset.wcPreset];$('wcC1').value=p[1];$('wcC2').value=p[2];$('wcC3').value=p[3];wcApplyUI(wcReadUI());return;
   }
-  if(q('#wcFxSave')){const on=id=>$(id).checked;const fx={on:on('wcFxOn')};cfgEdit(c=>{c.fx=fx});wcTab();toast('Đã lưu hiệu ứng.');return}
+  if(q('#wcFxSave')){const on=id=>$(id).checked;const num=id=>+$(id).value;const fx={on:on('wcFxOn'),code:on('wcFxCode'),codeOp:num('wcFxCodeOp'),codeSpd:num('wcFxCodeSpd'),type:on('wcFxType'),typeSpd:num('wcFxTypeSpd'),hacker:on('wcFxHack'),hackSpd:num('wcFxHackSpd'),prof:on('wcFxProf'),profName:$('wcFxProfName').value.trim()||'Profile',profUrl:$('wcFxProfUrl').value.trim(),fbBtn:on('wcFxFb')};if(!/^https?:\/\//i.test(fx.profUrl))return toast('Đường link phải bắt đầu bằng https://',false);cfgEdit(c=>{c.fx=fx});wcTab();toast('Đã lưu hiệu ứng.');return}
   if(q('#wcFxReset')){cfgEdit(c=>{c.fx=WC_DEF().fx});wcTab();toast('Đã đặt lại hiệu ứng.');return}
   if(q('#wcUiSave')){cfgEdit(c=>{c.ui=wcReadUI()});wcTab();toast('Đã lưu giao diện.');return}
   if(q('#wcUiReset')){cfgEdit(c=>{c.ui=WC_DEF().ui});wcTab();toast('Đã đặt lại giao diện mặc định.');return}
@@ -7215,6 +7223,21 @@ function codeBgAll(){
   new MutationObserver(add).observe(v,{childList:true});add();
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',codeBgAll);else setTimeout(codeBgAll);
+// Cài đặt hiệu ứng lấy từ Website Control (mục Hiệu ứng)
+let FX_C=null,FX_T=0;
+function dtFx(){
+  if(Date.now()-FX_T>500){FX_T=Date.now();try{FX_C=wcCfg().fx}catch(e){FX_C={on:true,code:true,codeOp:100,codeSpd:100,type:true,typeSpd:100,hacker:true,hackSpd:100}}}
+  return FX_C;
+}
+setInterval(()=>{
+  const f=dtFx(),ok=f.on&&f.hacker;
+  document.querySelectorAll('[data-hacker]').forEach(b=>{b.style.display=ok?'':'none'});
+  let want=false;try{want=localStorage.getItem('dt-hacker')==='1'}catch(e){return}
+  document.documentElement.classList.toggle('hacker',ok&&want);
+  const a=document.getElementById('amProfile'),fb=document.getElementById('fbBtn');
+  if(a){a.classList.toggle('hidden',!f.prof);if(/^https?:\/\//i.test(f.profUrl))a.href=f.profUrl;const t=document.getElementById('amProfileName');if(t&&t.textContent!==f.profName)t.textContent=f.profName}
+  if(fb)fb.classList.toggle('hidden',!f.fbBtn);
+},1000);
 // Gõ từng chữ cho tiêu đề lớn, hết câu thì nghỉ rồi gõ lại
 function typeTitle(view){
   const h=view.querySelector('.hero h1');
@@ -7226,8 +7249,10 @@ function typeTitle(view){
   const total=parts.reduce((a,p)=>a+p[1].length,0);let n=0;
   const step=()=>{
     if(!h.isConnected)return;
+    const f=dtFx();
+    if(!f.on||!f.type){parts.forEach(p=>{p[0].nodeValue=p[1]});n=0;setTimeout(step,1000);return}
     let left=n;parts.forEach(p=>{p[0].nodeValue=p[1].slice(0,Math.max(0,left));left-=p[1].length});
-    if(n<total){n++;setTimeout(step,70)}else{n=0;setTimeout(step,5000)}
+    if(n<total){n++;setTimeout(step,7000/f.typeSpd)}else{n=0;setTimeout(step,5000)}
   };
   step();
 }
@@ -7242,10 +7267,11 @@ function codeBg(view){
   const draw=()=>{const nw=c.clientWidth,nh=c.clientHeight;
     const now=document.documentElement.classList.contains('hacker');
     if(nw!==w||nh!==h||now!==hk){hk=now;w=nw;h=nh;const d=Math.min(devicePixelRatio||1,2);c.width=w*d;c.height=h*d;x.setTransform(d,0,0,d,0,0);const gap=hk?11:30;rows=Array.from({length:Math.ceil(h/gap)},(_,i)=>fresh(i*gap+20))}
-    x.clearRect(0,0,w,h);x.font='14px Consolas, monospace';x.globalAlpha=.35;
+    x.clearRect(0,0,w,h);const f=dtFx();if(!f.on||!f.code)return;
+    const k=f.codeSpd/100*(hk?f.hackSpd/100:1);x.font='14px Consolas, monospace';x.globalAlpha=Math.min(1,.35*f.codeOp/100);
     rows.forEach((r,i)=>{x.fillStyle=document.documentElement.classList.contains('hacker')?'#22ff66':r.c;x.fillText(r.t.slice(0,r.n|0)+(r.n<r.t.length?'▌':''),Math.min(r.x,Math.max(0,w-r.t.length*8)),r.y);
-      if(!still){r.n+=hk?1.8:.35;r.y-=hk?r.v*5:r.v;if(r.y<-10)rows[i]=fresh(h+20)}})};
-  const loop=()=>{if(!c.isConnected)return;if(!document.hidden)draw();if(!still)requestAnimationFrame(loop)};
+      if(!still){r.n+=(hk?1.8:.35)*k;r.y-=(hk?r.v*5:r.v)*k;if(r.y<-10)rows[i]=fresh(h+20)}})};
+  const loop=()=>{if(!c.isConnected)return;if(!document.hidden)draw();if(still)setTimeout(loop,1000);else requestAnimationFrame(loop)};
   requestAnimationFrame(loop);
 }
 function render(r){
