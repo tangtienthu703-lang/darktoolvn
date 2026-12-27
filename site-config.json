@@ -1,5 +1,5 @@
 {
-  "ts": 1798273732997,
+  "ts": 1798382534656,
   "pin": "",
   "ui": {
     "c1": "#ff0000",
@@ -48,11 +48,17 @@
   "notices": [],
   "fx": {
     "on": false,
-    "smooth": false,
-    "cards": false,
-    "wave": false,
-    "power": 50,
-    "speed": 20
+    "code": true,
+    "codeOp": 100,
+    "codeSpd": 100,
+    "type": true,
+    "typeSpd": 160,
+    "hacker": true,
+    "hackSpd": 100,
+    "prof": true,
+    "profName": "Profile",
+    "profUrl": "https://profile-three-pink.vercel.app",
+    "fbBtn": true
   },
   "maint": {
     "on": false,
