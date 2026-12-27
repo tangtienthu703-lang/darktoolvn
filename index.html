@@ -4875,6 +4875,7 @@ function wcTab(){
   if(WC_TAB==='mailstock'&&WC_MS.stock===null)return wcMsLoad();
   document.querySelectorAll('[data-wc-tab]').forEach(b=>b.classList.toggle('on',b.dataset.wcTab===WC_TAB));
   p.innerHTML=wcDeployHTML()+({overview:wcOverviewTab,members:wcMembersTab,tools:wcToolsTab,adtools:wcAdToolsTab,shop:wcShopTab,roles:wcRolesTab,bdgadm:wcBadgesTab,tickets:wcTicketsTab,mailstock:wcMailStockTab,bugs:wcBugsTab,faq:wcFaqTab,pages:wcPagesTab,popup:wcPopupTab,log:wcLogTab,fx:wcFxTab,plus:wcPlusTab,stats:wcStatsTab,ui:wcUiTab,cats:wcCatsTab,notice:wcNoticeTab,maint:wcMaintTab,ver:wcVerTab,gift:wcGiftTab,data:wcDataTab}[WC_TAB]||wcOverviewTab)();
+  if(WC_TAB==='members')p.insertAdjacentHTML('beforeend',wcAccHTML());
 }
 const wcSw=(on,attr)=>`<button class="wc-sw ${on?'on':''}" type="button" role="switch" aria-checked="${on?'true':'false'}" ${attr}></button>`;
 function wcFxTab(){
@@ -6837,6 +6838,13 @@ function initAccount(){
     logout();
   };
 }
+// Bảng tài khoản gần đây, chỉ hiện ở mục Thành viên
+let WC_ACC=null;
+function wcAccHTML(){
+  if(!WC_ACC)return '';
+  const d={users:WC_ACC};
+  return `<section class="card" style="margin-top:16px"><h3>Tài khoản gần đây</h3><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Tên đăng nhập</th><th>Email đăng ký</th><th>Ngày tạo</th><th>Trạng thái</th><th></th></tr></thead><tbody>${d.users.map(u=>`<tr><td><b>${esc(u.username)}</b>${u.admin?' <span class="pill">quản trị</span>':''}</td><td style="word-break:break-all">${esc(u.email||'—')}</td><td>${new Date(u.created).toLocaleDateString('vi-VN')}</td><td>${u.banned?'Đã khóa':'Hoạt động'}</td><td>${u.admin?'':`<button class="btn-ghost" data-aban="${esc(u.username)}" data-banned="${u.banned?'0':'1'}" type="button" style="padding:6px 10px;font-size:12px">${u.banned?'Mở khóa':'Khóa'}</button>`}</td></tr>`).join('')}</tbody></table></div></section>`;
+}
 function adminHTML(){
   return `<div class="page-head"><h1>Quản trị</h1><p>Chỉ quản trị viên được xem trang này. Có thể khóa tài khoản và xóa góp ý vi phạm.</p></div><div id="admBox"><p class="hint">Đang tải...</p></div>
   <div class="sec" style="margin-top:28px"><h2>Website Control</h2></div><div id="wcBox"></div>`;
@@ -6848,9 +6856,9 @@ async function initAdmin(){
   if(!$('admBox'))return;
   if(!r.ok){$('admBox').innerHTML=`<section class="card"><div class="msg">${esc(r.data.error||'Không tải được dữ liệu.')}</div></section>`;return}
   const d=r.data;
+  WC_ACC=d.users;if(WC_TAB==='members')wcTab();
   $('admBox').innerHTML=`
     <div class="prof-stats" style="margin-bottom:16px"><div><b>${d.counts.users}</b><span>Tài khoản</span></div><div><b>${d.counts.posts}</b><span>Góp ý</span></div><div><b>${d.counts.visits}</b><span>Lượt truy cập</span></div></div>
-    <section class="card"><h3>Tài khoản gần đây</h3><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Tên đăng nhập</th><th>Email đăng ký</th><th>Ngày tạo</th><th>Trạng thái</th><th></th></tr></thead><tbody>${d.users.map(u=>`<tr><td><b>${esc(u.username)}</b>${u.admin?' <span class="pill">quản trị</span>':''}</td><td style="word-break:break-all">${esc(u.email||'—')}</td><td>${new Date(u.created).toLocaleDateString('vi-VN')}</td><td>${u.banned?'Đã khóa':'Hoạt động'}</td><td>${u.admin?'':`<button class="btn-ghost" data-aban="${esc(u.username)}" data-banned="${u.banned?'0':'1'}" type="button" style="padding:6px 10px;font-size:12px">${u.banned?'Mở khóa':'Khóa'}</button>`}</td></tr>`).join('')}</tbody></table></div></section>
     <section class="card" style="margin-top:16px"><h3>Góp ý gần đây</h3>${d.posts.map(p=>`<div class="pd-kv" style="align-items:flex-start"><div style="min-width:0"><b>${uLink(p.author,p.author)}</b> <small style="color:var(--faint)">${esc(p.tool||'')}</small><div style="margin-top:4px;color:var(--muted);white-space:pre-wrap">${esc(p.text)}</div></div><button class="btn-danger" data-adel="${esc(p.id)}" type="button" style="padding:6px 10px;font-size:12px;flex-shrink:0">Xóa</button></div>`).join('')||'<p class="hint">Chưa có góp ý.</p>'}</section>`;
 }
 
@@ -7201,10 +7209,26 @@ function crumbs(r){
 function codeBgAll(){
   const v=document.getElementById('view');if(!v)return;
   let box=null;
-  const add=()=>{if(box&&box.parentNode===v)return;codeBg(v);box=v.firstChild};
+  const add=()=>{if(box&&box.parentNode===v)return;codeBg(v);box=v.firstChild;typeTitle(v)};
   new MutationObserver(add).observe(v,{childList:true});add();
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',codeBgAll);else setTimeout(codeBgAll);
+// Gõ từng chữ cho tiêu đề lớn, hết câu thì nghỉ rồi gõ lại
+function typeTitle(view){
+  const h=view.querySelector('.hero h1');
+  if(!h||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const walk=document.createTreeWalker(h,NodeFilter.SHOW_TEXT),parts=[];
+  while(walk.nextNode())parts.push([walk.currentNode,walk.currentNode.nodeValue]);
+  h.setAttribute('aria-label',h.textContent);
+  h.style.minHeight=h.offsetHeight+'px';
+  const total=parts.reduce((a,p)=>a+p[1].length,0);let n=0;
+  const step=()=>{
+    if(!h.isConnected)return;
+    let left=n;parts.forEach(p=>{p[0].nodeValue=p[1].slice(0,Math.max(0,left));left-=p[1].length});
+    if(n<total){n++;setTimeout(step,70)}else{n=0;setTimeout(step,5000)}
+  };
+  step();
+}
 function codeBg(view){
   const LINES=['const darkTool = new Platform();','function build(idea) { return code(idea); }','<div class="profile">Xin chào!</div>','if (coffee < 1) refill();','git commit -m "update profile"','for (const s of skills) learn(s);','.card { border-radius: 16px; }','npm run dev','console.log("Hello DARKTOOL");','await deploy({ fast: true });','SELECT * FROM members;','while (alive) { code(); sleep(); }'];
   const COLORS=['#4ade80','#38bdf8','#ff6b4a','#c084fc'],pick=a=>a[Math.random()*a.length|0],still=matchMedia('(prefers-reduced-motion: reduce)').matches;
