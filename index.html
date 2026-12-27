@@ -7192,6 +7192,23 @@ function crumbs(r){
   const t=r.page==='tool'&&TOOLS.find(x=>x.id===r.id);
   $('crumbs').innerHTML=t?`<span>${PAGE_NAMES.dashboard}</span> / <b>${esc(t.name)}</b>`:`<b>${PAGE_NAMES[r.page]}</b>`;
 }
+// Nền dòng code chạy cho trang hồ sơ
+function codeBg(view){
+  const LINES=['const darkTool = new Platform();','function build(idea) { return code(idea); }','<div class="profile">Xin chào!</div>','if (coffee < 1) refill();','git commit -m "update profile"','for (const s of skills) learn(s);','.card { border-radius: 16px; }','npm run dev','console.log("Hello DARKTOOL");','await deploy({ fast: true });','SELECT * FROM members;','while (alive) { code(); sleep(); }'];
+  const COLORS=['#4ade80','#38bdf8','#ff6b4a','#c084fc'],pick=a=>a[Math.random()*a.length|0],still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  view.style.isolation='isolate';
+  const box=document.createElement('div');box.setAttribute('aria-hidden','true');box.style.cssText='position:sticky;top:0;height:0;z-index:-1;pointer-events:none';
+  const c=document.createElement('canvas');c.style.cssText='display:block;width:100%;height:100vh';box.appendChild(c);view.prepend(box);
+  const x=c.getContext('2d');let w=0,h=0,rows=[];
+  const fresh=y=>({y,x:Math.random()*w*.85,t:pick(LINES),c:pick(COLORS),n:still?99:0,v:.25+Math.random()*.45});
+  const draw=()=>{const nw=c.clientWidth,nh=c.clientHeight;
+    if(nw!==w||nh!==h){w=nw;h=nh;const d=Math.min(devicePixelRatio||1,2);c.width=w*d;c.height=h*d;x.setTransform(d,0,0,d,0,0);rows=Array.from({length:Math.ceil(h/30)},(_,i)=>fresh(i*30+20))}
+    x.clearRect(0,0,w,h);x.font='14px Consolas, monospace';x.globalAlpha=.35;
+    rows.forEach((r,i)=>{x.fillStyle=r.c;x.fillText(r.t.slice(0,r.n|0)+(r.n<r.t.length?'▌':''),Math.min(r.x,Math.max(0,w-r.t.length*8)),r.y);
+      if(!still){r.n+=.35;r.y-=r.v;if(r.y<-10)rows[i]=fresh(h+20)}})};
+  const loop=()=>{if(!c.isConnected)return;if(!document.hidden)draw();if(!still)requestAnimationFrame(loop)};
+  requestAnimationFrame(loop);
+}
 function render(r){
   const v=$('view');
   if(r.page==='dashboard'){v.innerHTML=dashHTML();initDash()}
@@ -7216,7 +7233,7 @@ function render(r){
   else if(r.page==='os'){v.innerHTML=osPageHTML();initOS()}
   else if(r.page==='wallet'){v.innerHTML=walletHTML();initWallet()}
     else if(r.page==='rooms'){v.innerHTML=roomsHTML();initRooms()}
-  else if(r.page==='user'){v.innerHTML=userHTML(r.name);initUser(r.name)}
+  else if(r.page==='user'){v.innerHTML=userHTML(r.name);initUser(r.name);codeBg(v)}
   else if(r.page==='leaderboard'){v.innerHTML=leaderHTML();initLeader()}
   else if(r.page==='badges'){v.innerHTML=badgesHTML();initBadges()}
   else if(r.page==='builder'){v.innerHTML=builderHTML();initBuilder()}
@@ -7235,7 +7252,7 @@ function render(r){
   else if(r.page==='analytics'){v.innerHTML=analyticsHTML();initAnalytics()}
   else if(r.page==='history')v.innerHTML=histHTML();
   else if(r.page==='contact')v.innerHTML=contactHTML();
-  else if(r.page==='profile'){v.innerHTML=profHTML()+badgesHTML();initProfile()}
+  else if(r.page==='profile'){v.innerHTML=profHTML()+badgesHTML();initProfile();codeBg(v)}
   else if(r.page==='settings'){v.innerHTML=setHTML();v.insertAdjacentHTML('afterbegin',themeHTML());if(SRV.on){$('pwForm').closest('.card')?.remove();v.insertAdjacentHTML('beforeend',accountHTML());initAccount()}else{$('pwForm').addEventListener('submit',changePw)}}
   else v.innerHTML=`<div class="nf"><div class="code">404</div><h1>Không tìm thấy trang</h1><p>Trang bạn mở không tồn tại hoặc đã được chuyển đi.</p><a class="btn" href="#/dashboard">Về tổng quan</a></div>`;
 }
