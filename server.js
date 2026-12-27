@@ -27,6 +27,11 @@ const oauthStates = new Map(); // state -> hạn dùng (chống giả mạo, dù
 const DISCORD_CLIENT_ID = process.env.DISCORD_CLIENT_ID || '';
 const DISCORD_CLIENT_SECRET = process.env.DISCORD_CLIENT_SECRET || '';
 const dStates = new Map(); // state đăng nhập Discord -> hạn dùng
+// Đăng nhập Facebook: cần FB_APP_ID và FB_APP_SECRET. Địa chỉ callback lấy từ PUBLIC_URL như Google.
+const FB_APP_ID = process.env.FB_APP_ID || '';
+const FB_APP_SECRET = process.env.FB_APP_SECRET || '';
+const FB_GRAPH = 'https://graph.facebook.com/v25.0';
+const fStates = new Map(); // state đăng nhập Facebook -> hạn dùng
 function googleBase(req) {
   if (process.env.PUBLIC_URL) return process.env.PUBLIC_URL.replace(/\/$/, '');
   const proto = String(req.headers['x-forwarded-proto'] || 'http').split(',')[0].trim();
@@ -1015,7 +1020,7 @@ async function handleApi(req, res, url) {
   }
 
   // ---------- Đăng nhập Google ----------
-  if (m === 'GET' && p === '/api/auth/config') return send(res, 200, { google: !!GOOGLE_CLIENT_ID, discord: !!(DISCORD_CLIENT_ID && DISCORD_CLIENT_SECRET), turnstile: TURNSTILE_SITE_KEY });
+  if (m === 'GET' && p === '/api/auth/config') return send(res, 200, { google: !!GOOGLE_CLIENT_ID, facebook: !!(FB_APP_ID && FB_APP_SECRET), discord: !!(DISCORD_CLIENT_ID && DISCORD_CLIENT_SECRET), turnstile: TURNSTILE_SITE_KEY });
 
   if (m === 'GET' && p === '/api/auth/google') {
     if (!GOOGLE_CLIENT_ID) { res.writeHead(302, { Location: '/#gerr=' + encodeURIComponent('Chưa cấu hình đăng nhập Google.') }); res.end(); return; }
@@ -1063,6 +1068,50 @@ async function handleApi(req, res, url) {
       return;
     } catch (e) {
       return bail('Không kết nối được Google, hãy thử lại sau.');
+    }
+  }
+
+  // ---------- Đăng nhập Facebook ----------
+  if (m === 'GET' && (p === '/api/auth/facebook' || p === '/api/auth/facebook/callback')) {
+    const go = hash => { res.writeHead(302, { Location: '/#' + hash }); res.end(); };
+    const bail = msg => go('gerr=' + encodeURIComponent(msg));
+    if (!FB_APP_ID || !FB_APP_SECRET) return bail('Chưa cấu hình đăng nhập Facebook.');
+    const redirectUri = googleBase(req) + '/api/auth/facebook/callback';
+    if (p === '/api/auth/facebook') {
+      const state = crypto.randomBytes(16).toString('hex');
+      for (const [s, v] of fStates) if (v < Date.now()) fStates.delete(s);
+      fStates.set(state, Date.now() + 10 * 60000);
+      const q = new URLSearchParams({ client_id: FB_APP_ID, redirect_uri: redirectUri, state, scope: 'public_profile,email' });
+      res.writeHead(302, { Location: 'https://www.facebook.com/v25.0/dialog/oauth?' + q.toString() });
+      res.end();
+      return;
+    }
+    if (url.searchParams.get('error')) return bail('Bạn đã huỷ đăng nhập Facebook.');
+    const state = url.searchParams.get('state') || '', code = url.searchParams.get('code') || '';
+    const okState = fStates.has(state) && fStates.get(state) > Date.now();
+    fStates.delete(state);
+    if (!code || !okState) return bail('Phiên đăng nhập Facebook đã hết hạn, hãy thử lại.');
+    try {
+      const tr = await fetch(FB_GRAPH + '/oauth/access_token?' + new URLSearchParams({ client_id: FB_APP_ID, client_secret: FB_APP_SECRET, redirect_uri: redirectUri, code }));
+      const tj = await tr.json().catch(() => ({}));
+      if (!tr.ok || !tj.access_token) return bail('Facebook từ chối đăng nhập, hãy thử lại.');
+      const proof = crypto.createHmac('sha256', FB_APP_SECRET).update(tj.access_token).digest('hex');
+      const ur = await fetch(FB_GRAPH + '/me?' + new URLSearchParams({ fields: 'id,name,email', access_token: tj.access_token, appsecret_proof: proof }));
+      const info = await ur.json().catch(() => ({}));
+      if (!ur.ok || !info.id) return bail('Không lấy được thông tin tài khoản Facebook.');
+      let k = Object.keys(db.users).find(x => db.users[x].facebook === info.id);
+      if (!k) {
+        // Không tự gộp vào tài khoản trùng email, và không lưu trùng email
+        const raw = String(info.email || '').trim().toLowerCase();
+        const email = raw && !findByEmail(raw) ? raw : '';
+        k = googleUsername((raw.split('@')[0] || 'fb' + info.id.slice(-6)) + '@facebook');
+        db.users[k] = { facebook: info.id, email, created: Date.now(), profile: { name: clean(info.name || '', 40) } };
+        save();
+      }
+      if (db.users[k].banned) return bail('Tài khoản này đã bị khóa.');
+      return go('gtoken=' + encodeURIComponent(makeToken(k)));
+    } catch (e) {
+      return bail('Không kết nối được Facebook, hãy thử lại sau.');
     }
   }
 
