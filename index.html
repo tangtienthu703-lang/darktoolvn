@@ -1379,7 +1379,7 @@ html[data-accent="navy"]{--grad:linear-gradient(135deg,var(--violet),var(--blue)
             <a class="am-item" href="#/donate"><span class="fi" data-ic="heart" data-s="16"></span>Ủng hộ</a>
             <a class="am-item" href="#/mail"><span class="fi" data-ic="key" data-s="16"></span>Cổng mã</a>
             <a class="am-item" href="#/support"><span class="fi" data-ic="mail" data-s="16"></span>Hỗ trợ · Ticket</a>
-            <a class="am-item" href="#/contact"><span class="fi" data-ic="send" data-s="16"></span>Liên hệ &amp; MXH</a>\n            <a class="am-item" href="https://profile-three-pink.vercel.app" target="_blank" rel="noopener noreferrer"><span class="fi" data-ic="user" data-s="16"></span>Profile</a>
+            <a class="am-item" href="#/contact"><span class="fi" data-ic="send" data-s="16"></span>Liên hệ &amp; MXH</a>\n            <button class="am-item" type="button" data-hacker><span class="fi" data-ic="settings" data-s="16"></span>Giao diện Hacker</button>\n            <a class="am-item" href="https://profile-three-pink.vercel.app" target="_blank" rel="noopener noreferrer"><span class="fi" data-ic="user" data-s="16"></span>Profile</a>
             <a class="am-item" href="#/giftcode"><span class="fi" data-ic="tag" data-s="16"></span>Nhập Giftcode</a>
             <a class="am-item" href="#/settings"><span class="fi" data-ic="settings" data-s="16"></span>Cài đặt</a>
             <a class="am-item hidden" id="acAdmin" href="#/admin"><span class="fi" data-ic="user" data-s="16"></span>Quản trị</a>
@@ -7240,7 +7240,7 @@ function codeBg(view){
   const draw=()=>{const nw=c.clientWidth,nh=c.clientHeight;
     if(nw!==w||nh!==h){w=nw;h=nh;const d=Math.min(devicePixelRatio||1,2);c.width=w*d;c.height=h*d;x.setTransform(d,0,0,d,0,0);rows=Array.from({length:Math.ceil(h/30)},(_,i)=>fresh(i*30+20))}
     x.clearRect(0,0,w,h);x.font='14px Consolas, monospace';x.globalAlpha=.35;
-    rows.forEach((r,i)=>{x.fillStyle=r.c;x.fillText(r.t.slice(0,r.n|0)+(r.n<r.t.length?'▌':''),Math.min(r.x,Math.max(0,w-r.t.length*8)),r.y);
+    rows.forEach((r,i)=>{x.fillStyle=document.documentElement.classList.contains('hacker')?'#22ff66':r.c;x.fillText(r.t.slice(0,r.n|0)+(r.n<r.t.length?'▌':''),Math.min(r.x,Math.max(0,w-r.t.length*8)),r.y);
       if(!still){r.n+=.35;r.y-=r.v;if(r.y<-10)rows[i]=fresh(h+20)}})};
   const loop=()=>{if(!c.isConnected)return;if(!document.hidden)draw();if(!still)requestAnimationFrame(loop)};
   requestAnimationFrame(loop);
@@ -11233,6 +11233,23 @@ addEventListener('hashchange',e=>{const h=new URL(e.oldURL).hash;if(h!=='#noel')
 document.getElementById('noelClose').onclick=()=>{location.hash=back};
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!box.hidden)location.hash=back});
 sync();
+})();
+</script>
+<style>
+/* Giao diện Hacker */
+html.hacker,html.hacker[data-theme]{--bg:#000!important;--bg2:#020602!important;--surface:rgba(0,14,4,.88)!important;--surface-solid:#030d05!important;--surface-hi:#07180b!important;--border:rgba(34,255,102,.28)!important;--border-hi:#22ff66!important;--text:#c9ffd6!important;--muted:#5fcf7f!important;--faint:#35804a!important;--violet:#22ff66!important;--vr:34,255,102!important;--blue:#16c94f!important;--cyan:#7dff9f!important;--grad:linear-gradient(135deg,#0c7a2c,#12a53e)!important;--r:4px!important}
+html.hacker body,html.hacker body :is(h1,h2,h3,h4,p,a,button,input,select,textarea,label,span,small,b,td,th,div){font-family:Consolas,"Courier New",monospace!important}
+html.hacker :is(.sidebar,.topbar){background:rgba(0,10,3,.95)!important}
+html.hacker h1{text-shadow:0 0 12px rgba(34,255,102,.55)}
+html.hacker .hero .hl{background:none!important;color:#22ff66!important;-webkit-text-fill-color:#22ff66}
+html.hacker .orb{display:none}
+html.hacker body::after{content:"";position:fixed;inset:0;z-index:9999;pointer-events:none;background:repeating-linear-gradient(transparent 0 3px,rgba(0,0,0,.16) 3px 4px)}
+</style>
+<script>
+(()=>{
+  const root=document.documentElement;
+  try{if(localStorage.getItem('dt-hacker')==='1')root.classList.add('hacker')}catch(e){}
+  document.addEventListener('click',e=>{if(!e.target.closest('[data-hacker]'))return;const on=root.classList.toggle('hacker');try{localStorage.setItem('dt-hacker',on?'1':'0')}catch(err){}},true);
 })();
 </script>
 </body>
