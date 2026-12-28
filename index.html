@@ -7,6 +7,20 @@
 <meta name="theme-color" content="#000000">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;650;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script>
+// Gửi lỗi của trang về máy chủ để quản trị xem (tối đa 5 lỗi mỗi lần mở web)
+(()=>{
+  let n=0;const seen=new Set();
+  const send=(msg,where)=>{
+    try{if(typeof dtFx==='function'&&dtFx().errLog===false)return}catch(e){}
+    if(!/^https?:/.test(location.protocol)||n>=5||!msg||seen.has(msg+where))return;seen.add(msg+where);n++;
+    const page=/token=|err=/.test(location.hash)?'':location.hash;
+    fetch('/api/client-error',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({msg:String(msg).slice(0,300),where,page,ua:navigator.userAgent}),keepalive:true}).catch(()=>{});
+  };
+  addEventListener('error',e=>{if(e.message)send(e.message,(e.filename||'').split(/[?#]/)[0].split('/').pop()+':'+(e.lineno||0))});
+  addEventListener('unhandledrejection',e=>send('Promise: '+((e.reason&&e.reason.message)||e.reason),''));
+})();
+</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <style>
 :root{--bg:#070910;--bg2:#0b0f1f;--surface:rgba(16,20,38,.62);--surface-solid:#11162b;--surface-hi:rgba(28,34,62,.72);--border:rgba(148,163,255,.13);--border-hi:rgba(var(--vr),.55);--text:#e9edff;--muted:#8d97bb;--faint:#4f5a80;--violet:#8b5cf6;--vr:139,92,246;--blue:#3b82f6;--cyan:#22d3ee;--grad:linear-gradient(135deg,var(--violet) 0%,var(--blue) 55%,var(--cyan) 100%);--ok:#34d399;--err:#fb7185;--warn:#fbbf24;--shadow:0 1px 0 rgba(255,255,255,.04) inset,0 24px 60px -26px rgba(0,0,0,.8),0 8px 18px -12px rgba(0,0,0,.6);--glow:0 0 0 1px rgba(var(--vr),.35),0 12px 40px -10px rgba(var(--vr),.5);--r:18px;--side:274px;--side-c:84px}
@@ -4095,9 +4109,9 @@ let TOOLS=BASE_TOOLS;
 let CATS=uniq(TOOLS.map(t=>t.g));
 /* ===== WEBSITE CONTROL: giao diện, danh mục, thông báo, bảo trì, phiên bản, giftcode ===== */
 const WC_KEY='darktool_wc_v1',WC_UNLOCK='darktool_wc_unlock';
-const WC_DEF=()=>({ts:0,pin:'',ui:{c1:'',c2:'',c3:'',radius:'',zoom:100,brand:'',title:'',fav:'',font:'',calm:false,hideSig:false,css:''},cats:{off:[]},tools:{off:[]},pages:{off:[]},popup:{on:false,title:'',text:'',btn:'',link:'',id:1},event:{on:false,title:'',text:'',start:'',end:'',id:1},notices:[],fx:{on:true,code:true,codeOp:100,codeSpd:100,type:true,typeSpd:100,hacker:true,hackSpd:100,mChips:true,mList:'Nhạc Việt hot, Lofi chill, EDM gaming, US-UK hits, Rap Việt, Nhạc không lời tập trung',mAll:true,mVoice:true,mTimer:true,mSeek:true,mAuto:false,mResume:true,mKeys:true,mPl:true,mShare:true,mDisc:true,prof:true,profName:'Profile',profUrl:'https://profile-three-pink.vercel.app',fbBtn:true},maint:{on:false,title:'Website đang bảo trì',msg:'Chúng tôi đang nâng cấp hệ thống. Vui lòng quay lại sau ít phút.',eta:''},ver:{current:'',history:[]},gifts:[]});
+const WC_DEF=()=>({ts:0,pin:'',ui:{c1:'',c2:'',c3:'',radius:'',zoom:100,brand:'',title:'',fav:'',font:'',calm:false,hideSig:false,css:''},cats:{off:[]},tools:{off:[]},pages:{off:[]},popup:{on:false,title:'',text:'',btn:'',link:'',id:1},event:{on:false,title:'',text:'',start:'',end:'',id:1},notices:[],fx:{on:true,code:true,codeOp:100,codeSpd:100,type:true,typeSpd:100,hacker:true,hackSpd:100,mChips:true,mList:'Nhạc Việt hot, Lofi chill, EDM gaming, US-UK hits, Rap Việt, Nhạc không lời tập trung',mAll:true,mVoice:true,mTimer:true,mSeek:true,mAuto:false,mResume:true,mKeys:true,mPl:true,mShare:true,mDisc:true,errLog:true,prof:true,profName:'Profile',profUrl:'https://profile-three-pink.vercel.app',fbBtn:true},maint:{on:false,title:'Website đang bảo trì',msg:'Chúng tôi đang nâng cấp hệ thống. Vui lòng quay lại sau ít phút.',eta:''},ver:{current:'',history:[]},gifts:[]});
 const WC_PRESETS=[['Mặc định','#8b5cf6','#3b82f6','#22d3ee'],['Đỏ cam','#ef4444','#f97316','#facc15'],['Xanh lá','#10b981','#22c55e','#84cc16'],['Hồng tím','#ec4899','#a855f7','#f472b6'],['Xanh dương','#2563eb','#0ea5e9','#22d3ee']];
-const WC_TABS=[['overview','Tổng quan','settings'],['ui','Giao diện','palette'],['fx','Hiệu ứng','star'],['plus','Tiện ích','bell'],['stats','Thống kê','list'],['cats','Danh mục tool','layers'],['tools','Từng tool','layers'],['adtools','Tool online','tag'],['shop','Shop DT','tag'],['roles','Vai trò','tag'],['members','Thành viên','user'],['bdgadm','Huy hiệu','star'],['tickets','Ticket','mail'],['mailstock','Kho mã','key'],['bugs','Báo lỗi tool','tag'],['faq','Câu hỏi AI','tag'],['pages','Quản lý trang','list'],['notice','Thông báo','bell'],['popup','Popup','bell'],['maint','Bảo trì','alert'],['ver','Phiên bản','list'],['gift','Giftcode','tag'],['data','Cấu hình','download'],['log','Nhật ký','list']];
+const WC_TABS=[['overview','Tổng quan','settings'],['ui','Giao diện','palette'],['fx','Hiệu ứng','star'],['plus','Tiện ích','bell'],['stats','Thống kê','list'],['cats','Danh mục tool','layers'],['tools','Từng tool','layers'],['adtools','Tool online','tag'],['shop','Shop DT','tag'],['roles','Vai trò','tag'],['members','Thành viên','user'],['bdgadm','Huy hiệu','star'],['tickets','Ticket','mail'],['mailstock','Kho mã','key'],['bugs','Báo lỗi tool','tag'],['errs','Lỗi hệ thống','bell'],['faq','Câu hỏi AI','tag'],['pages','Quản lý trang','list'],['notice','Thông báo','bell'],['popup','Popup','bell'],['maint','Bảo trì','alert'],['ver','Phiên bản','list'],['gift','Giftcode','tag'],['data','Cấu hình','download'],['log','Nhật ký','list']];
 let WC_REMOTE=null,WC_SRV_MAINT=null,WC_TAB='overview',WC_DEPLOY=null,WC_TQ='',WC_TC='';
 function wcMerge(s){
   const b=WC_DEF();s=s||{};
@@ -4866,17 +4880,28 @@ async function wcHealthLoad(){
   const d=r.data;
   box.innerHTML=st('Lưu dữ liệu',esc(d.storage),'')+st('Thời gian chạy',d.uptimeMin+' phút','Bộ nhớ '+d.memMB+' MB')+d.services.map(([n,ok])=>st(esc(n),ok?'Đã cấu hình':'Chưa cấu hình','')).join('');
 }
+let WC_ERR=null;
+async function wcErrLoad(clear){
+  const r=await api(clear?'POST':'GET','/api/admin/errors',clear?{}:undefined);
+  if(!r.ok)return toast((r.data&&r.data.error)||'Không tải được danh sách lỗi.',false);
+  WC_ERR=r.data.items||[];if(WC_TAB==='errs')wcTab();
+}
+function wcErrTab(){
+  return `<section class="card"><h3>Lỗi hệ thống (${WC_ERR.length})</h3><div class="row"><button class="btn-ghost" type="button" onclick="WC_ERR=null;wcTab()">Tải lại</button><button class="btn-ghost" type="button" onclick="wcErrLoad(true)">Xóa hết</button></div>
+  <div style="overflow-x:auto"><table style="width:100%"><tr><th>Lỗi</th><th>Vị trí</th><th>Trang</th><th>Số lần</th><th>Lần cuối</th></tr>${WC_ERR.map(e=>`<tr><td title="${esc(e.ua)}">${esc(e.msg)}</td><td>${esc(e.where)}</td><td>${esc(e.page)}</td><td>${Number(e.count)||0}</td><td>${esc(new Date(e.last).toLocaleString('vi-VN'))}</td></tr>`).join('')||'<tr><td colspan="5">Chưa ghi nhận lỗi nào.</td></tr>'}</table></div></section>`;
+}
 function wcTab(){
   const p=$('wcPane');if(!p)return;
   if(WC_TAB==='overview')setTimeout(wcHealthLoad,0);
   if(WC_TAB==='shop'&&WC_SHOP===null)return wcShopLoad();
   if(WC_TAB==='roles'&&WC_ROLES===null)return wcRolesLoad();
   if(WC_TAB==='members'&&WC_MEM===null)return wcMemLoad();
+  if(WC_TAB==='errs'&&WC_ERR===null)return wcErrLoad();
   if(WC_TAB==='bdgadm'&&WC_BADGES===null)return wcBadgesLoad();
   if(WC_TAB==='tickets'&&WC_TK===null)return wcTkLoad();
   if(WC_TAB==='mailstock'&&WC_MS.stock===null)return wcMsLoad();
   document.querySelectorAll('[data-wc-tab]').forEach(b=>b.classList.toggle('on',b.dataset.wcTab===WC_TAB));
-  p.innerHTML=wcDeployHTML()+({overview:wcOverviewTab,members:wcMembersTab,tools:wcToolsTab,adtools:wcAdToolsTab,shop:wcShopTab,roles:wcRolesTab,bdgadm:wcBadgesTab,tickets:wcTicketsTab,mailstock:wcMailStockTab,bugs:wcBugsTab,faq:wcFaqTab,pages:wcPagesTab,popup:wcPopupTab,log:wcLogTab,fx:wcFxTab,plus:wcPlusTab,stats:wcStatsTab,ui:wcUiTab,cats:wcCatsTab,notice:wcNoticeTab,maint:wcMaintTab,ver:wcVerTab,gift:wcGiftTab,data:wcDataTab}[WC_TAB]||wcOverviewTab)();
+  p.innerHTML=wcDeployHTML()+({overview:wcOverviewTab,members:wcMembersTab,tools:wcToolsTab,adtools:wcAdToolsTab,shop:wcShopTab,roles:wcRolesTab,bdgadm:wcBadgesTab,tickets:wcTicketsTab,mailstock:wcMailStockTab,bugs:wcBugsTab,errs:wcErrTab,faq:wcFaqTab,pages:wcPagesTab,popup:wcPopupTab,log:wcLogTab,fx:wcFxTab,plus:wcPlusTab,stats:wcStatsTab,ui:wcUiTab,cats:wcCatsTab,notice:wcNoticeTab,maint:wcMaintTab,ver:wcVerTab,gift:wcGiftTab,data:wcDataTab}[WC_TAB]||wcOverviewTab)();
   if(WC_TAB==='members')p.insertAdjacentHTML('beforeend',wcAccHTML());
 }
 const wcSw=(on,attr)=>`<button class="wc-sw ${on?'on':''}" type="button" role="switch" aria-checked="${on?'true':'false'}" ${attr}></button>`;
@@ -4893,6 +4918,8 @@ function wcFxTab(){
     <div><label class="lbl" for="wcFxList">Danh sách thể loại (cách nhau bằng dấu phẩy)</label><input class="inp" id="wcFxList" maxlength="300" value="${esc(f.mList)}"></div>
     ${ck('wcFxAll','mAll','Nút Phát tất cả / Thêm tất cả')}${ck('wcFxVoice','mVoice','Tìm bằng giọng nói')}${ck('wcFxTimer','mTimer','Hẹn giờ tắt nhạc')}
     ${ck('wcFxSeek','mSeek','Thanh tua bài')}${ck('wcFxAuto','mAuto','Hết danh sách thì tự phát bài cùng kênh (tốn thêm lượt tìm YouTube)')}${ck('wcFxResume','mResume','Nghe tiếp bài dở')}${ck('wcFxKeys','mKeys','Phím tắt Alt + K, N, B, ↑, ↓')}${ck('wcFxPl','mPl','Danh sách phát riêng')}${ck('wcFxShare','mShare','Chia sẻ link bài hát')}${ck('wcFxDisc','mDisc','Đĩa nhạc xoay')}
+    <h3 style="margin-top:16px">Quản trị</h3>
+    ${ck('wcFxErr','errLog','Tự ghi lỗi của trang (xem ở mục Lỗi hệ thống)')}
     <h3 style="margin-top:16px">Menu &amp; đăng nhập</h3>
     ${ck('wcFxProf','prof','Hiện mục Profile trong menu')}
     <div><label class="lbl" for="wcFxProfName">Tên mục</label><input class="inp" id="wcFxProfName" maxlength="30" value="${esc(f.profName)}"></div>
@@ -5060,7 +5087,7 @@ document.addEventListener('click',async e=>{
   if((b=q('[data-wc-preset]'))){
     const p=WC_PRESETS[+b.dataset.wcPreset];$('wcC1').value=p[1];$('wcC2').value=p[2];$('wcC3').value=p[3];wcApplyUI(wcReadUI());return;
   }
-  if(q('#wcFxSave')){const on=id=>$(id).checked;const num=id=>+$(id).value;const fx={on:on('wcFxOn'),code:on('wcFxCode'),codeOp:num('wcFxCodeOp'),codeSpd:num('wcFxCodeSpd'),type:on('wcFxType'),typeSpd:num('wcFxTypeSpd'),hacker:on('wcFxHack'),hackSpd:num('wcFxHackSpd'),mChips:on('wcFxChips'),mList:$('wcFxList').value.trim(),mAll:on('wcFxAll'),mVoice:on('wcFxVoice'),mTimer:on('wcFxTimer'),mSeek:on('wcFxSeek'),mAuto:on('wcFxAuto'),mResume:on('wcFxResume'),mKeys:on('wcFxKeys'),mPl:on('wcFxPl'),mShare:on('wcFxShare'),mDisc:on('wcFxDisc'),prof:on('wcFxProf'),profName:$('wcFxProfName').value.trim()||'Profile',profUrl:$('wcFxProfUrl').value.trim(),fbBtn:on('wcFxFb')};if(!/^https?:\/\//i.test(fx.profUrl))return toast('Đường link phải bắt đầu bằng https://',false);cfgEdit(c=>{c.fx=fx});wcTab();toast('Đã lưu hiệu ứng.');return}
+  if(q('#wcFxSave')){const on=id=>$(id).checked;const num=id=>+$(id).value;const fx={on:on('wcFxOn'),code:on('wcFxCode'),codeOp:num('wcFxCodeOp'),codeSpd:num('wcFxCodeSpd'),type:on('wcFxType'),typeSpd:num('wcFxTypeSpd'),hacker:on('wcFxHack'),hackSpd:num('wcFxHackSpd'),mChips:on('wcFxChips'),mList:$('wcFxList').value.trim(),mAll:on('wcFxAll'),mVoice:on('wcFxVoice'),mTimer:on('wcFxTimer'),mSeek:on('wcFxSeek'),mAuto:on('wcFxAuto'),mResume:on('wcFxResume'),mKeys:on('wcFxKeys'),mPl:on('wcFxPl'),mShare:on('wcFxShare'),mDisc:on('wcFxDisc'),errLog:on('wcFxErr'),prof:on('wcFxProf'),profName:$('wcFxProfName').value.trim()||'Profile',profUrl:$('wcFxProfUrl').value.trim(),fbBtn:on('wcFxFb')};if(!/^https?:\/\//i.test(fx.profUrl))return toast('Đường link phải bắt đầu bằng https://',false);cfgEdit(c=>{c.fx=fx});wcTab();toast('Đã lưu hiệu ứng.');return}
   if(q('#wcFxReset')){cfgEdit(c=>{c.fx=WC_DEF().fx});wcTab();toast('Đã đặt lại hiệu ứng.');return}
   if(q('#wcUiSave')){cfgEdit(c=>{c.ui=wcReadUI()});wcTab();toast('Đã lưu giao diện.');return}
   if(q('#wcUiReset')){cfgEdit(c=>{c.ui=WC_DEF().ui});wcTab();toast('Đã đặt lại giao diện mặc định.');return}

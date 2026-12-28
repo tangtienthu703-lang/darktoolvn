@@ -1631,6 +1631,16 @@ async function handleApi(req, res, url) {
       ],
     });
   }
+  if (m === 'POST' && p === '/api/client-error') {
+    try { addClientError(clientIP(req), await readBody(req, 4000) || {}); } catch (e) {}
+    return send(res, 200, { ok: true });
+  }
+  if (p === '/api/admin/errors' && (m === 'GET' || m === 'POST')) {
+    const me = authUser(req);
+    if (!me || !isAdmin(me)) return fail(res, 403, 'Chỉ quản trị viên mới xem được.');
+    if (m === 'POST') { db.clientErrors = []; save(); }
+    return send(res, 200, { items: db.clientErrors || [] });
+  }
   if (m === 'GET' && p === '/api/admin/overview') {
     const me = authUser(req);
     if (!me || !isAdmin(me)) return fail(res, 403, 'Chỉ quản trị viên mới xem được.');
@@ -2410,6 +2420,38 @@ function postLimited(user) {
 }
 
 // ---------- Phục vụ file tĩnh ----------
+const zlib = require('zlib');
+const gzCache = new Map(); // tên file -> { tag, body }
+// Nén gzip HTML/JSON và trả 304 khi trình duyệt đã có bản mới nhất
+function serveCompressed(req, res, name, file, st) {
+  const tag = 'W/"' + st.size + '-' + Math.floor(st.mtimeMs) + '"';
+  const head = { 'Cache-Control': 'no-cache', ETag: tag, Vary: 'Accept-Encoding' };
+  if (req.headers['if-none-match'] === tag) { res.writeHead(304, head); return res.end(); }
+  let hit = gzCache.get(name);
+  if (!hit || hit.tag !== tag) { hit = { tag, body: zlib.gzipSync(fs.readFileSync(file), { level: 9 }) }; gzCache.set(name, hit); }
+  res.writeHead(200, Object.assign(head, { 'Content-Type': MIME[path.extname(name)], 'Content-Encoding': 'gzip', 'Content-Length': hit.body.length }));
+  res.end(req.method === 'HEAD' ? undefined : hit.body);
+}
+
+// ---------- Lỗi phía trình duyệt, gửi về cho quản trị ----------
+const errHits = new Map(); // IP -> [thời điểm]
+function addClientError(ip, b) {
+  const now = Date.now(), list = (errHits.get(ip) || []).filter(t => now - t < 60000);
+  if (errHits.size > 5000) errHits.clear();
+  if (list.length >= 10) return false;
+  list.push(now); errHits.set(ip, list);
+  const cut = (v, n) => String(v || '').replace(/(token=|Bearer )[^&\s]+/gi, '$1***').slice(0, n);
+  const e = { msg: cut(b.msg, 300), where: cut(b.where, 200), page: cut(b.page, 80), ua: cut(b.ua, 160) };
+  if (!e.msg) return false;
+  db.clientErrors = db.clientErrors || [];
+  const old = db.clientErrors.find(x => x.msg === e.msg && x.where === e.where);
+  if (old) { old.count++; old.last = now; old.page = e.page; old.ua = e.ua; }
+  else db.clientErrors.unshift(Object.assign(e, { count: 1, last: now }));
+  db.clientErrors = db.clientErrors.sort((a, c) => c.last - a.last).slice(0, 100);
+  save();
+  return true;
+}
+
 function serveFile(req, res, name) {
   const file = path.join(DIR, name);
   fs.stat(file, (err, st) => {
@@ -2420,6 +2462,9 @@ function serveFile(req, res, name) {
     const type = MIME[path.extname(name)] || 'application/octet-stream';
     const cache = (name.endsWith('.html') || name.endsWith('.json')) ? 'no-cache' : 'public, max-age=3600';
     const range = req.headers.range;
+    if (!range && (name.endsWith('.html') || name.endsWith('.json')) && /\bgzip\b/.test(req.headers['accept-encoding'] || '')) {
+      try { return serveCompressed(req, res, name, file, st); } catch (e) { console.error('Lỗi nén file:', e.message); }
+    }
     if (range) {
       const r = /bytes=(\d*)-(\d*)/.exec(range);
       if (r) {
