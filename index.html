@@ -3348,6 +3348,67 @@ const NEW_SPECS=[
   $('fcIn').oninput=()=>{try{localStorage.setItem('flashcards',$('fcIn').value)}catch(e){}back=false;paint()};
   $('fcCard').onclick=()=>{back=!back;paint()};$('fcNext').onclick=()=>{i++;back=false;paint()};$('fcMix').onclick=()=>{i=Math.floor(Math.random()*(list().length||1));back=false;paint()};paint();
 }],
+ ['linuxterm','Terminal Linux mô phỏng','Dev & Data','layers','Tập gõ lệnh Linux trong trình duyệt, không ảnh hưởng tới máy thật.','Gõ help để xem các lệnh hỗ trợ. Phím ↑ ↓ xem lại lệnh cũ. Đây là mô phỏng, dữ liệu mất khi đóng công cụ.',
+`<div id="ltOut" role="log" style="background:#05070a;color:#d7ffe0;font:14px Consolas,monospace;white-space:pre-wrap;height:360px;overflow:auto;padding:12px;border-radius:8px"></div><div class="row"><span id="ltPs" style="font-family:monospace"></span><input class="inp" id="ltIn" aria-label="Nhập lệnh" autocomplete="off" spellcheck="false" style="flex:1;font-family:monospace"></div>`,
+()=>{
+  const D=()=>Object.create(null);
+  const root=D();root.home=D();root.home.dev=D();root.etc=D();root.etc.hostname='darktool';root.home.dev['readme.txt']='Chào mừng tới terminal mô phỏng.\nThử: ls, cd, mkdir duan, echo xin chao > a.txt, cat a.txt';
+  let cwd=['home','dev'],hist=[],h=0;
+  const path=p=>{const out=!p?['home','dev']:p[0]==='/'?[]:p[0]==='~'?['home','dev']:cwd.slice();(p||'').replace(/^~/,'').split('/').forEach(x=>{if(x==='..')out.pop();else if(x&&x!=='.')out.push(x)});return out};
+  const get=a=>a.reduce((n,k)=>n&&typeof n==='object'?n[k]:undefined,root);
+  const slot=p=>{const a=path(p),name=a.pop(),dir=get(a);if(!name||!dir||typeof dir!=='object')throw Error(p+': Không có thư mục đó');return[dir,name]};
+  const file=p=>{const v=get(path(p));if(typeof v!=='string')throw Error(p+': Không phải tệp');return v};
+  const ps=()=>{$('ltPs').textContent='dev@darktool:/'+cwd.join('/')+'$'};
+  const print=t=>{$('ltOut').textContent+=t+'\n';$('ltOut').scrollTop=1e9};
+  const cmds={
+    help:()=>'pwd ls cd mkdir touch cat echo rm cp mv grep head tail wc whoami uname date history clear\nHỗ trợ: echo ... > tệp, >> tệp, và | grep từ',
+    pwd:()=>'/'+cwd.join('/'),whoami:()=>'dev',uname:()=>'Linux darktool (mô phỏng)',date:()=>new Date().toString(),history:()=>hist.map((c,i)=>(i+1)+'  '+c).join('\n'),
+    ls:a=>{const p=a.find(x=>x[0]!=='-'),v=get(path(p||'.'));if(v===undefined)throw Error('ls: không tìm thấy');return typeof v==='string'?p:Object.keys(v).sort().map(k=>typeof v[k]==='object'?k+'/':k).join('  ')},
+    cd:a=>{const to=path(a[0]),v=get(to);if(!v||typeof v!=='object')throw Error('cd: không có thư mục '+a[0]);cwd=to},
+    mkdir:a=>{a.forEach(p=>{const[d,n]=slot(p);if(n in d)throw Error('mkdir: '+p+' đã tồn tại');d[n]=D()})},
+    touch:a=>{a.forEach(p=>{const[d,n]=slot(p);if(!(n in d))d[n]=''})},
+    cat:a=>a.map(file).join('\n'),
+    rm:a=>{const rec=a.some(x=>/^-\w*r/.test(x));a.filter(x=>x[0]!=='-').forEach(p=>{const[d,n]=slot(p);if(!(n in d))throw Error('rm: không tìm thấy '+p);if(typeof d[n]==='object'&&!rec)throw Error('rm: '+p+' là thư mục, dùng rm -r');d[n]!==root.home&&delete d[n]})},
+    cp:a=>{const t=file(a[0]),[d,n]=slot(a[1]);if(typeof d[n]==='object')d[n][path(a[0]).pop()]=t;else d[n]=t},
+    mv:a=>{cmds.cp(a);const[d,n]=slot(a[0]);delete d[n]},
+    echo:a=>a.join(' '),
+    grep:(a,input)=>(input!==undefined?input:file(a[1])).split('\n').filter(l=>l.includes(a[0])).join('\n'),
+    head:a=>file(a[0]).split('\n').slice(0,10).join('\n'),tail:a=>file(a[0]).split('\n').slice(-10).join('\n'),
+    wc:a=>{const t=file(a[0]);return t.split('\n').length+' dòng, '+t.split(/\s+/).filter(Boolean).length+' từ'}
+  };
+  const run=line=>{
+    const m=line.match(/^(.*?)\s*(>>?)\s*(\S+)$/),body=m?m[1]:line;
+    let out;
+    body.split('|').forEach((part,i)=>{const a=(part.match(/"[^"]*"|'[^']*'|\S+/g)||[]).map(x=>x.replace(/^(["'])(.*)\1$/,'$2')),c=a.shift();if(!c)return;
+      if(c==='clear'){$('ltOut').textContent='';return}
+      if(!Object.prototype.hasOwnProperty.call(cmds,c))throw Error(c+': lệnh không có trong bản mô phỏng');
+      out=cmds[c](a,i?out||'':undefined)});
+    if(m){const[d,n]=slot(m[3]);if(typeof d[n]==='object')throw Error(m[3]+' là thư mục');d[n]=(m[2]==='>>'&&d[n]?d[n]+'\n':'')+(out||'');return}
+    if(out)print(out);
+  };
+  $('ltIn').onkeydown=e=>{const i=$('ltIn');
+    if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();h=Math.max(0,Math.min(hist.length,h+(e.key==='ArrowUp'?-1:1)));i.value=hist[h]||'';return}
+    if(e.key!=='Enter')return;const line=i.value.trim();i.value='';print($('ltPs').textContent+' '+line);if(!line)return;hist.push(line);h=hist.length;
+    try{run(line)}catch(err){print(err.message)}ps()};
+  ps();print('Gõ help để bắt đầu.');
+}],
+ ['ubuntucmd','Sổ tay lệnh Ubuntu','Dev & Data','book','Tra nhanh lệnh Ubuntu và Linux theo việc cần làm, bấm để chép.','Gõ từ khóa như cổng, dịch vụ, ssh. Thay các chữ VIẾT HOA bằng giá trị của bạn trước khi chạy.',
+`<input class="inp" id="ubQ" placeholder="Tìm: cài đặt, cổng, ssh, dung lượng..." aria-label="Tìm lệnh"><div id="ubList"></div>`,
+()=>{
+  const L=[['Gói','Cập nhật hệ thống','sudo apt update && sudo apt upgrade'],['Gói','Cài đặt phần mềm','sudo apt install TEN_GOI'],['Gói','Gỡ phần mềm','sudo apt remove TEN_GOI'],['Gói','Tìm gói','apt search TU_KHOA'],
+  ['Dịch vụ','Xem trạng thái dịch vụ','systemctl status TEN_DICH_VU'],['Dịch vụ','Khởi động lại dịch vụ','sudo systemctl restart TEN_DICH_VU'],['Dịch vụ','Tự chạy khi mở máy','sudo systemctl enable --now TEN_DICH_VU'],['Dịch vụ','Xem log dịch vụ','journalctl -u TEN_DICH_VU -f'],
+  ['Mạng','Xem cổng đang mở','sudo ss -tulpn'],['Mạng','Xem địa chỉ IP','ip a'],['Mạng','Mở SSH trên tường lửa','sudo ufw allow OpenSSH'],['Mạng','Bật tường lửa (mở SSH trước)','sudo ufw enable'],['Mạng','Mở cổng web','sudo ufw allow 80,443/tcp'],
+  ['SSH','Kết nối máy chủ','ssh NGUOI_DUNG@DIA_CHI'],['SSH','Tạo khóa SSH','ssh-keygen -t ed25519'],['SSH','Chép khóa lên máy chủ','ssh-copy-id NGUOI_DUNG@DIA_CHI'],['SSH','Chép tệp lên máy chủ','scp TEP NGUOI_DUNG@DIA_CHI:/DUONG_DAN'],
+  ['Hệ thống','Dung lượng ổ đĩa','df -h'],['Hệ thống','Dung lượng thư mục','du -sh THU_MUC'],['Hệ thống','RAM còn lại','free -h'],['Hệ thống','Tiến trình đang chạy','top'],['Hệ thống','Phiên bản Ubuntu','lsb_release -a'],
+  ['Tệp','Tìm tệp theo tên','find . -name "TEN_TEP"'],['Tệp','Tìm chữ trong thư mục','grep -rn "TU_KHOA" .'],['Tệp','Nén thư mục','tar -czvf TEP.tar.gz THU_MUC'],['Tệp','Giải nén','tar -xzvf TEP.tar.gz'],
+  ['Người dùng','Thêm người dùng','sudo adduser TEN'],['Người dùng','Cho quyền sudo','sudo usermod -aG sudo TEN']];
+  const paint=()=>{const q=$('ubQ').value.toLowerCase().trim(),box=$('ubList');box.innerHTML='';
+    L.filter(x=>x.join(' ').toLowerCase().includes(q)).forEach(x=>{const b=document.createElement('button');b.type='button';b.className='btn-ghost';b.style.cssText='display:block;width:100%;text-align:left;margin-top:6px';
+      const t=document.createElement('div');t.textContent=x[0]+' · '+x[1];const c=document.createElement('code');c.textContent=x[2];b.append(t,c);
+      b.onclick=()=>navigator.clipboard&&navigator.clipboard.writeText(x[2]).then(()=>{t.textContent='Đã chép ✓';setTimeout(()=>{t.textContent=x[0]+' · '+x[1]},1200)});box.appendChild(b)});
+    if(!box.children.length)box.textContent='Không tìm thấy lệnh phù hợp.'};
+  $('ubQ').oninput=paint;paint();
+}],
  ['darkwork','DarkWork','Năng suất','layers','Soạn văn bản, bảng tính và trình chiếu ngay trên web. Mở được file Word, Excel, PowerPoint, CSV, TXT và PDF.','Bấm Mở file hoặc gõ trực tiếp, sửa xong bấm Lưu file để tải về. File chỉ được xử lý trên máy bạn. Đóng công cụ mà chưa lưu sẽ mất nội dung.',
 `<div class="row"><button class="btn-ghost" type="button" data-dw="work">Work</button><button class="btn-ghost" type="button" data-dw="excel">Excel</button><button class="btn-ghost" type="button" data-dw="power">Power</button><label class="btn-ghost">Mở file <input type="file" id="dwFile" accept=".docx,.xlsx,.xls,.csv,.pptx,.txt,.pdf"></label><button class="btn-ghost" type="button" id="dwSave">Lưu file</button></div>
 <div class="muted" id="dwMsg" role="status"></div>
@@ -3837,7 +3898,7 @@ Email: anh@example.com, sdt 0912345678</textarea>
 const NEW_IDS=new Set(NEW_SPECS.map(s=>s[0]));
 const ALL_EXTRA=[...EXTRA_SPECS,...MORE_SPECS,...NEW_SPECS].map(([id,name,g,icon,desc,guide,ui,init])=>({id,name,g,icon,desc,guide,ui,init,isNew:NEW_IDS.has(id)}));
 /* ===== TOOL DEV: chỉ giữ tool phục vụ lập trình + tool mới ===== */
-const DEV_KEEP=new Set(`darkwork flashcard thiepcuoi ytmovies nickgame crosshair edpi keytest logomaker pcbuild webfree dau case diff json b64 urlenc jwt hash ts regex color grad pw findrep extracturl htmlmin cssmin jsmin htmlent csvjson jsoncsv sqlfmt chmod metatag robots useragent mdprev keycode urlparse baseconv aspect imgb64 imgres boxshadow borderrad cron gitignore macgen ipv4 ascii placeholder binascii hexascii lorem devcode htmlpreview jsontools apitester regextest snippets
+const DEV_KEEP=new Set(`linuxterm ubuntucmd darkwork flashcard thiepcuoi ytmovies nickgame crosshair edpi keytest logomaker pcbuild webfree dau case diff json b64 urlenc jwt hash ts regex color grad pw findrep extracturl htmlmin cssmin jsmin htmlent csvjson jsoncsv sqlfmt chmod metatag robots useragent mdprev keycode urlparse baseconv aspect imgb64 imgres boxshadow borderrad cron gitignore macgen ipv4 ascii placeholder binascii hexascii lorem devcode htmlpreview jsontools apitester regextest snippets
 xcamelcase xpascalcase xsnakecase xkebabcase xjsonsortkeys xcrc32 xhttpstatus xmimetype xrandomhex xmixcolor xlighten xsha384 xbase32enc xsemvercmp xjsonflatten xhmac256 xcssunit xcsvtomd xurlappend xipclass xurlhttps xdomainonly xcodepoints xunixdate xxorkey xrxtest xrxfindall xrxcount xrxremove xrxgroups xrxsplit xrxescape xrxcheck xrxurl xrxip xrxdate xjwtdecode xcidrrange xipint xportname xstatusclass xcurlcmd xfetchsnippet xenvtojson xcommitlint xsemverbump xbranchname xcssminify xjsonmin xjsonsize xmdtoc xurlparams xqueryencode xbase64utf8 xhexdump xhttpheaders xsqlinlist xbitcalc xmdtable2csv xfilepath xslugify xhtmlencode xhtmldecode xjsstring xcssmin xjsmin xhtmlmin xjsonvalidate xjsonkeys xjson2csv xcsv2json xxmlescape xsqlquote xmarkdownhtml xhtmltext xcssgradient xflexcenter xgridlayout xmediaquery xrobots xsitemap xuuidbulk xsha1 xsha256 xsha512 xhexencode xhexdecode xbinaryencode xbinarydecode xurlparse xqueryparse xtimestampnow xtimestampconvert xbinaryconvert xhexconvert xrgbhex xhexrgb xluminance xcontrast xbaseconvert`.split(/\s+/));
 const devIO=(ph,extra='')=>`<label class="lbl" for="dvIn">Đầu vào</label><textarea class="ta" id="dvIn" spellcheck="false" placeholder="${ph.replace(/"/g,'&quot;')}"></textarea>${extra}<label class="lbl" for="dvOut">Kết quả</label><textarea class="ta" id="dvOut" spellcheck="false" readonly style="min-height:180px"></textarea>`;
 const devRun=(fn,ids=['dvIn'])=>()=>{const run=()=>{try{$('dvOut').value=$(ids[0]).value.trim()?fn(...ids.map(i=>$(i).value)):''}catch(e){$('dvOut').value='Lỗi: '+e.message}};ids.forEach(i=>$(i).addEventListener('input',run));run()};
