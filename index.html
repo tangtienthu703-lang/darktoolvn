@@ -4095,7 +4095,7 @@ let TOOLS=BASE_TOOLS;
 let CATS=uniq(TOOLS.map(t=>t.g));
 /* ===== WEBSITE CONTROL: giao diện, danh mục, thông báo, bảo trì, phiên bản, giftcode ===== */
 const WC_KEY='darktool_wc_v1',WC_UNLOCK='darktool_wc_unlock';
-const WC_DEF=()=>({ts:0,pin:'',ui:{c1:'',c2:'',c3:'',radius:'',zoom:100,brand:'',title:'',fav:'',font:'',calm:false,hideSig:false,css:''},cats:{off:[]},tools:{off:[]},pages:{off:[]},popup:{on:false,title:'',text:'',btn:'',link:'',id:1},event:{on:false,title:'',text:'',start:'',end:'',id:1},notices:[],fx:{on:true,code:true,codeOp:100,codeSpd:100,type:true,typeSpd:100,hacker:true,hackSpd:100,mChips:true,mList:'Nhạc Việt hot, Lofi chill, EDM gaming, US-UK hits, Rap Việt, Nhạc không lời tập trung',mAll:true,mVoice:true,mTimer:true,prof:true,profName:'Profile',profUrl:'https://profile-three-pink.vercel.app',fbBtn:true},maint:{on:false,title:'Website đang bảo trì',msg:'Chúng tôi đang nâng cấp hệ thống. Vui lòng quay lại sau ít phút.',eta:''},ver:{current:'',history:[]},gifts:[]});
+const WC_DEF=()=>({ts:0,pin:'',ui:{c1:'',c2:'',c3:'',radius:'',zoom:100,brand:'',title:'',fav:'',font:'',calm:false,hideSig:false,css:''},cats:{off:[]},tools:{off:[]},pages:{off:[]},popup:{on:false,title:'',text:'',btn:'',link:'',id:1},event:{on:false,title:'',text:'',start:'',end:'',id:1},notices:[],fx:{on:true,code:true,codeOp:100,codeSpd:100,type:true,typeSpd:100,hacker:true,hackSpd:100,mChips:true,mList:'Nhạc Việt hot, Lofi chill, EDM gaming, US-UK hits, Rap Việt, Nhạc không lời tập trung',mAll:true,mVoice:true,mTimer:true,mSeek:true,mAuto:false,mResume:true,mKeys:true,mPl:true,mShare:true,mDisc:true,prof:true,profName:'Profile',profUrl:'https://profile-three-pink.vercel.app',fbBtn:true},maint:{on:false,title:'Website đang bảo trì',msg:'Chúng tôi đang nâng cấp hệ thống. Vui lòng quay lại sau ít phút.',eta:''},ver:{current:'',history:[]},gifts:[]});
 const WC_PRESETS=[['Mặc định','#8b5cf6','#3b82f6','#22d3ee'],['Đỏ cam','#ef4444','#f97316','#facc15'],['Xanh lá','#10b981','#22c55e','#84cc16'],['Hồng tím','#ec4899','#a855f7','#f472b6'],['Xanh dương','#2563eb','#0ea5e9','#22d3ee']];
 const WC_TABS=[['overview','Tổng quan','settings'],['ui','Giao diện','palette'],['fx','Hiệu ứng','star'],['plus','Tiện ích','bell'],['stats','Thống kê','list'],['cats','Danh mục tool','layers'],['tools','Từng tool','layers'],['adtools','Tool online','tag'],['shop','Shop DT','tag'],['roles','Vai trò','tag'],['members','Thành viên','user'],['bdgadm','Huy hiệu','star'],['tickets','Ticket','mail'],['mailstock','Kho mã','key'],['bugs','Báo lỗi tool','tag'],['faq','Câu hỏi AI','tag'],['pages','Quản lý trang','list'],['notice','Thông báo','bell'],['popup','Popup','bell'],['maint','Bảo trì','alert'],['ver','Phiên bản','list'],['gift','Giftcode','tag'],['data','Cấu hình','download'],['log','Nhật ký','list']];
 let WC_REMOTE=null,WC_SRV_MAINT=null,WC_TAB='overview',WC_DEPLOY=null,WC_TQ='',WC_TC='';
@@ -4892,6 +4892,7 @@ function wcFxTab(){
     ${ck('wcFxChips','mChips','Hiện thể loại nhanh')}
     <div><label class="lbl" for="wcFxList">Danh sách thể loại (cách nhau bằng dấu phẩy)</label><input class="inp" id="wcFxList" maxlength="300" value="${esc(f.mList)}"></div>
     ${ck('wcFxAll','mAll','Nút Phát tất cả / Thêm tất cả')}${ck('wcFxVoice','mVoice','Tìm bằng giọng nói')}${ck('wcFxTimer','mTimer','Hẹn giờ tắt nhạc')}
+    ${ck('wcFxSeek','mSeek','Thanh tua bài')}${ck('wcFxAuto','mAuto','Hết danh sách thì tự phát bài cùng kênh (tốn thêm lượt tìm YouTube)')}${ck('wcFxResume','mResume','Nghe tiếp bài dở')}${ck('wcFxKeys','mKeys','Phím tắt Alt + K, N, B, ↑, ↓')}${ck('wcFxPl','mPl','Danh sách phát riêng')}${ck('wcFxShare','mShare','Chia sẻ link bài hát')}${ck('wcFxDisc','mDisc','Đĩa nhạc xoay')}
     <h3 style="margin-top:16px">Menu &amp; đăng nhập</h3>
     ${ck('wcFxProf','prof','Hiện mục Profile trong menu')}
     <div><label class="lbl" for="wcFxProfName">Tên mục</label><input class="inp" id="wcFxProfName" maxlength="30" value="${esc(f.profName)}"></div>
@@ -5059,7 +5060,7 @@ document.addEventListener('click',async e=>{
   if((b=q('[data-wc-preset]'))){
     const p=WC_PRESETS[+b.dataset.wcPreset];$('wcC1').value=p[1];$('wcC2').value=p[2];$('wcC3').value=p[3];wcApplyUI(wcReadUI());return;
   }
-  if(q('#wcFxSave')){const on=id=>$(id).checked;const num=id=>+$(id).value;const fx={on:on('wcFxOn'),code:on('wcFxCode'),codeOp:num('wcFxCodeOp'),codeSpd:num('wcFxCodeSpd'),type:on('wcFxType'),typeSpd:num('wcFxTypeSpd'),hacker:on('wcFxHack'),hackSpd:num('wcFxHackSpd'),mChips:on('wcFxChips'),mList:$('wcFxList').value.trim(),mAll:on('wcFxAll'),mVoice:on('wcFxVoice'),mTimer:on('wcFxTimer'),prof:on('wcFxProf'),profName:$('wcFxProfName').value.trim()||'Profile',profUrl:$('wcFxProfUrl').value.trim(),fbBtn:on('wcFxFb')};if(!/^https?:\/\//i.test(fx.profUrl))return toast('Đường link phải bắt đầu bằng https://',false);cfgEdit(c=>{c.fx=fx});wcTab();toast('Đã lưu hiệu ứng.');return}
+  if(q('#wcFxSave')){const on=id=>$(id).checked;const num=id=>+$(id).value;const fx={on:on('wcFxOn'),code:on('wcFxCode'),codeOp:num('wcFxCodeOp'),codeSpd:num('wcFxCodeSpd'),type:on('wcFxType'),typeSpd:num('wcFxTypeSpd'),hacker:on('wcFxHack'),hackSpd:num('wcFxHackSpd'),mChips:on('wcFxChips'),mList:$('wcFxList').value.trim(),mAll:on('wcFxAll'),mVoice:on('wcFxVoice'),mTimer:on('wcFxTimer'),mSeek:on('wcFxSeek'),mAuto:on('wcFxAuto'),mResume:on('wcFxResume'),mKeys:on('wcFxKeys'),mPl:on('wcFxPl'),mShare:on('wcFxShare'),mDisc:on('wcFxDisc'),prof:on('wcFxProf'),profName:$('wcFxProfName').value.trim()||'Profile',profUrl:$('wcFxProfUrl').value.trim(),fbBtn:on('wcFxFb')};if(!/^https?:\/\//i.test(fx.profUrl))return toast('Đường link phải bắt đầu bằng https://',false);cfgEdit(c=>{c.fx=fx});wcTab();toast('Đã lưu hiệu ứng.');return}
   if(q('#wcFxReset')){cfgEdit(c=>{c.fx=WC_DEF().fx});wcTab();toast('Đã đặt lại hiệu ứng.');return}
   if(q('#wcUiSave')){cfgEdit(c=>{c.ui=wcReadUI()});wcTab();toast('Đã lưu giao diện.');return}
   if(q('#wcUiReset')){cfgEdit(c=>{c.ui=WC_DEF().ui});wcTab();toast('Đã đặt lại giao diện mặc định.');return}
@@ -10941,7 +10942,8 @@ bootSession();
   function bodyHTML() {
     if (loading) return '<div class="hm-msg">Đang tìm “' + esc(lastQ) + '”…</div>';
     const s = input.value.trim();
-    const pre = sugg.length && s && s !== lastQ ? '<div class="hm-sec">Gợi ý</div>' + chips(sugg) : '';
+    let pre = sugg.length && s && s !== lastQ ? '<div class="hm-sec">Gợi ý</div>' + chips(sugg) : '';
+    if (tab === 'recent' && dtFx().mPl) { const p = store.get(PL, []); if (p.length) pre += '<div class="hm-sec">Danh sách của bạn</div>' + p.map((x, i) => '<div><button type="button" data-act="plplay" data-pl="' + i + '">▶ ' + esc(x.name) + ' (' + x.items.length + ')</button> <button type="button" data-act="pldel" data-pl="' + i + '" aria-label="Xóa danh sách">✕</button></div>').join(''); }
     if (tab === 'recent' && dtFx().mChips) { const g = String(dtFx().mList || '').split(',').map(x => x.trim()).filter(Boolean).slice(0, 12); if (g.length) return pre + '<div class="hm-sec">Thể loại nhanh</div>' + chips(g) + (recent.length ? '<div class="hm-sec">Tìm gần đây</div>' + chips(recent) : ''); }
     if (tab === 'recent') return recent.length ? pre + '<div class="hm-sec">Tìm gần đây</div>' + chips(recent) : '<div class="hm-msg">Chưa có lịch sử tìm kiếm.</div>';
     if (errMsg && tab === 'res') return pre + '<div class="hm-msg">' + esc(errMsg) + ' <button type="button" data-act="retry">Thử lại</button></div>';
@@ -10952,6 +10954,9 @@ bootSession();
   function footHTML() {
     return '<div class="hm-foot"><button type="button" data-act="rep" class="' + (mode.rep !== 'off' ? 'on' : '') + '">🔁 ' + REP[mode.rep] + '</button><button type="button" data-act="shuf" class="' + (mode.shuffle ? 'on' : '') + '">🔀 Trộn</button>'
       + (dtFx().mAll && tab !== 'recent' && listFor().length ? '<button type="button" data-act="playall">▶ Phát tất cả</button>' + (tab !== 'queue' ? '<button type="button" data-act="queueall">＋ Thêm tất cả</button>' : '') : '')
+      + (dtFx().mPl && tab === 'queue' && queue.length ? '<button type="button" data-act="plsave">💾 Lưu danh sách</button>' : '')
+      + (dtFx().mShare && nowId ? '<button type="button" data-act="share">🔗 Chia sẻ bài</button>' : '')
+      + (dtFx().mResume && !nowId && store.get(LAST, null) ? '<button type="button" data-act="resume">▶ Nghe tiếp bài dở</button>' : '')
       + (dtFx().mTimer ? '<button type="button" data-act="sleep" class="' + (sleepMin ? 'on' : '') + '">⏲ ' + (sleepMin ? sleepMin + ' phút' : 'Hẹn giờ tắt') + '</button>' : '')
       + (tab === 'queue' && queue.length ? '<button type="button" data-act="clearq">Xóa hàng chờ</button>' : '')
       + (tab === 'recent' && recent.length ? '<button type="button" data-act="clearh">Xóa lịch sử</button>' : '') + '</div>';
@@ -11062,7 +11067,7 @@ bootSession();
     if (mode.shuffle && ctx.length > 1) { do { next = ctx[Math.floor(Math.random() * ctx.length)]; } while (next.id === nowId); }
     else if (dir > 0) { if (i + 1 < ctx.length) next = ctx[i + 1]; else if (mode.rep === 'all' || !auto) next = ctx[0]; }
     else next = i > 0 ? ctx[i - 1] : ctx[ctx.length - 1];
-    if (next) playTrack(next); else { isPlaying = false; refreshControls(); }
+    if (next) playTrack(next); else { isPlaying = false; refreshControls(); if (auto && dtFx().mAuto) autoNext(); }
   }
   function togglePlay() { if (!playerReady) return; if (isPlaying) player.pauseVideo(); else player.playVideo(); }
   function setVolume(v) {
@@ -11093,6 +11098,56 @@ bootSession();
     showDrop();
   });
   let sleepMin = 0, sleepT = 0;
+  const LAST = 'darktool_hm_last_v1', played = new Set();
+  let resumeAt = 0;
+  const PL = 'darktool_hm_playlists_v1';
+  const disc = document.createElement('img');
+  disc.alt = ''; disc.hidden = true; disc.style.cssText = 'width:26px;height:26px;border-radius:50%;object-fit:cover;flex:none';
+  titleEl.before(disc);
+  const spinA = disc.animate ? disc.animate([{ transform: 'rotate(0)' }, { transform: 'rotate(360deg)' }], { duration: 4000, iterations: Infinity }) : null;
+  setInterval(() => {
+    const t = ctx.find(x => x.id === nowId), on = !!(dtFx().mDisc && t && t.thumb);
+    disc.hidden = !on; if (on && disc.getAttribute('src') !== t.thumb) disc.src = t.thumb;
+    if (spinA) { if (on && isPlaying && !matchMedia('(prefers-reduced-motion: reduce)').matches) spinA.play(); else spinA.pause(); }
+  }, 500);
+  // Mở web bằng link ?song=ID thì phát bài đó
+  const shared = new URLSearchParams(location.search).get('song');
+  if (/^[\w-]{11}$/.test(shared || '') && dtFx().mShare) setTimeout(() => { const u = 'https://youtu.be/' + shared; input.value = u; search(u); }, 2500);
+  // Hết danh sách thì tìm thêm bài cùng kênh
+  async function autoNext() {
+    const cur = ctx.find(x => x.id === nowId); if (!cur || !SRV.on) return;
+    const r = await api('GET', '/api/youtube/search?q=' + encodeURIComponent(cur.channel));
+    if (!r.ok || nowId !== cur.id || isPlaying) return;
+    const v = ((r.data && r.data.items) || []).find(x => x.id !== cur.id && !played.has(x.id) && /^[\w-]{11}$/.test(x.id));
+    if (!v) return;
+    const t = { id: v.id, title: decode(v.title) || 'Không rõ tên bài', channel: decode(v.channel) || 'YouTube', thumb: v.thumb || '' };
+    ctx = ctx.concat([t]); playTrack(t);
+  }
+  const seek = document.createElement('input');
+  seek.type = 'range'; seek.min = 0; seek.max = 1000; seek.value = 0; seek.setAttribute('aria-label', 'Tua bài hát');
+  seek.style.cssText = 'position:absolute;left:14px;right:14px;bottom:-6px;width:calc(100% - 28px);height:4px;accent-color:#ff3b1f;cursor:pointer';
+  seek.hidden = true; bar.style.position = 'relative'; bar.appendChild(seek);
+  let dragging = false;
+  seek.addEventListener('input', () => { dragging = true; });
+  seek.addEventListener('change', () => { dragging = false; if (playerReady) player.seekTo(player.getDuration() * seek.value / 1000, true); });
+  const clock = n => Math.floor(n / 60) + ':' + String(Math.floor(n % 60)).padStart(2, '0');
+  setInterval(() => {
+    const d = playerReady && player.getDuration ? player.getDuration() : 0;
+    seek.hidden = !(dtFx().mSeek && nowId && d);
+    if (!d || !nowId) return;
+    played.add(nowId);
+    if (resumeAt && isPlaying) { player.seekTo(resumeAt, true); resumeAt = 0; return; }
+    const at = player.getCurrentTime();
+    if (!dragging) seek.value = Math.round(at / d * 1000);
+    seek.title = clock(at) + ' / ' + clock(d);
+    const t = ctx.find(x => x.id === nowId);
+    if (t && isPlaying && dtFx().mResume) store.set(LAST, { t: t, at: Math.floor(at) });
+  }, 1000);
+  document.addEventListener('keydown', e => {
+    if (!e.altKey || !nowId || !dtFx().mKeys) return;
+    const act = { ArrowUp: () => setVolume(volume + 10), ArrowDown: () => setVolume(volume - 10), k: togglePlay, n: () => step(1, false), b: () => step(-1, false) }[e.key.length === 1 ? e.key.toLowerCase() : e.key];
+    if (act) { e.preventDefault(); act(); }
+  });
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (SR) {
     const mic = document.createElement('button'); mic.type = 'button'; mic.className = 'hm-btn'; mic.id = 'hmMic'; mic.textContent = '🎤'; mic.title = 'Tìm bằng giọng nói'; mic.setAttribute('aria-label', mic.title);
@@ -11134,6 +11189,10 @@ bootSession();
     if (name === 'retry') return search(lastQ);
     if (name === 'rep') { mode.rep = { off: 'all', all: 'one', one: 'off' }[mode.rep]; saveMode(); return render(); }
     if (name === 'shuf') { mode.shuffle = !mode.shuffle; saveMode(); return render(); }
+    if (name === 'plsave') { const n = (prompt('Đặt tên danh sách:') || '').trim().slice(0, 40); if (n) { store.set(PL, store.get(PL, []).concat([{ name: n, items: queue.slice() }]).slice(-20)); notify('Đã lưu danh sách.'); } return; }
+    if (name === 'plplay' || name === 'pldel') { e.stopPropagation(); const p = store.get(PL, []), i = Number(act.dataset.pl); if (!p[i]) return; if (name === 'pldel') { p.splice(i, 1); store.set(PL, p); return render(); } ctx = p[i].items.slice(); closeDrop(); return playTrack(ctx[0]); }
+    if (name === 'share') { const u = location.origin + location.pathname + '?song=' + nowId; if (navigator.clipboard) navigator.clipboard.writeText(u).then(() => notify('Đã chép link bài hát.'), () => notify(u, false)); else notify(u, false); return; }
+    if (name === 'resume') { const l = store.get(LAST, null); if (l && l.t) { resumeAt = l.at; ctx = [l.t]; closeDrop(); playTrack(l.t); } return; }
     if (name === 'playall') return playFrom(0);
     if (name === 'queueall') { const have = new Set(queue.map(x => x.id)); queue = queue.concat(listFor().filter(t => !have.has(t.id))).slice(0, 100); store.set(KEY.queue, queue); notify('Đã thêm vào hàng chờ.'); return render(); }
     if (name === 'sleep') { e.stopPropagation(); sleepMin = { 0: 15, 15: 30, 30: 60, 60: 0 }[sleepMin]; clearTimeout(sleepT); if (sleepMin) sleepT = setTimeout(() => { sleepMin = 0; if (playerReady) player.pauseVideo(); notify('Đã tắt nhạc theo hẹn giờ.'); }, sleepMin * 60000); return render(); }
