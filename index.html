@@ -1740,7 +1740,7 @@ if($('tcFont'))go();else{const l=document.createElement('link');l.id='tcFont';l.
 {id:'darkcoding',name:'DarkCoding',g:'Học lập trình',icon:'book',
  desc:'Lộ trình học lập trình ngành IT từng ngày: HTML, CSS, JavaScript và các bước tiếp theo. Mở bài theo thứ tự, làm bài tập và lưu tiến độ ngay trên máy bạn.',
  guide:'Mỗi ngày có mục tiêu, bài đọc, ví dụ code và bài tập. Làm xong bài tập rồi bấm Hoàn thành để mở ngày tiếp theo. Tiến độ được lưu trên trình duyệt này.',
- ui:'<div id="dcRoot"></div><style>.dc-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:14px}.dc-bar{height:8px;border-radius:9px;background:#8882;overflow:hidden;margin-top:6px;width:240px;max-width:100%}.dc-bar i{display:block;height:100%;background:linear-gradient(90deg,#8b5cf6,#ec4899)}.dc-wrap{display:grid;grid-template-columns:260px 1fr;gap:18px}@media(max-width:760px){.dc-wrap{grid-template-columns:1fr}}.dc-road h4{margin:14px 0 4px;font-size:13px;color:var(--muted)}.dc-d{display:flex;gap:8px;align-items:center;width:100%;text-align:left;background:none;border:1px solid #8883;border-radius:10px;padding:8px 10px;margin:4px 0;cursor:pointer;font:inherit;color:inherit}.dc-d span{min-width:22px;font-weight:700;color:var(--muted)}.dc-d em{font-style:normal;flex:1;font-size:14px}.dc-d small{color:var(--muted)}.dc-d.on{border-color:#8b5cf6;background:#8b5cf61a}.dc-d.done span{color:#16a34a}.dc-d.lock{opacity:.5}.dc-lesson h3{margin:0 0 8px}.dc-goal{background:#8b5cf61a;padding:10px 12px;border-radius:10px}.dc-code{margin:12px 0;border-radius:10px;overflow:hidden;background:#0f172a;color:#e2e8f0}.dc-cb{display:flex;justify-content:space-between;align-items:center;padding:6px 10px;font-size:13px;background:#1e293b}.dc-code pre{margin:0;padding:12px;overflow:auto;font-size:13px;line-height:1.5}.dc-task{border-left:3px solid #ec4899;padding:8px 12px;background:#ec48991a;border-radius:6px}</style>',
+ ui:'<div id="dcRoot"></div><style>.dc-lab{display:grid;gap:8px;margin-top:12px;min-width:0}.dc-lab textarea{width:100%;box-sizing:border-box;min-height:200px;font:14px/1.5 monospace;background:#0d1117;color:#e6edf3;border:1px solid #8884;border-radius:10px;padding:10px}.dc-lab iframe{width:100%;height:220px;border:1px solid #8884;border-radius:10px;background:#fff}.dc-lab pre{margin:0;white-space:pre-wrap}.dc-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:14px}.dc-bar{height:8px;border-radius:9px;background:#8882;overflow:hidden;margin-top:6px;width:240px;max-width:100%}.dc-bar i{display:block;height:100%;background:linear-gradient(90deg,#8b5cf6,#ec4899)}.dc-wrap{display:grid;grid-template-columns:260px 1fr;gap:18px}@media(max-width:760px){.dc-wrap{grid-template-columns:1fr}}.dc-road h4{margin:14px 0 4px;font-size:13px;color:var(--muted)}.dc-d{display:flex;gap:8px;align-items:center;width:100%;text-align:left;background:none;border:1px solid #8883;border-radius:10px;padding:8px 10px;margin:4px 0;cursor:pointer;font:inherit;color:inherit}.dc-d span{min-width:22px;font-weight:700;color:var(--muted)}.dc-d em{font-style:normal;flex:1;font-size:14px}.dc-d small{color:var(--muted)}.dc-d.on{border-color:#8b5cf6;background:#8b5cf61a}.dc-d.done span{color:#16a34a}.dc-d.lock{opacity:.5}.dc-lesson h3{margin:0 0 8px}.dc-goal{background:#8b5cf61a;padding:10px 12px;border-radius:10px}.dc-code{margin:12px 0;border-radius:10px;overflow:hidden;background:#0f172a;color:#e2e8f0}.dc-cb{display:flex;justify-content:space-between;align-items:center;padding:6px 10px;font-size:13px;background:#1e293b}.dc-code pre{margin:0;padding:12px;overflow:auto;font-size:13px;line-height:1.5}.dc-task{border-left:3px solid #ec4899;padding:8px 12px;background:#ec48991a;border-radius:6px}</style>',
  init:function(){
   const $=i=>document.getElementById(i);
   const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
@@ -1820,6 +1820,57 @@ console.log(xepLoai(diem)); // "Khá"`,
 <\/script>`,
     task:'Thêm nút Đặt lại đưa số đếm về 0 và cập nhật dòng chữ hiển thị.'}
   ];
+  DAYS.push(
+    {t:'Ngày 7: Mảng và đối tượng',goal:'Lưu nhiều dữ liệu trong một biến.',body:['Mảng [ ] chứa danh sách, đếm từ 0. Đối tượng { } gom các thuộc tính có tên.'],code:'const ds = [{ten: "An", diem: 8}];\nconsole.log(ds[0].ten);',task:'Tạo mảng ds gồm ít nhất 3 học sinh, mỗi người có ten và diem.'},
+    {t:'Ngày 8: Vòng lặp và xử lý dữ liệu',goal:'Tính toán trên cả danh sách.',body:['for...of đi qua từng phần tử. Cộng dồn vào một biến để tính tổng.'],code:'let tong = 0;\nfor (const x of [1, 2, 3]) tong += x;\nconsole.log(tong);',task:'Viết hàm tinhTong(mang) trả về tổng các số.'},
+    {t:'Ngày 9: Responsive cho điện thoại',goal:'Đổi bố cục theo chiều rộng màn hình.',body:['@media áp dụng CSS khi màn hình thỏa điều kiện, ví dụ rộng tối đa 600px.'],code:'@media (max-width: 600px) {\n  .hang { flex-direction: column; }\n}',task:'Tạo phần tử class="hang" dùng flex, và xếp dọc khi màn hình nhỏ bằng @media.'},
+    {t:'Ngày 10: Git cơ bản',goal:'Biết quy trình lưu và đẩy code.',body:['git add chọn thay đổi, git commit lưu một mốc, git push đưa lên máy chủ.'],code:'git status',task:'Trong khung, gán mảng lenh gồm 3 lệnh theo đúng thứ tự: thêm mọi file, commit với lời nhắn, rồi đẩy lên.'},
+    {t:'Ngày 11: Dòng lệnh cơ bản',goal:'Nhớ các lệnh di chuyển và tạo thư mục.',body:['cd đổi thư mục, mkdir tạo thư mục, ls (hoặc dir) xem nội dung.'],code:'mkdir du-an\ncd du-an',task:'Gán mảng lenh: tạo thư mục web rồi đi vào thư mục đó.'},
+    {t:'Ngày 12: Dự án danh bạ',goal:'Thêm mục vào danh sách trên trang.',body:['document.createElement tạo phần tử mới, append gắn nó vào trang.'],code:'const li = document.createElement("li");\nli.textContent = "An";\ndocument.querySelector("ul").append(li);',task:'Viết hàm them(ten) thêm một thẻ li vào danh sách ul.'},
+    {t:'Ngày 13: async/await',goal:'Chờ một kết quả đến sau.',body:['Hàm async trả về Promise. await đợi Promise xong rồi mới chạy tiếp.'],code:'const cho = ms => new Promise(r => setTimeout(r, ms));\nasync function chay() { await cho(500); console.log("Xong"); }\nchay();',task:'Viết hàm async layTen() trả về "DarkTool".'},
+    {t:'Ngày 14: Xử lý dữ liệu JSON từ API',goal:'Đổi chuỗi JSON thành đối tượng.',body:['API thường trả JSON. JSON.parse đổi chuỗi thành dữ liệu dùng được.'],code:'const u = JSON.parse(\'{"ten":"An"}\');\nconsole.log(u.ten);',task:'Viết hàm docTen(chuoi) nhận chuỗi JSON và trả về thuộc tính ten.'}
+   );
+   /* [kiểu, code khởi đầu, biểu thức chấm bài] */
+   const LAB=[
+    ['html','<h1></h1>','document.querySelector("h1").textContent.trim()!==""'],
+    ['html','<h1>Tên bạn</h1>\n<!-- thêm đoạn văn và liên kết -->','!!(document.querySelector("h1")&&document.querySelector("p")&&document.querySelector("a[href]"))'],
+    ['html','<style>\n  h1 { }\n  p { }\n</style>\n<h1>Xin chào</h1>\n<p>Đoạn văn</p>','getComputedStyle(document.querySelector("h1")).color!=="rgb(0, 0, 0)"&&getComputedStyle(document.querySelector("p")).backgroundColor!=="rgba(0, 0, 0, 0)"'],
+    ['html','<style>\n  .hang { }\n</style>\n<div class="hang">\n  <div>1</div><div>2</div><div>3</div>\n</div>','(s=>s.display==="flex"&&s.justifyContent==="center")(getComputedStyle(document.querySelector(".hang")))'],
+    ['js','function xepLoai(d) {\n  // trả về "Giỏi" (>=9), "Khá" (>=7), còn lại "Yếu"\n}\nconsole.log(xepLoai(8));','xepLoai(9)==="Giỏi"&&xepLoai(7)==="Khá"&&xepLoai(3)==="Yếu"'],
+    ['html','<button id="nut">Tăng</button>\n<button id="reset">Đặt lại</button>\n<p id="kq">0</p>\n<script>\n  // viết code ở đây\n<\/script>','(()=>{const k=document.getElementById("kq"),c=i=>document.getElementById(i).click();c("reset");c("nut");c("nut");const a=k.textContent.includes("2");c("reset");return a&&k.textContent.includes("0")})()'],
+    ['js','const ds = [];\nconsole.log(ds);','ds.length>=3&&ds.every(x=>x.ten&&typeof x.diem==="number")'],
+    ['js','function tinhTong(mang) {\n}\nconsole.log(tinhTong([1,2,3]));','tinhTong([1,2,3])===6&&tinhTong([])===0'],
+    ['html','<style>\n</style>\n<div class="hang"><div>A</div><div>B</div></div>','getComputedStyle(document.querySelector(".hang")).display==="flex"&&[...document.styleSheets].some(s=>[...s.cssRules].some(r=>r.media&&r.cssText.includes("column")))'],
+    ['js','const lenh = [];','/^git add (\\.|-A)$/.test(lenh[0])&&/^git commit -m .+/.test(lenh[1])&&/^git push/.test(lenh[2])'],
+    ['js','const lenh = [];','lenh[0]==="mkdir web"&&lenh[1]==="cd web"'],
+    ['html','<ul></ul>\n<script>\n  function them(ten) {\n  }\n  them("An");\n<\/script>','(()=>{const n=document.querySelectorAll("li").length;them("Test");const l=document.querySelectorAll("li");return l.length===n+1&&l[n].textContent==="Test"})()'],
+    ['js','function layTen() {\n}','(()=>{const p=layTen();return p instanceof Promise&&p.then(v=>v==="DarkTool")})()'],
+    ['js','function docTen(chuoi) {\n}','docTen(\'{"ten":"Bình"}\')==="Bình"']
+   ];
+   const DKEY='darkcoding-code';
+   let codes={};try{codes=JSON.parse(localStorage.getItem(DKEY)||'{}')||{}}catch(e){}
+   const keep=(n,v)=>{codes[n]=v;try{localStorage.setItem(DKEY,JSON.stringify(codes))}catch(e){}};
+   const passed=new Set();let run=0;
+   function lab(n){
+    return '<div class="dc-lab"><b>Thực hành ('+(LAB[n-1][0]==='js'?'JavaScript':'HTML/CSS')+')</b><textarea id="dcCode" spellcheck="false">'+esc(codes[n]??LAB[n-1][1])+'</textarea><div class="btn-row" style="flex-wrap:wrap"><button type="button" class="btn" data-run="1">▶ Chạy và chấm</button><button type="button" class="btn-ghost" data-restore="1">Làm lại từ đầu</button></div><div id="dcMsg" class="hint"></div><iframe id="dcView" title="Kết quả" sandbox="allow-scripts"></iframe><pre id="dcLog"></pre></div>';
+   }
+   function runLab(){
+    const [type,,test]=LAB[sel-1],src=$('dcCode').value,id=++run;keep(sel,src);
+    $('dcLog').textContent='';$('dcMsg').textContent='Đang chạy...';
+    const S='<scr'+'ipt>',E='</scr'+'ipt>';
+    const hook=S+'const P=o=>parent.postMessage(Object.assign({dc:'+id+'},o),"*");console.log=(...a)=>P({log:a.map(x=>typeof x==="string"?x:JSON.stringify(x)).join(" ")});onerror=m=>P({log:"Lỗi: "+m})'+E;
+    const body=type==='js'?S+src.replace(/<\/script/gi,'<\\/script')+'\n'+E:src;
+    const check=S+'(async()=>{let ok=false;try{ok=!!(await ('+test+'))}catch(e){P({log:"Chưa đạt: "+e.message})}P({ok})})()'+E;
+    $('dcView').srcdoc='<!doctype html><meta charset="utf-8">'+hook+body+check;
+   }
+   const onMsg=e=>{
+    if(!root.isConnected){removeEventListener('message',onMsg);return}
+    const f=$('dcView'),m=e.data;if(!f||e.source!==f.contentWindow||!m||m.dc!==run)return;
+    if('log' in m){$('dcLog').textContent+=m.log+'\n';return}
+    if(m.ok)passed.add(sel);
+    $('dcMsg').textContent=m.ok?'✓ Đạt! Bạn có thể bấm Hoàn thành.':'✗ Chưa đúng yêu cầu, sửa code rồi chạy lại.';
+   };
+   addEventListener('message',onMsg);
   const ROAD=['IT là gì và chuẩn bị máy','HTML: khung trang web','CSS: màu sắc, chữ và khoảng cách','Flexbox: sắp xếp bố cục','JavaScript: biến, điều kiện, hàm','DOM và sự kiện','Danh sách, mảng và đối tượng','Vòng lặp và xử lý dữ liệu','Responsive: giao diện trên điện thoại','Git: lưu lịch sử và làm việc nhóm','Dòng lệnh (terminal) cơ bản','Dự án 1: trang danh bạ','Bất đồng bộ: async/await và fetch','Dự án 2: ứng dụng dùng API','Tư duy thuật toán và độ phức tạp','Cấu trúc dữ liệu cơ bản','Node.js và npm','Express: máy chủ đầu tiên','REST API: đường dẫn và phương thức','Cơ sở dữ liệu và SQL','Dự án 3: API ghi chú có lưu dữ liệu','Xác thực người dùng và mật khẩu an toàn','Bảo mật web cơ bản (XSS, CSRF, HTTPS)','Đọc log và gỡ lỗi','Kiểm thử tự động','Triển khai lên GitHub Pages hoặc Cloudflare','Công cụ làm việc chuyên nghiệp','Hoàn thiện portfolio trên GitHub','CV và phỏng vấn ngành IT','Tổng kết và lộ trình sau 30 ngày'];
   const PH=[[1,9,'Giai đoạn 1: Nền tảng web'],[10,14,'Giai đoạn 2: Công cụ và dự án'],[15,21,'Giai đoạn 3: Backend'],[22,30,'Giai đoạn 4: Bảo mật, triển khai và nghề nghiệp']];
   let done=[];try{done=JSON.parse(localStorage.getItem(KEY)||'[]')||[]}catch(e){done=[]}
@@ -1834,7 +1885,7 @@ console.log(xepLoai(diem)); // "Khá"`,
     let h='<h3>'+esc(d.t)+'</h3><p class="dc-goal"><b>Mục tiêu:</b> '+esc(d.goal)+'</p>';
     h+=d.body.map(p=>'<p>'+esc(p)+'</p>').join('');
     if(d.code)h+='<div class="dc-code"><div class="dc-cb"><span>Ví dụ</span><button type="button" class="btn-ghost" data-copy="1">Sao chép</button></div><pre><code>'+esc(d.code)+'</code></pre></div>';
-    h+='<div class="dc-task"><b>Bài tập:</b> '+esc(d.task)+'</div>';
+    h+='<div class="dc-task"><b>Bài tập:</b> '+esc(d.task)+'</div>'+lab(n);
     h+='<div class="btn-row" style="margin-top:14px;flex-wrap:wrap"><button type="button" class="btn-ghost" data-go="-1"'+(n<=1?' disabled':'')+'>← Ngày trước</button>'+(done.includes(n)?'<span class="hint">Đã hoàn thành ✓</span>':'<button type="button" class="btn" data-done="'+n+'">Hoàn thành ngày '+n+'</button>')+'<button type="button" class="btn-ghost" data-go="1"'+(n>=DAYS.length?' disabled':'')+'>Ngày sau →</button></div>';
     return h;
   }
@@ -1849,11 +1900,14 @@ console.log(xepLoai(diem)); // "Khá"`,
   root.addEventListener('click',e=>{
     const t=e.target;
     const d=t.closest('[data-d]');if(d){sel=+d.dataset.d;draw();return}
-    const dn=t.closest('[data-done]');if(dn){const n=+dn.dataset.done;if(!done.includes(n))done.push(n);save();sel=Math.min(n+1,DAYS.length);draw();return}
+    const dn=t.closest('[data-done]');if(dn){const n=+dn.dataset.done;if(!passed.has(n)){$('dcMsg').textContent='Bạn cần chạy và đạt bài thực hành trước.';return}if(!done.includes(n))done.push(n);save();sel=Math.min(n+1,DAYS.length);draw();return}
     const g=t.closest('[data-go]');if(g){const n=sel+(+g.dataset.go);if(n>=1&&n<=DAYS.length){sel=n;draw()}return}
+    if(t.closest('[data-run]')){runLab();return}
+    if(t.closest('[data-restore]')){$('dcCode').value=LAB[sel-1][1];keep(sel,LAB[sel-1][1]);return}
     if(t.closest('[data-copy]')){const c=DAYS[sel-1]&&DAYS[sel-1].code;if(c&&navigator.clipboard)navigator.clipboard.writeText(c).catch(()=>{});return}
     if(t.closest('[data-reset]')&&confirm('Đặt lại toàn bộ tiến độ học?')){done=[];save();sel=1;draw()}
   });
+   root.addEventListener('input',e=>{if(e.target.id==='dcCode'){keep(sel,e.target.value);passed.delete(sel)}});
   draw();
  }},
 {id:'webfree',name:'Tạo website miễn phí',g:'Web & Thiết kế',icon:'globe',
