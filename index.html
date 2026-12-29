@@ -1737,6 +1737,125 @@ const go=()=>{if(document.fonts)Promise.all(fams.map(x=>document.fonts.load(x)))
 loadTabs();write(cards[cur]);renderTabs();persist();
 if($('tcFont'))go();else{const l=document.createElement('link');l.id='tcFont';l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600&family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&display=swap';l.onload=go;l.onerror=render;document.head.appendChild(l)}
 }},
+{id:'darkcoding',name:'DarkCoding',g:'Học lập trình',icon:'book',
+ desc:'Lộ trình học lập trình ngành IT từng ngày: HTML, CSS, JavaScript và các bước tiếp theo. Mở bài theo thứ tự, làm bài tập và lưu tiến độ ngay trên máy bạn.',
+ guide:'Mỗi ngày có mục tiêu, bài đọc, ví dụ code và bài tập. Làm xong bài tập rồi bấm Hoàn thành để mở ngày tiếp theo. Tiến độ được lưu trên trình duyệt này.',
+ ui:'<div id="dcRoot"></div><style>.dc-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:14px}.dc-bar{height:8px;border-radius:9px;background:#8882;overflow:hidden;margin-top:6px;width:240px;max-width:100%}.dc-bar i{display:block;height:100%;background:linear-gradient(90deg,#8b5cf6,#ec4899)}.dc-wrap{display:grid;grid-template-columns:260px 1fr;gap:18px}@media(max-width:760px){.dc-wrap{grid-template-columns:1fr}}.dc-road h4{margin:14px 0 4px;font-size:13px;color:var(--muted)}.dc-d{display:flex;gap:8px;align-items:center;width:100%;text-align:left;background:none;border:1px solid #8883;border-radius:10px;padding:8px 10px;margin:4px 0;cursor:pointer;font:inherit;color:inherit}.dc-d span{min-width:22px;font-weight:700;color:var(--muted)}.dc-d em{font-style:normal;flex:1;font-size:14px}.dc-d small{color:var(--muted)}.dc-d.on{border-color:#8b5cf6;background:#8b5cf61a}.dc-d.done span{color:#16a34a}.dc-d.lock{opacity:.5}.dc-lesson h3{margin:0 0 8px}.dc-goal{background:#8b5cf61a;padding:10px 12px;border-radius:10px}.dc-code{margin:12px 0;border-radius:10px;overflow:hidden;background:#0f172a;color:#e2e8f0}.dc-cb{display:flex;justify-content:space-between;align-items:center;padding:6px 10px;font-size:13px;background:#1e293b}.dc-code pre{margin:0;padding:12px;overflow:auto;font-size:13px;line-height:1.5}.dc-task{border-left:3px solid #ec4899;padding:8px 12px;background:#ec48991a;border-radius:6px}</style>',
+ init:function(){
+  const $=i=>document.getElementById(i);
+  const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  const KEY='darkcoding-progress';
+  const DAYS=[
+   {t:'Ngày 1: IT là gì và chuẩn bị máy',goal:'Hiểu cách một trang web hoạt động và cài công cụ viết code.',
+    body:['IT gồm nhiều nhánh như lập trình, mạng, bảo mật và dữ liệu. Với người mới, lập trình web là điểm bắt đầu tốt vì kết quả hiện ngay trên trình duyệt.','Khi bạn mở một trang web, trình duyệt gửi yêu cầu tới máy chủ, rồi nhận lại HTML, CSS và JavaScript để hiển thị.','Hôm nay bạn cài Visual Studio Code (miễn phí) và dùng Chrome hoặc Edge để xem kết quả.'],
+    code:'',task:'Cài VS Code, tạo thư mục hoc-code trên máy, bên trong tạo file index.html rồi mở bằng trình duyệt.'},
+   {t:'Ngày 2: HTML, khung của trang web',goal:'Viết được trang có tiêu đề, đoạn văn và liên kết.',
+    body:['HTML mô tả nội dung bằng các thẻ. Hầu hết thẻ có thẻ mở như <h1> và thẻ đóng như </h1>.','Mỗi trang cần khai báo DOCTYPE, thẻ html, head (chứa tiêu đề trang) và body (chứa nội dung hiển thị).'],
+    code:`<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>Trang của tôi</title>
+</head>
+<body>
+  <h1>Xin chào, tôi là Minh</h1>
+  <p>Tôi đang học lập trình web.</p>
+  <a href="https://developer.mozilla.org/vi/">Tài liệu MDN tiếng Việt</a>
+</body>
+</html>`,
+    task:'Sửa index.html thành trang giới thiệu bản thân gồm tên, một đoạn văn và một liên kết.'},
+   {t:'Ngày 3: CSS, màu sắc và khoảng cách',goal:'Đổi màu, cỡ chữ và khoảng cách bằng CSS.',
+    body:['CSS quyết định giao diện. Mỗi quy tắc gồm bộ chọn (ví dụ h1) và các thuộc tính đặt trong dấu ngoặc nhọn.','Khoảng cách quanh một phần tử gồm margin (khoảng ngoài) và padding (khoảng đệm đến nội dung).'],
+    code:`<style>
+  body {
+    font-family: system-ui, sans-serif;
+    background: #f5f7fb;
+    color: #1d2330;
+  }
+  h1 {
+    color: #7c3aed;
+    font-size: 36px;
+  }
+  p {
+    padding: 12px;
+    background: #fff;
+    border-radius: 10px;
+  }
+<\/style>`,
+    task:'Thêm thẻ style vào trang ở Ngày 2, đổi màu tiêu đề và thêm nền cho đoạn văn.'},
+   {t:'Ngày 4: Flexbox, sắp xếp bố cục',goal:'Xếp các khối thành hàng ngang và căn giữa.',
+    body:['Flexbox giúp sắp xếp phần tử theo hàng hoặc cột mà không cần tính vị trí thủ công.','Đặt display: flex lên phần tử cha. gap tạo khoảng cách giữa các phần tử con, còn justify-content căn theo chiều ngang.'],
+    code:`<style>
+  .hang { display: flex; gap: 16px; justify-content: center; }
+  .the { padding: 20px; background: #ede9fe; border-radius: 12px; }
+<\/style>
+<div class="hang">
+  <div class="the">Thẻ 1</div>
+  <div class="the">Thẻ 2</div>
+  <div class="the">Thẻ 3</div>
+</div>`,
+    task:'Tạo 3 thẻ nằm ngang và căn giữa trang bằng flexbox, rồi thử đổi gap và justify-content.'},
+   {t:'Ngày 5: JavaScript, biến, điều kiện và hàm',goal:'Dùng biến, rẽ nhánh và hàm để xử lý dữ liệu.',
+    body:['JavaScript làm trang biết xử lý và phản hồi. Dùng let để khai báo biến có thể đổi, const cho giá trị cố định.','if và else rẽ nhánh theo điều kiện. function gói một đoạn xử lý có tên để dùng lại nhiều lần.'],
+    code:`const diem = 8;
+
+function xepLoai(d) {
+  if (d >= 9) return "Giỏi";
+  else if (d >= 7) return "Khá";
+  return "Cần cố gắng thêm";
+}
+
+console.log(xepLoai(diem)); // "Khá"`,
+    task:'Viết hàm nhận số điểm và trả về xếp loại, thử với 3 giá trị khác nhau trong tab Console (nhấn F12).'},
+   {t:'Ngày 6: DOM và sự kiện',goal:'Làm nút bấm thay đổi nội dung trang.',
+    body:['DOM là cấu trúc trang mà JavaScript có thể đọc và sửa. document.getElementById lấy một phần tử theo id.','addEventListener gắn hành động khi người dùng bấm, gõ phím hoặc rê chuột.'],
+    code:`<button id="nut">Bấm tôi</button>
+<p id="kq">Chưa bấm.</p>
+<script>
+  let dem = 0;
+  document.getElementById("nut").addEventListener("click", () => {
+    dem++;
+    document.getElementById("kq").textContent = "Đã bấm " + dem + " lần.";
+  });
+<\/script>`,
+    task:'Thêm nút Đặt lại đưa số đếm về 0 và cập nhật dòng chữ hiển thị.'}
+  ];
+  const ROAD=['IT là gì và chuẩn bị máy','HTML: khung trang web','CSS: màu sắc, chữ và khoảng cách','Flexbox: sắp xếp bố cục','JavaScript: biến, điều kiện, hàm','DOM và sự kiện','Danh sách, mảng và đối tượng','Vòng lặp và xử lý dữ liệu','Responsive: giao diện trên điện thoại','Git: lưu lịch sử và làm việc nhóm','Dòng lệnh (terminal) cơ bản','Dự án 1: trang danh bạ','Bất đồng bộ: async/await và fetch','Dự án 2: ứng dụng dùng API','Tư duy thuật toán và độ phức tạp','Cấu trúc dữ liệu cơ bản','Node.js và npm','Express: máy chủ đầu tiên','REST API: đường dẫn và phương thức','Cơ sở dữ liệu và SQL','Dự án 3: API ghi chú có lưu dữ liệu','Xác thực người dùng và mật khẩu an toàn','Bảo mật web cơ bản (XSS, CSRF, HTTPS)','Đọc log và gỡ lỗi','Kiểm thử tự động','Triển khai lên GitHub Pages hoặc Cloudflare','Công cụ làm việc chuyên nghiệp','Hoàn thiện portfolio trên GitHub','CV và phỏng vấn ngành IT','Tổng kết và lộ trình sau 30 ngày'];
+  const PH=[[1,9,'Giai đoạn 1: Nền tảng web'],[10,14,'Giai đoạn 2: Công cụ và dự án'],[15,21,'Giai đoạn 3: Backend'],[22,30,'Giai đoạn 4: Bảo mật, triển khai và nghề nghiệp']];
+  let done=[];try{done=JSON.parse(localStorage.getItem(KEY)||'[]')||[]}catch(e){done=[]}
+  const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(done))}catch(e){}};
+  const unlocked=n=>n===1||done.includes(n-1);
+  let sel=DAYS.length;for(let n=1;n<=DAYS.length;n++){if(!done.includes(n)){sel=n;break}}
+  const root=$('dcRoot');
+  function lesson(n){
+    if(n>DAYS.length)return '<h3>'+esc(ROAD[n-1])+'</h3><p class="hint">Bài này đang được soạn. Các bài sẽ mở theo thứ tự khi có nội dung mới.</p>';
+    if(!unlocked(n)&&!done.includes(n))return '<h3>Bài đang khóa</h3><p class="hint">Hoàn thành ngày '+(n-1)+' để mở ngày '+n+'.</p>';
+    const d=DAYS[n-1];
+    let h='<h3>'+esc(d.t)+'</h3><p class="dc-goal"><b>Mục tiêu:</b> '+esc(d.goal)+'</p>';
+    h+=d.body.map(p=>'<p>'+esc(p)+'</p>').join('');
+    if(d.code)h+='<div class="dc-code"><div class="dc-cb"><span>Ví dụ</span><button type="button" class="btn-ghost" data-copy="1">Sao chép</button></div><pre><code>'+esc(d.code)+'</code></pre></div>';
+    h+='<div class="dc-task"><b>Bài tập:</b> '+esc(d.task)+'</div>';
+    h+='<div class="btn-row" style="margin-top:14px;flex-wrap:wrap"><button type="button" class="btn-ghost" data-go="-1"'+(n<=1?' disabled':'')+'>← Ngày trước</button>'+(done.includes(n)?'<span class="hint">Đã hoàn thành ✓</span>':'<button type="button" class="btn" data-done="'+n+'">Hoàn thành ngày '+n+'</button>')+'<button type="button" class="btn-ghost" data-go="1"'+(n>=DAYS.length?' disabled':'')+'>Ngày sau →</button></div>';
+    return h;
+  }
+  function draw(){
+    const pct=Math.round(done.length/ROAD.length*100);
+    let h='<div class="dc-top"><div><b>Tiến độ học</b> <span class="hint">'+done.length+'/'+ROAD.length+' ngày</span><div class="dc-bar"><i style="width:'+pct+'%"></i></div></div><button type="button" class="btn-ghost" data-reset="1">Đặt lại tiến độ</button></div>';
+    h+='<div class="dc-wrap"><nav class="dc-road">';
+    PH.forEach(p=>{h+='<h4>'+esc(p[2])+'</h4>';for(let n=p[0];n<=p[1];n++){const ok=n<=DAYS.length,fin=done.includes(n),lk=!fin&&!unlocked(n);h+='<button type="button" class="dc-d'+(n===sel?' on':'')+(fin?' done':'')+(!ok||lk?' lock':'')+'" data-d="'+n+'"><span>'+n+'</span><em>'+esc(ROAD[n-1])+'</em>'+(fin?' ✓':'')+(ok?'':'<small>sắp có</small>')+'</button>'}});
+    h+='</nav><article class="dc-lesson">'+lesson(sel)+'</article></div>';
+    root.innerHTML=h;
+  }
+  root.addEventListener('click',e=>{
+    const t=e.target;
+    const d=t.closest('[data-d]');if(d){sel=+d.dataset.d;draw();return}
+    const dn=t.closest('[data-done]');if(dn){const n=+dn.dataset.done;if(!done.includes(n))done.push(n);save();sel=Math.min(n+1,DAYS.length);draw();return}
+    const g=t.closest('[data-go]');if(g){const n=sel+(+g.dataset.go);if(n>=1&&n<=DAYS.length){sel=n;draw()}return}
+    if(t.closest('[data-copy]')){const c=DAYS[sel-1]&&DAYS[sel-1].code;if(c&&navigator.clipboard)navigator.clipboard.writeText(c).catch(()=>{});return}
+    if(t.closest('[data-reset]')&&confirm('Đặt lại toàn bộ tiến độ học?')){done=[];save();sel=1;draw()}
+  });
+  draw();
+ }},
 {id:'webfree',name:'Tạo website miễn phí',g:'Web & Thiết kế',icon:'globe',
 desc:'Tạo trang giới thiệu đầy đủ: thư viện ảnh, đánh giá, hỏi đáp, giờ mở cửa, nút kêu gọi, SEO và biểu tượng tab. Xem trước máy tính hoặc điện thoại, tự lưu nháp, tải về file HTML miễn phí.',
 guide:'Điền thông tin ở các ô, bật hoặc tắt từng mục bằng ô tích. Mỗi dòng trong ô nhiều dòng là một mục, dùng dấu | để ngăn các cột. Trang xem trước ngay bên dưới. Bấm Tải website để lấy file .html rồi đưa lên GitHub Pages, Cloudflare Pages hoặc Netlify.',
