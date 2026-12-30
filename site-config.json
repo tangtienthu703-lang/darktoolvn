@@ -1,5 +1,5 @@
 {
-  "ts": 1798625776087,
+  "ts": 1798625893845,
   "pin": "",
   "ui": {
     "c1": "#ff0000",
@@ -48,7 +48,7 @@
   "notices": [],
   "fx": {
     "on": true,
-    "code": true,
+    "code": false,
     "codeOp": 100,
     "codeSpd": 100,
     "type": true,
