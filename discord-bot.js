@@ -35,7 +35,7 @@ function start(ctx) {
   // Đăng nội dung changelog.json một lần cho mỗi "version"
   async function postUpdate() {
     let log;
-    try { log = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, 'changelog.json'), 'utf8')); }
+    try { log = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, 'changelog.json'), 'utf8').replace(/^\uFEFF/, '')); }
     catch (e) { if (e.code !== 'ENOENT') console.error('changelog.json bị lỗi:', e.message); return; }
     const db = ctx.db();
     if (!log.version || !Array.isArray(log.changes) || db.botLastVersion === log.version) return;
