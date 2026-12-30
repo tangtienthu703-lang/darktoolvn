@@ -5762,7 +5762,7 @@ function authTab(login){
   if(login)document.querySelectorAll('#pwRules span').forEach(s=>s.classList.remove('ok'));
   clearErrs();if(!login)tsRender();
 }
-let emPending='',RESET_TOK='',GOOGLE_ON=false,DISCORD_ON=false;const EXTRA_ON={};
+let emPending='',RESET_TOK='',GOOGLE_ON=false,DISCORD_ON=false;const EXTRA_ON={};const authGo=n=>{location.href='/api/auth/'+n+($('tabReg').classList.contains('on')?'?mode=reg':'')};
 function authSpecial(mode){
   // mode: 'forgot' (nhập email) hoặc 'reset' (nhập mật khẩu mới)
   clearErrs();emNote('');
@@ -6849,11 +6849,11 @@ async function gSetupBtn(){
   const on=!!(r.ok&&r.data.google);GOOGLE_ON=on;
   const special=!$('forgotForm').classList.contains('hidden')||!$('resetForm').classList.contains('hidden');
   ['googleWrap','googleBtn'].forEach(id=>{const el=$(id);if(el)el.style.display=on&&!special?'':'none'});
-  DISCORD_ON=!!(r.ok&&r.data.discord);const dc=$('discordBtn');dc.style.display=DISCORD_ON&&!special?'':'none';dc.onclick=()=>{location.href='/api/auth/discord'};
-  ['github','telegram'].forEach(n=>{EXTRA_ON[n]=!!(r.ok&&r.data[n]);const x=$(n+'Btn');x.style.display=EXTRA_ON[n]&&!special?'':'none';x.onclick=()=>{location.href='/api/auth/'+n}});
-  const b=$('googleBtn');if(b)b.onclick=()=>{location.href='/api/auth/google'};
+  DISCORD_ON=!!(r.ok&&r.data.discord);const dc=$('discordBtn');dc.style.display=DISCORD_ON&&!special?'':'none';dc.onclick=()=>{authGo('discord')};
+  ['github','telegram'].forEach(n=>{EXTRA_ON[n]=!!(r.ok&&r.data[n]);const x=$(n+'Btn');x.style.display=EXTRA_ON[n]&&!special?'':'none';x.onclick=()=>{authGo(n)}});
+  const b=$('googleBtn');if(b)b.onclick=()=>{authGo('google')};
   const fb=$('fbBtn'),fbOn=!!(r.ok&&r.data.facebook);fb.style.display=special?'none':'';
-  fb.onclick=()=>{if(fbOn)location.href='/api/auth/facebook';else toast('Đăng nhập Facebook chưa sẵn sàng.')};
+  fb.onclick=()=>{if(fbOn)authGo('facebook');else toast('Đăng nhập Facebook chưa sẵn sàng.')};
 }
 async function bootSession(){
   await wcLoadRemote();

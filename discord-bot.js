@@ -113,7 +113,7 @@ function start(ctx) {
     const db = ctx.db();
     const k = Object.keys(db.users).find(x => db.users[x].discord === i.user.id);
     const hide = { flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } };
-    if (!k) return i.reply({ content: 'Chưa liên kết. Hãy vào https://darktool-ivory.vercel.app, chọn "Đăng nhập bằng Discord" (email trùng tài khoản cũ sẽ tự gắn).', ...hide });
+    if (!k) return i.reply({ content: 'Chưa liên kết. Hãy vào https://darktool-ivory.vercel.app, vào tab Đăng ký rồi chọn "Đăng ký bằng Discord".', ...hide });
     const u = db.users[k];
     if (u.banned) return i.reply({ content: 'Tài khoản này đã bị khóa.', ...hide });
     const wallet = ((db.xu || {}).wallets || {})[k];

@@ -42,6 +42,9 @@ const xStates = new Map(); // state -> { provider, verifier, exp }
 function discordBase(req) {
   return (process.env.DISCORD_PUBLIC_URL || '').replace(/\/$/, '') || googleBase(req);
 }
+// state đuôi .r = bấm từ tab Đăng ký, chỉ khi đó mới được tạo tài khoản mới
+const newState = url => crypto.randomBytes(16).toString('hex') + (url.searchParams.get('mode') === 'reg' ? '.r' : '');
+const mustRegister = label => 'Tài khoản ' + label + ' này chưa đăng ký. Hãy chọn tab Đăng ký rồi bấm "Đăng ký bằng ' + label + '".';
 function googleBase(req) {
   if (process.env.PUBLIC_URL) return process.env.PUBLIC_URL.replace(/\/$/, '');
   const proto = String(req.headers['x-forwarded-proto'] || 'http').split(',')[0].trim();
@@ -743,7 +746,8 @@ async function handleApi(req, res, url) {
     if (TURNSTILE_SITE_KEY && TURNSTILE_SECRET && !(await verifyTurnstile(b.turnstile, req))) return fail(res, 400, 'Xác minh Cloudflare không thành công. Hãy thử lại.');
     const email = String(b.email ?? '').trim().toLowerCase();
     const k = findByEmail(email), user = k ? db.users[k] : null;
-    if (!user || !checkPassword(String(b.password ?? ''), user)) return fail(res, 401, 'Sai email hoặc mật khẩu.');
+    if (!user) return fail(res, 401, 'Email này chưa đăng ký. Bạn cần đăng ký trước rồi mới đăng nhập.');
+    if (!checkPassword(String(b.password ?? ''), user)) return fail(res, 401, 'Sai email hoặc mật khẩu.');
     if (user.banned) return fail(res, 403, 'Tài khoản này đã bị khóa.');
     if (user.verified === false) { user.verified = true; delete user.verify; save(); } // không còn yêu cầu xác nhận email
     return send(res, 200, { token: makeToken(k), username: k });
@@ -1037,7 +1041,7 @@ async function handleApi(req, res, url) {
 
   if (m === 'GET' && p === '/api/auth/google') {
     if (!GOOGLE_CLIENT_ID) { res.writeHead(302, { Location: '/#gerr=' + encodeURIComponent('Chưa cấu hình đăng nhập Google.') }); res.end(); return; }
-    const state = crypto.randomBytes(16).toString('hex');
+    const state = newState(url);
     for (const [s, v] of oauthStates) if (v < Date.now()) oauthStates.delete(s);
     oauthStates.set(state, Date.now() + 10 * 60000);
     const q = new URLSearchParams({
@@ -1071,6 +1075,7 @@ async function handleApi(req, res, url) {
       if (!info.email || info.email_verified === false) return bail('Email Google này chưa được xác minh.');
       let k = Object.keys(db.users).find(x => db.users[x].google === info.sub);
       if (!k) {
+        if (!state.endsWith('.r')) return bail(mustRegister('Google'));
         k = googleUsername(info.email);
         db.users[k] = { google: info.sub, email: info.email, created: Date.now(), profile: { name: clean(info.name || '', 40) } };
         save();
@@ -1091,7 +1096,7 @@ async function handleApi(req, res, url) {
     if (!FB_APP_ID || !FB_APP_SECRET) return bail('Chưa cấu hình đăng nhập Facebook.');
     const redirectUri = googleBase(req) + '/api/auth/facebook/callback';
     if (p === '/api/auth/facebook') {
-      const state = crypto.randomBytes(16).toString('hex');
+      const state = newState(url);
       for (const [s, v] of fStates) if (v < Date.now()) fStates.delete(s);
       fStates.set(state, Date.now() + 10 * 60000);
       const q = new URLSearchParams({ client_id: FB_APP_ID, redirect_uri: redirectUri, state, scope: 'public_profile,email' });
@@ -1114,6 +1119,7 @@ async function handleApi(req, res, url) {
       if (!ur.ok || !info.id) return bail('Không lấy được thông tin tài khoản Facebook.');
       let k = Object.keys(db.users).find(x => db.users[x].facebook === info.id);
       if (!k) {
+        if (!state.endsWith('.r')) return bail(mustRegister('Facebook'));
         // Không tự gộp vào tài khoản trùng email, và không lưu trùng email
         const raw = String(info.email || '').trim().toLowerCase();
         const email = raw && !findByEmail(raw) ? raw : '';
@@ -1140,7 +1146,7 @@ async function handleApi(req, res, url) {
     const redirectUri = discordBase(req) + '/api/auth/' + provider + '/callback';
 
     if (!extra[2]) {
-      const state = crypto.randomBytes(16).toString('hex'), verifier = crypto.randomBytes(32).toString('base64url');
+      const state = newState(url), verifier = crypto.randomBytes(32).toString('base64url');
       for (const [s, v] of xStates) if (v.exp < Date.now()) xStates.delete(s);
       xStates.set(state, { provider, verifier, exp: Date.now() + 10 * 60000 });
       const q = new URLSearchParams({ client_id: id, redirect_uri: redirectUri, state });
@@ -1196,6 +1202,7 @@ async function handleApi(req, res, url) {
       }
       let k = Object.keys(db.users).find(x => db.users[x][provider] === uid);
       if (!k) {
+        if (!state.endsWith('.r')) return bail(mustRegister(label));
         // Không tự gộp vào tài khoản trùng email, và không lưu trùng email
         k = googleUsername(login + '@' + provider);
         db.users[k] = { [provider]: uid, email: email && !findByEmail(email) ? email : '', created: Date.now(), profile: { name: clean(name, 40) } };
@@ -1210,7 +1217,7 @@ async function handleApi(req, res, url) {
 
   if (m === 'GET' && p === '/api/auth/discord') {
     if (!DISCORD_CLIENT_ID || !DISCORD_CLIENT_SECRET) { res.writeHead(302, { Location: '/#derr=' + encodeURIComponent('Chưa cấu hình đăng nhập Discord.') }); res.end(); return; }
-    const state = crypto.randomBytes(16).toString('hex');
+    const state = newState(url);
     for (const [s, v] of dStates) if (v < Date.now()) dStates.delete(s);
     dStates.set(state, Date.now() + 10 * 60000);
     const q = new URLSearchParams({
@@ -1243,16 +1250,12 @@ async function handleApi(req, res, url) {
       if (!ur.ok || !info.id) return bail('Không lấy được thông tin tài khoản Discord.');
       let k = Object.keys(db.users).find(x => db.users[x].discord === info.id);
       if (!k) {
-        // Chỉ dùng email khi Discord đã xác minh. Nếu email trùng tài khoản có sẵn thì gắn Discord vào tài khoản đó, không tạo trùng.
+        if (!state.endsWith('.r')) return bail(mustRegister('Discord'));
+        // Không tự gộp theo email, vì email đăng ký bằng mật khẩu chưa được xác nhận
         const email = info.verified && info.email ? String(info.email).trim().toLowerCase() : '';
-        const same = email ? findByEmail(email) : undefined;
-        if (same) {
-          k = same;
-          db.users[k].discord = info.id;
-        } else {
-          k = googleUsername((info.username || 'user') + '@discord'); // tên đăng nhập lấy từ tên Discord, tự thêm đuôi nếu trùng
-          db.users[k] = { discord: info.id, email, created: Date.now(), profile: { name: clean(info.global_name || info.username || '', 40) } };
-        }
+        if (email && findByEmail(email)) return bail('Email này đã có tài khoản. Hãy đăng nhập bằng mật khẩu, hoặc dùng "Quên mật khẩu".');
+        k = googleUsername((info.username || 'user') + '@discord'); // tên đăng nhập lấy từ tên Discord, tự thêm đuôi nếu trùng
+        db.users[k] = { discord: info.id, email, created: Date.now(), profile: { name: clean(info.global_name || info.username || '', 40) } };
         save();
       }
       if (db.users[k].banned) return bail('Tài khoản này đã bị khóa.');
