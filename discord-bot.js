@@ -62,7 +62,15 @@ function start() {
       }
       if (!i.isChatInputCommand()) return;
       if (i.commandName === 'ticket') return await openTicket(i);
-      await i.reply(i.commandName === 'ping' ? `Pong! ${client.ws.ping} ms` : replies[i.commandName]);
+      if (i.commandName !== 'ping') return await i.reply(replies[i.commandName]);
+      await i.deferReply();
+      const t = Date.now();
+      let web;
+      try {
+        const r = await fetch('https://darktool-ivory.vercel.app/api/auth/config', { signal: AbortSignal.timeout(10000) });
+        web = r.ok ? `${Date.now() - t} ms` : `lỗi ${r.status}`;
+      } catch { web = 'không phản hồi'; }
+      await i.editReply(`🤖 Bot: ${client.ws.ping} ms\n🌐 Web: ${web}`);
     } catch (e) {
       console.error('Lỗi bot:', e.message);
       const msg = 'Bot gặp lỗi. Hãy kiểm tra bot đã có quyền Quản lý kênh chưa.';
