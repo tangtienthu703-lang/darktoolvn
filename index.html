@@ -8031,9 +8031,9 @@ function rmAva(u,cls){
   return '<span class="'+cls+'" data-av="'+esc(u)+'" style="--h:'+h+'">'+esc(String(u).charAt(0).toUpperCase())+img+'</span>';
 }
 const rmEqHTML=on=>'<span class="rm-eq'+(on?' on':'')+'"><i></i><i></i><i></i><i></i></span>';
-const rmCardInner=x=>'<b>'+esc(x.name)+'</b><small>'+esc(x.track?x.track.title:'Chưa phát bài nào')+'</small><span class="rm-cm">'+rmEqHTML(x.playing)+'<span>'+x.listeners+' người nghe</span></span>';
+const rmCardInner=x=>'<b>'+esc(x.name)+'</b><small>'+esc(x.track?x.track.title:'Chưa phát bài nào')+'</small><span class="rm-cm">'+rmEqHTML(x.playing)+'<span>'+x.listeners+(x.capacity?'/'+x.capacity:'')+' người nghe'+(x.locked?' · 🔒':'')+'</span></span>';
 function roomsHTML(){return '<div class="page-head rm-hero"><span class="page-kicker">Cộng đồng</span><h1 class="page-title">Phòng nghe nhạc</h1><p class="page-sub">Nghe nhạc cùng nhau và trò chuyện bằng chữ hoặc mic. Khách chỉ nghe, đăng nhập để chat, bật mic và điều khiển phát nhạc.</p></div><div id="rmRoot"><p class="hint">Đang tải phòng...</p></div>'}
-function rmBind(){if(RMS.bound)return;RMS.bound=true;rmCss();vcCss();window.addEventListener('pagehide',()=>{if(VC.es)VC.es.close()});document.addEventListener('click',rmClick);document.addEventListener('input',e=>{if(e.target&&e.target.id==='rmSeekR')RMS.drag=true});document.addEventListener('change',e=>{if(!e.target||e.target.id!=='rmSeekR')return;RMS.drag=false;const p=RMS.ytp,dur=p&&p.getDuration?p.getDuration():0;if(dur>0)rmSeekTo(+e.target.value/1000*dur)});document.addEventListener('keydown',e=>{if(e.key!=='Enter'||!e.target)return;if(e.target.id==='rmChatIn'){e.preventDefault();rmSend()}if(e.target.id==='rmQ'){e.preventDefault();rmSearch()}if(e.target.id==='rmName'){e.preventDefault();rmCreate()}})}
+function rmBind(){if(RMS.bound)return;RMS.bound=true;rmCss();vcCss();window.addEventListener('pagehide',()=>{if(VC.es)VC.es.close()});document.addEventListener('click',rmClick);document.addEventListener('paste',rmPaste);document.addEventListener('change',rmFileChange);document.addEventListener('input',e=>{if(e.target&&e.target.id==='rmSeekR')RMS.drag=true});document.addEventListener('change',e=>{if(!e.target||e.target.id!=='rmSeekR')return;RMS.drag=false;const p=RMS.ytp,dur=p&&p.getDuration?p.getDuration():0;if(dur>0)rmSeekTo(+e.target.value/1000*dur)});document.addEventListener('keydown',e=>{if(e.key!=='Enter'||!e.target)return;if(e.target.id==='rmChatIn'){e.preventDefault();rmSend()}if(e.target.id==='rmQ'){e.preventDefault();rmSearch()}if(e.target.id==='rmName'){e.preventDefault();rmCreate()}})}
 async function rmCall(method,path,body){const r=await api(method,path,body);if(!r.ok)toast((r.data&&r.data.error)||'Thao tác không thành công.',false);return r}
 async function rmCheckAdmin(){const r=await api('GET','/api/admin/health');RMS.isAdmin=!!r.ok}
 async function rmList(){
@@ -8041,8 +8041,8 @@ async function rmList(){
   const r=await api('GET','/api/rooms');
   if(!$('rmRoot'))return;
   const rooms=(r.ok&&r.data&&r.data.rooms)||[];
-  RMS.n=rooms.length;
-  box.innerHTML='<div class="rm-rail">'+rooms.map(x=>'<button class="rm-card'+(x.id===RMS.id?' on':'')+'" type="button" data-rm-open="'+esc(x.id)+'">'+rmCardInner(x)+'</button>').join('')+(RMS.isAdmin?'<div class="rm-card rm-new"><b>Tạo phòng mới</b><input class="inp" id="rmName" maxlength="40" placeholder="Tên phòng (ít nhất 2 ký tự)"><button class="rm-b pri" type="button" data-rm-act="create">Tạo phòng</button></div>':'')+'</div><div id="rmMain"></div>';
+  RMS.n=rooms.length;RMS.rooms=rooms;
+  box.innerHTML='<div class="rm-rail">'+rooms.map(x=>'<button class="rm-card'+(x.id===RMS.id?' on':'')+'" type="button" data-rm-open="'+esc(x.id)+'">'+rmCardInner(x)+'</button>').join('')+(RMS.isAdmin?'<div class="rm-card rm-new"><b>Tạo phòng mới</b><input class="inp" id="rmName" maxlength="40" placeholder="Tên phòng (ít nhất 2 ký tự)"><input class="inp" id="rmPass" type="password" maxlength="40" placeholder="Mật khẩu (để trống nếu không cần)"><input class="inp" id="rmCap" type="number" min="3" max="100" value="10" aria-label="Số người tối đa, tối thiểu 3"><select class="inp" id="rmTheme" aria-label="Giao diện phòng">'+rmThemeOpts('gold')+'</select><button class="rm-b pri" type="button" data-rm-act="create">Tạo phòng</button></div>':'')+'</div>'+RM_SOUND()+'<div id="rmMain"></div>';
   if(RMS.id)rmOpen(RMS.id);else rmNoRoom();
 }
 function rmNoRoom(){
@@ -8053,15 +8053,15 @@ function rmShell(){
   const main=$('rmMain');if(!main)return;
   const canChat=!!getTok();
   RMS.glow='';RMS.chatInit=false;RMS.infoKey=null;RMS.chatIds=[];RMS.chatMode=null;RMS.pkey=null;VC.rkey=null;
-  main.innerHTML='<div class="rm-wrap'+(RMS.theater?' theater':'')+'" id="rmWrap"><div class="rm-left"><div class="rm-stage"><div class="rm-glow" id="rmGlow"></div><div class="rm-player"><div id="rmYt"></div><div class="rm-empty" id="rmEmpty">'+RM_IC.note+'<b>Phòng đang yên tĩnh</b><span>Tìm bài hát hoặc phim ở bên dưới để mở đầu buổi xem và nghe chung.</span></div></div><div class="rm-now" id="rmInfo"></div>'+rmSeekHTML()+'</div>'
+  main.innerHTML='<div class="rm-wrap'+(RMS.theater?' theater':'')+'" id="rmWrap"'+rmThemeAttr()+'><div class="rm-left"><div class="rm-stage"><div class="rm-glow" id="rmGlow"></div><div class="rm-player"><div id="rmYt"></div><div class="rm-empty" id="rmEmpty">'+RM_IC.note+'<b>Phòng đang yên tĩnh</b><span>Tìm bài hát hoặc phim ở bên dưới để mở đầu buổi xem và nghe chung.</span></div></div><div class="rm-now" id="rmInfo"></div>'+rmSeekHTML()+'</div>'
     +'<section class="rm-panel"><div class="rm-hd"><span class="rm-hd-t">'+RM_IC.search+'Thêm vào phòng</span></div><div class="rm-segrow"><span class="rm-seg"><button type="button" data-rm-act="kmusic" id="rmKM" class="'+(RMS.kind==='movie'?'':'on')+'">Nhạc</button><button type="button" data-rm-act="kmovie" id="rmKV" class="'+(RMS.kind==='movie'?'on':'')+'">Phim</button></span></div><div class="rm-searchbar"><input class="inp" id="rmQ" maxlength="300" placeholder="'+rmPh()+'"><button class="rm-b pri" type="button" data-rm-act="search">Tìm</button></div><div class="rm-results" id="rmRes"></div></section></div>'
-    +'<div class="rm-right"><section class="rm-panel" id="rmPeople"></section><section class="rm-panel" id="rmVoice"></section><div id="vcAudio" hidden></div><div id="vcScreens"></div><section class="rm-panel"><div class="rm-hd"><span class="rm-hd-t">'+RM_IC.chat+'Trò chuyện</span></div>'+rmPinHTML()+'<div class="rm-chat" id="rmChat"></div><div class="rm-compose"><input class="inp" id="rmChatIn" maxlength="200"'+(canChat?'':' disabled')+' placeholder="'+(canChat?'Nhập tin nhắn hoặc /phongnghe (cách nhau 2 giây)':'Đăng nhập để chat')+'"><button class="rm-send" type="button" data-rm-act="send" aria-label="Gửi tin nhắn"'+(canChat?'':' disabled')+'>'+RM_IC.send+'</button></div></section></div></div>';
+    +'<div class="rm-right"><section class="rm-panel" id="rmPeople"></section><section class="rm-panel" id="rmVoice"></section><div id="vcAudio" hidden></div><div id="vcScreens"></div><section class="rm-panel"><div class="rm-hd"><span class="rm-hd-t">'+RM_IC.chat+'Trò chuyện</span></div>'+rmPinHTML()+'<div class="rm-chat" id="rmChat"></div><div class="rm-epick" id="rmEpick" hidden></div><input type="file" id="rmImgIn" accept="image/*" hidden><div class="rm-compose"><button class="rm-tool" type="button" data-rm-act="emoji" aria-label="Biểu tượng cảm xúc" title="Biểu tượng cảm xúc"'+(canChat?'':' disabled')+'>😊</button><button class="rm-tool" type="button" data-rm-act="img" aria-label="Gửi ảnh" title="Gửi ảnh, hoặc Ctrl+V để dán ảnh"'+(canChat?'':' disabled')+'>'+RM_IC.img+'</button><button class="rm-tool" type="button" id="rmMicB" data-rm-act="mic" aria-label="Ghi âm" title="Ghi âm tin nhắn thoại"'+(canChat?'':' disabled')+'>'+RM_IC.mic+'</button><input class="inp" id="rmChatIn" maxlength="200"'+(canChat?'':' disabled')+' placeholder="'+(canChat?'Nhập tin nhắn hoặc /phongnghe (cách nhau 2 giây)':'Đăng nhập để chat')+'"><button class="rm-send" type="button" data-rm-act="send" aria-label="Gửi tin nhắn"'+(canChat?'':' disabled')+'>'+RM_IC.send+'</button></div></section></div></div>';
   vcRender();
   rmPeopleRender();
 }
 function rmMsgHTML(m,me){
   const tm=new Date(m.t),hh=String(tm.getHours()).padStart(2,'0')+':'+String(tm.getMinutes()).padStart(2,'0');
-  return '<div class="rm-m'+(m.author===me?' me':'')+'">'+rmAva(m.author,'rm-ava')+'<div class="rm-bub"><small>'+esc(m.author)+' · '+hh+'</small>'+esc(m.text)+(RMS.isAdmin?'<button class="rm-del" type="button" data-rm-del="'+esc(m.id)+'" title="Xóa tin nhắn">×</button>':'')+'</div></div>';
+  return '<div class="rm-m'+(m.author===me?' me':'')+'">'+rmAva(m.author,'rm-ava')+'<div class="rm-bub"><small>'+esc(m.author)+' · '+hh+'</small>'+rmBodyHTML(m)+(RMS.isAdmin?'<button class="rm-del" type="button" data-rm-del="'+esc(m.id)+'" title="Xóa tin nhắn">×</button>':'')+'</div></div>';
 }
 /* Nhiều SSE đến trong cùng một khung hình thì chỉ render một lần */
 function rmSchedule(){if(RMS.raf)return;RMS.raf=requestAnimationFrame(()=>{RMS.raf=0;rmUpdate()})}
@@ -8081,7 +8081,7 @@ function rmUpdate(){
   if(!ids.length){
     if(prev.length||RMS.chatMode!==mode||!chat.firstElementChild)chat.innerHTML='<div class="rm-none">'+RM_IC.chat+'<span>Chưa có tin nhắn. Hãy chào mọi người trước nhé.</span></div>';
   }else if(extend){
-    if(ids.length>prev.length)chat.insertAdjacentHTML('beforeend',d.chat.slice(prev.length).map(m=>rmMsgHTML(m,me)).join(''));
+    if(ids.length>prev.length&&d.chat.slice(prev.length).some(m=>String(m.author).toLowerCase()!==me))nsPlay();if(ids.length>prev.length)chat.insertAdjacentHTML('beforeend',d.chat.slice(prev.length).map(m=>rmMsgHTML(m,me)).join(''));
   }else chat.innerHTML=d.chat.map(m=>rmMsgHTML(m,me)).join('');
   RMS.chatIds=ids;RMS.chatMode=mode;
   if(near)chat.scrollTop=chat.scrollHeight;
@@ -8113,7 +8113,7 @@ function rmPeopleRender(){
       const prev=RMS.prevPeople,now=people.map(x=>x.u);
       const came=people.filter(x=>!isMe(x)&&!prev.includes(x.u)).map(x=>x.u);
       const left=prev.filter(u=>!now.includes(u)&&String(u).toLowerCase()!==me);
-      if(came.length)toast(came.slice(0,3).join(', ')+(came.length>3?' và '+(came.length-3)+' người khác':'')+' vừa vào phòng');
+      if(came.length)nsPlay();if(came.length)toast(came.slice(0,3).join(', ')+(came.length>3?' và '+(came.length-3)+' người khác':'')+' vừa vào phòng');
       if(left.length)toast(left.slice(0,3).join(', ')+(left.length>3?' và '+(left.length-3)+' người khác':'')+' vừa rời phòng');
     }
     RMS.prevPeople=people.map(x=>x.u);
@@ -8153,8 +8153,123 @@ function rmSync(){
   if(d.playing&&st!==1&&st!==3)p.playVideo();
   if(!d.playing&&(st===1||st===3))p.pauseVideo();
 }
+/* ===== Chat phòng nghe: emoji, dán ảnh, gửi ảnh, tin nhắn thoại ===== */
+RM_IC.img=RM_SV('<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/>');
+const RM_EMO=['😀','😂','🥰','😎','🤔','😭','😡','😴','🤩','🥳','👍','👏','🙏','🙌','💪','🔥','❤️','✨','🎉','🎵','🎧','🎬','🍿','☕','🌙','⭐','💯','🚀','🌈','🍀','🐱','🐶'];
+const RMREC={rec:null,timer:null,t0:0,discard:false};
+function rmEmoji(){const box=$('rmEpick');if(!box)return;if(!box.hidden){box.hidden=true;return}box.innerHTML=RM_EMO.map(e=>'<button type="button" data-rm-emo="'+e+'">'+e+'</button>').join('');box.hidden=false}
+function rmInsert(s){const inp=$('rmChatIn');if(!inp||inp.disabled)return;const v=inp.value,a=inp.selectionStart==null?v.length:inp.selectionStart,b=inp.selectionEnd==null?a:inp.selectionEnd,nv=(v.slice(0,a)+s+v.slice(b)).slice(0,200),pos=Math.min(a+s.length,nv.length);inp.value=nv;inp.focus();inp.setSelectionRange(pos,pos)}
+function rmPaste(e){
+  if(!e.target||e.target.id!=='rmChatIn')return;
+  const fs=Array.from(e.clipboardData&&e.clipboardData.items||[]).filter(i=>i.kind==='file'&&/^image\//.test(i.type)).map(i=>i.getAsFile()).filter(Boolean);
+  if(!fs.length)return;
+  e.preventDefault();rmSendFile(fs[0]);
+}
+function rmFileChange(e){
+  const t=e.target;if(!t)return;
+  if(t.id==='nsSel'){store.set('dtNotif',t.value);return nsPlay(t.value)}
+  if(t.id==='rmThemeSel'&&RMS.id){const k=t.value,th=RM_THEMES[k]||RM_THEMES.gold;rmCall('POST','/api/rooms/'+encodeURIComponent(RMS.id)+'/settings',{theme:k}).then(r=>{const w=$('rmWrap');if(r.ok&&w){w.dataset.rmt=k;w.style.setProperty('--rmacc',th[0]);w.style.setProperty('--rmbg',th[1])}});return}
+  if(t.id!=='rmImgIn'||!t.files||!t.files[0])return;
+  const f=t.files[0];t.value='';rmSendFile(f);
+}
+function rmBodyHTML(m){
+  const txt=String(m.text||''),mm=/^\[\[media:(img|aud):([\w-]{1,80})\]\]$/.exec(txt);
+  if(!mm)return esc(txt);
+  const u='/api/rooms/'+encodeURIComponent(RMS.id)+'/media/'+encodeURIComponent(mm[2]);
+  return mm[1]==='img'?'<a href="'+u+'" target="_blank" rel="noopener noreferrer"><img class="rm-media-img" src="'+u+'" alt="Ảnh trong phòng" loading="lazy"></a>':'<audio class="rm-media-aud" controls preload="none" src="'+u+'"></audio>';
+}
+async function rmSendFile(file,label,rid){
+  rid=rid||RMS.id;
+  if(!rid)return;
+  if(!getTok())return toast('Đăng nhập để gửi ảnh hoặc ghi âm.',false);
+  const img=/^image\//.test(file.type||''),aud=/^audio\//.test(file.type||'')||/\.(webm|m4a|mp3|ogg|wav)$/i.test(file.name||'');
+  if(!img&&!aud)return toast('Chỉ gửi được ảnh hoặc âm thanh.',false);
+  if(!file.size)return toast('Tệp này trống.',false);
+  if(!img&&file.size>3*1048576)return toast('Âm thanh tối đa 3 MB.',false);
+  toast('Đang gửi...');
+  let d={};
+  try{
+    const r=await fetch('/api/rooms/'+encodeURIComponent(rid)+'/media',{method:'POST',headers:{'Authorization':'Bearer '+getTok(),'X-File-Name':encodeURIComponent(label||file.name||(img?'anh.png':'thoai.webm')),'Content-Type':file.type||'application/octet-stream'},body:file});
+    d=await r.json().catch(()=>({}));
+    if(!r.ok||!d.id)return toast(d.error||'Không gửi được tệp.',false);
+  }catch(e){return toast('Mất kết nối khi gửi. Hãy thử lại.',false)}
+  await rmCall('POST','/api/rooms/'+encodeURIComponent(rid)+'/chat',{text:'[[media:'+(img?'img':'aud')+':'+d.id+']]'});
+}
+function rmMicUI(on){const b=$('rmMicB');if(!b)return;b.classList.toggle('rec',on);b.title=on?'Bấm để dừng và gửi':'Ghi âm tin nhắn thoại';b.setAttribute('aria-label',on?'Dừng và gửi':'Ghi âm')}
+async function rmRec(){
+  if(RMREC.rec){RMREC.rec.stop();return}
+  if(!RMS.id)return;
+  if(!getTok())return toast('Đăng nhập để ghi âm.',false);
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder)return toast('Trình duyệt này chưa hỗ trợ ghi âm.',false);
+  let stream;
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){return toast('Không mở được micro. Hãy cho phép dùng micro.',false)}
+  const mime=['audio/webm;codecs=opus','audio/webm','audio/mp4'].find(t=>MediaRecorder.isTypeSupported(t))||'';
+  const rid=RMS.id,rec=new MediaRecorder(stream,mime?{mimeType:mime}:undefined),chunks=[];
+  RMREC.rec=rec;RMREC.t0=Date.now();RMREC.discard=false;
+  rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+  rec.onstop=()=>{
+    const secs=(Date.now()-RMREC.t0)/1000,discard=RMREC.discard,type=rec.mimeType||mime||'audio/webm';
+    clearTimeout(RMREC.timer);stream.getTracks().forEach(t=>t.stop());RMREC.rec=null;rmMicUI(false);
+    if(discard)return;
+    if(secs<1)return toast('Ghi âm quá ngắn.',false);
+    rmSendFile(new File([new Blob(chunks,{type})],type.includes('mp4')?'thoai.m4a':'thoai.webm',{type}),null,rid);
+  };
+  rec.start();rmMicUI(true);
+  RMREC.timer=setTimeout(()=>{if(RMREC.rec)RMREC.rec.stop()},60000);
+  toast('Đang ghi âm. Bấm lại để gửi (tối đa 60 giây).');
+}
+/* ===== Phòng nghe: mật khẩu, giao diện từng phòng, âm thanh thông báo ===== */
+const RM_THEMES={gold:['#e6c77e','radial-gradient(120% 90% at 50% -10%,#2b2110,#0a0a0f 70%)','Vàng champagne'],ocean:['#38bdf8','radial-gradient(120% 90% at 50% -10%,#0c2438,#05080f 70%)','Đại dương'],rose:['#f472b6','radial-gradient(120% 90% at 50% -10%,#3a1029,#0b0609 70%)','Hồng neon'],emerald:['#34d399','radial-gradient(120% 90% at 50% -10%,#0d2d22,#060b09 70%)','Ngọc lục bảo'],violet:['#a78bfa','radial-gradient(120% 90% at 50% -10%,#1f1340,#07060d 70%)','Tím đêm'],crimson:['#f43f5e','radial-gradient(120% 90% at 50% -10%,#3a0d17,#0b0606 70%)','Đỏ rượu']};
+function rmThemeOpts(sel){return Object.keys(RM_THEMES).map(k=>'<option value="'+k+'"'+(k===sel?' selected':'')+'>'+RM_THEMES[k][2]+'</option>').join('')}
+function rmRoomOf(id){return (RMS.rooms||[]).find(x=>x.id===id)||{}}
+function rmThemeKey(){return (RMS.state&&RMS.state.theme)||rmRoomOf(RMS.id).theme||'gold'}
+function rmThemeAttr(){const k=rmThemeKey(),t=RM_THEMES[k]||RM_THEMES.gold;return ' data-rmt="'+k+'" style="--rmacc:'+t[0]+';--rmbg:'+t[1]+'"'}
+function gateRoom(id){
+  const rm=rmRoomOf(id);
+  if(!rm.locked||RMS.isAdmin||(RMS.unlocked||{})[id])return false;
+  rmStop();RMS.id=null;RMS.state=null;RMS.pendingId=id;
+  const main=$('rmMain');
+  if(main)main.innerHTML='<div class="rm-none big">🔒<b>Phòng có mật khẩu</b><span>Nhập mật khẩu để vào '+esc(rm.name||'phòng')+'.</span><div class="rm-searchbar"><input class="inp" id="rmJoinPass" type="password" maxlength="60" placeholder="Mật khẩu phòng"><button class="rm-b pri" type="button" data-rm-act="joinpass">Vào phòng</button></div></div>';
+  return true;
+}
+async function rmJoin(){
+  const id=RMS.pendingId,inp=$('rmJoinPass');if(!id||!inp)return;
+  const r=await rmCall('POST','/api/rooms/'+encodeURIComponent(id)+'/join',{password:inp.value});
+  if(!r.ok)return;
+  RMS.unlocked=RMS.unlocked||{};RMS.unlocked[id]=true;RMS.pendingId=null;
+  rmOpen(id);
+}
+function rmReattach(){
+  if(RMS.ytp&&RMS.ytp.destroy){try{RMS.ytp.destroy()}catch(e){}}
+  RMS.ytp=null;RMS.ytReady=false;RMS.loaded='';RMS.sig='';
+  rmShell();
+  if(RMS.state)rmSchedule();
+  rmPlayer();
+}
+async function rmCreate(){
+  const v=id=>{const e=$(id);return e?e.value:''};
+  const name=v('rmName').trim();
+  if(name.length<2)return toast('Tên phòng cần ít nhất 2 ký tự.',false);
+  const cap=Math.floor(+v('rmCap'));
+  if(!(cap>=3))return toast('Số người trong phòng tối thiểu là 3.',false);
+  const r=await rmCall('POST','/api/rooms',{name,password:v('rmPass'),capacity:cap,theme:v('rmTheme')||'gold'});
+  if(r.ok){toast('Đã tạo phòng.');rmList()}
+}
+const NS_TONES={ting:['Ting',[[1318,0,.35,.25],[1760,.1,.5,.18]]],chime:['Chuông',[[523,0,.6,.22],[659,.15,.6,.2],[784,.3,.9,.18]]],bong:['Bong',[[293,0,1.4,.3],[587,0,1.2,.08]]],pop:['Pop',[[740,0,.08,.3],[980,.05,.08,.2]]],harp:['Hạc cầm',[[392,0,.3,.2],[523,.1,.3,.2],[659,.2,.3,.2],[784,.3,.5,.22]]],double:['Bíp đôi',[[880,0,.12,.2],[880,.2,.12,.2]]],off:['Tắt',[]]};
+let NS_CTX=null;
+function nsCur(){return store.get('dtNotif','ting')}
+function nsPlay(id){
+  const t=NS_TONES[id||nsCur()];if(!t||!t[1].length)return;
+  try{
+    NS_CTX=NS_CTX||new (window.AudioContext||window.webkitAudioContext)();
+    if(NS_CTX.state==='suspended')NS_CTX.resume();
+    const now=NS_CTX.currentTime;
+    t[1].forEach(([f,d,len,g])=>{const o=NS_CTX.createOscillator(),v=NS_CTX.createGain();o.frequency.value=f;v.gain.setValueAtTime(.0001,now+d);v.gain.exponentialRampToValueAtTime(g,now+d+.01);v.gain.exponentialRampToValueAtTime(.0001,now+d+len);o.connect(v);v.connect(NS_CTX.destination);o.start(now+d);o.stop(now+d+len+.05)});
+  }catch(e){}
+}
+function RM_SOUND(){return '<div class="rm-sound"><label>Âm thanh thông báo <select class="inp" id="nsSel">'+Object.keys(NS_TONES).map(k=>'<option value="'+k+'"'+(k===nsCur()?' selected':'')+'>'+NS_TONES[k][0]+'</option>').join('')+'</select></label><button class="rm-b" type="button" data-rm-act="nstest">Nghe thử</button></div>'}
 function rmPh(){return RMS.kind==='movie'?'Tên phim hoặc dán link YouTube':'Tên bài hát, ca sĩ hoặc dán link YouTube'}
-function rmSeekHTML(){return '<div class="rm-seek" id="rmSeek"><span id="rmCur">0:00</span><input type="range" id="rmSeekR" min="0" max="1000" step="1" value="0" disabled aria-label="Tua video"><span id="rmDur">0:00</span></div><div class="rm-tools"><button class="rm-b" type="button" data-rm-act="back">⏪ 10 giây</button><button class="rm-b" type="button" data-rm-act="fwd">10 giây ⏩</button><button class="rm-b" type="button" data-rm-act="resync" title="Đồng bộ lại với phòng">↻ Đồng bộ lại</button><button class="rm-b" type="button" data-rm-act="theater" id="rmTheaterB">'+(RMS.theater?'▭ Thu nhỏ':'▭ Chế độ rạp')+'</button></div>'}
+function rmSeekHTML(){return '<div class="rm-seek" id="rmSeek"><span id="rmCur">0:00</span><input type="range" id="rmSeekR" min="0" max="1000" step="1" value="0" disabled aria-label="Tua video"><span id="rmDur">0:00</span></div><div class="rm-tools"><button class="rm-b" type="button" data-rm-act="back">⏪ 10 giây</button><button class="rm-b" type="button" data-rm-act="fwd">10 giây ⏩</button><button class="rm-b" type="button" data-rm-act="resync" title="Đồng bộ lại với phòng">↻ Đồng bộ lại</button><button class="rm-b" type="button" data-rm-act="theater" id="rmTheaterB">'+(RMS.theater?'▭ Thu nhỏ':'▭ Chế độ rạp')+'</button>'+(RMS.isAdmin?'<select class="inp rm-thsel" id="rmThemeSel" aria-label="Giao diện phòng">'+rmThemeOpts(rmThemeKey())+'</select>':'')+'</div>'}
 function rmFmt(s){s=Math.max(0,Math.floor(s||0));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=String(s%60).padStart(2,'0');return h?h+':'+String(m).padStart(2,'0')+':'+x:m+':'+x}
 function rmPos(){const d=RMS.state;if(!d||!d.track)return 0;return d.playing?d.pos+(Date.now()-RMS.recvAt)/1000:d.pos}
 function rmTick(){
@@ -8187,7 +8302,7 @@ const RM_CMDS=[
 ];
 function rmPinHTML(){
   const logged=!!getTok();
-  return '<div class="rm-pin" id="rmPin"><div class="rm-pin-hd"><span>📌 Lệnh bot phòng nghe</span><small>'+(logged?'bấm để dùng':'đăng nhập để dùng')+'</small></div><div class="rm-pin-list">'
+  return '<div class="rm-pin" id="rmPin"><div class="rm-pin-hd"><span>📌 Lệnh bot phòng nghe</span><small>'+(logged?'bấm để dùng':'đăng nhập để dùng')+'</small><button class="rm-pin-tg" type="button" data-rm-act="pin">'+(store.get('rmPinOff',false)?'Hiện':'Ẩn')+'</button></div><div class="rm-pin-list"'+(store.get('rmPinOff',false)?' hidden':'')+'>'
     +RM_CMDS.map((k,i)=>'<button class="rm-pin-cmd" type="button" data-rm-cmd="'+i+'"'+(logged?'':' disabled title="Đăng nhập để dùng lệnh"')+'><code>'+esc(k.c)+'</code><span>'+esc(k.d)+'</span></button>').join('')
     +'</div></div>';
 }
@@ -8209,14 +8324,14 @@ function rmTheater(){
   if(w)w.classList.toggle('theater',RMS.theater);
   if(b)b.textContent=RMS.theater?'▭ Thu nhỏ':'▭ Chế độ rạp';
 }
-function rmStop(){if(RMS.tick){clearInterval(RMS.tick);RMS.tick=null}if(RMS.presence){clearInterval(RMS.presence);RMS.presence=null}vcLeave();if(RMS.es){RMS.es.close();RMS.es=null}if(RMS.ytp&&RMS.ytp.destroy){try{RMS.ytp.destroy()}catch(e){}}RMS.ytp=null;RMS.ytReady=false;RMS.loaded='';RMS.sig='';RMS.syncAt=0;if(RMS.timer){clearInterval(RMS.timer);RMS.timer=null}}
-function rmOpen(id){
+function rmStop(){RMS.sess=null;if(RMREC.rec){RMREC.discard=true;RMREC.rec.stop()}if(RMS.tick){clearInterval(RMS.tick);RMS.tick=null}if(RMS.presence){clearInterval(RMS.presence);RMS.presence=null}vcLeave();if(RMS.es){RMS.es.close();RMS.es=null}if(RMS.ytp&&RMS.ytp.destroy){try{RMS.ytp.destroy()}catch(e){}}RMS.ytp=null;RMS.ytReady=false;RMS.loaded='';RMS.sig='';RMS.syncAt=0;if(RMS.timer){clearInterval(RMS.timer);RMS.timer=null}}
+function rmOpen(id){if(RMS.sess===id&&RMS.es)return rmReattach();if(gateRoom(id))return;
   rmStop();
-  RMS.id=id;RMS.state=null;
+  RMS.id=id;RMS.state=null;RMS.sess=id;
   rmShell();
   RMS.es=new EventSource('/api/rooms/'+encodeURIComponent(id)+'/events');
   RMS.es.onmessage=ev=>{if(RMS.id!==id)return;try{RMS.state=JSON.parse(ev.data);RMS.recvAt=Date.now();rmSchedule()}catch(e){}};
-  RMS.timer=setInterval(()=>{if(!$('rmRoot'))rmStop()},3000);
+  
   RMS.tick=setInterval(rmTick,500);
   RMS.prevPeople=null;rmPing();RMS.presence=setInterval(rmPing,20000);
   rmPlayer();
@@ -8295,7 +8410,7 @@ function rmClick(e){
   if(!t||!root||!root.contains(t))return;
   const open=t.closest&&t.closest('[data-rm-open]');if(open){rmOpen(open.dataset.rmOpen);return}
   const del=t.closest&&t.closest('[data-rm-del]');if(del&&RMS.id)return rmCall('POST','/api/rooms/'+RMS.id+'/chat/delete',{id:del.dataset.rmDel});
-  const cmd=t.closest&&t.closest('[data-rm-cmd]');if(cmd){rmRunCmd(RM_CMDS[+cmd.dataset.rmCmd]);return}
+  const cmd=t.closest&&t.closest('[data-rm-cmd]');if(cmd){rmRunCmd(RM_CMDS[+cmd.dataset.rmCmd]);return}const em=t.closest&&t.closest('[data-rm-emo]');if(em){rmInsert(em.dataset.rmEmo);return}const ns=t.closest&&t.closest('[data-rm-act="nstest"]');if(ns)return nsPlay();const pn=t.closest&&t.closest('[data-rm-act="pin"]');if(pn){store.set('rmPinOff',!store.get('rmPinOff',false));const p=$('rmPin');if(p)p.outerHTML=rmPinHTML();return}const jp=t.closest&&t.closest('[data-rm-act="joinpass"]');if(jp)return rmJoin();
   const play=t.closest&&t.closest('[data-rm-play]');if(play&&RMS.id){const x=RMS.search[+play.dataset.rmPlay];if(x)rmCall('POST','/api/rooms/'+RMS.id+'/play',{action:'track',track:{id:x.id,title:x.title,channel:x.channel,thumb:x.thumb}});return}
   const vc=t.closest&&t.closest('[data-vc]');if(vc&&vc.dataset.vc==='screen')return vcScreen();
   if(vc){const n=vc.dataset.vc;if(n==='join')vcJoin(false);else if(n==='watch')vcJoin(true);else if(n==='upgrade')vcUpgrade();else if(n==='mute')vcMute();else if(n==='leave')vcLeave();return}
@@ -8309,7 +8424,7 @@ function rmClick(e){
   if(name==='fwd')return rmSeekBy(10);
   if(name==='resync')return rmResync();
   if(name==='leave'){rmStop();RMS.id=null;RMS.state=null;rmList();return}
-  if(name==='send')return rmSend();
+  if(name==='send')return rmSend();if(name==='emoji')return rmEmoji();if(name==='img'){if(RMS.id)$('rmImgIn').click();return}if(name==='mic')return rmRec();
   if(name==='search')return rmSearch();
 }
 /* ===== Voice chat trong phòng nghe (WebRTC, nối trực tiếp giữa các trình duyệt; máy chủ chỉ chuyển tin báo hiệu) ===== */
@@ -9779,7 +9894,7 @@ function renderNotify(){
 async function loadNotify(){
   if(!SRV.on||!me)return;
   const r=await api('GET','/api/notifications');
-  if(r.ok){NT.items=r.data.items||[];NT.unread=r.data.unread||0}
+  if(r.ok){const pu=NT.unread||0;NT.items=r.data.items||[];NT.unread=r.data.unread||0;if(NT.loaded&&NT.unread>pu)nsPlay();NT.loaded=true}
   renderNotify();
 }
 function closeBell(){const b=$('bell');if(b)b.classList.remove('open')}
@@ -11919,3 +12034,33 @@ html[data-theme="light"] .rm-wrap .inp{background:#fbf8f1}
 </style>
 </body>
 </html>
+
+<style id="rmMedia">
+.rm-compose .inp{flex:1;min-width:0}
+.rm-tool{flex:none;width:42px;height:44px;border-radius:50%;border:1px solid var(--gold-line,var(--border));background:var(--surface-hi);color:var(--text);display:grid;place-items:center;padding:0;font-size:18px;cursor:pointer;transition:background .15s,transform .15s}
+.rm-tool svg{width:18px;height:18px}
+.rm-tool:hover:not(:disabled){background:var(--gold-soft);transform:translateY(-1px)}
+.rm-tool:disabled{opacity:.4;cursor:not-allowed}
+.rm-tool.rec{background:#e11d48;border-color:#e11d48;color:#fff;animation:rmpulse 1.1s ease-in-out infinite}
+@keyframes rmpulse{50%{box-shadow:0 0 0 7px rgba(225,29,72,.22)}}
+.rm-epick{display:grid;grid-template-columns:repeat(auto-fill,minmax(38px,1fr));gap:4px;max-height:160px;overflow:auto;margin-top:12px;padding:8px;border-radius:16px;border:1px solid var(--border);background:var(--surface-hi)}
+.rm-epick[hidden]{display:none}
+.rm-epick button{height:38px;border:0;border-radius:10px;background:transparent;font-size:20px;cursor:pointer}
+.rm-epick button:hover{background:var(--gold-soft)}
+.rm-media-img{display:block;max-width:100%;max-height:240px;border-radius:12px;margin-top:6px}
+.rm-media-aud{display:block;width:min(280px,100%);height:40px;margin-top:6px}
+@media(prefers-reduced-motion:reduce){.rm-tool.rec{animation:none}}
+</style>
+
+<style id="rmRoom2">
+.rm-sound{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:0 0 14px;padding:10px 14px;border-radius:16px;border:1px solid var(--border);background:var(--surface-hi);font-size:13.5px}
+.rm-sound label{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.rm-sound select{width:auto}
+.rm-pin-tg{margin-left:auto;padding:3px 10px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:inherit;font:inherit;font-size:12px;cursor:pointer}
+.rm-pin-list[hidden]{display:none}
+.rm-thsel{width:auto;padding:6px 10px;font-size:13px}
+.rm-wrap[data-rmt] .rm-stage{background:var(--rmbg)!important}
+.rm-wrap[data-rmt] .rm-send,.rm-wrap[data-rmt] .rm-b.pri{background-color:var(--rmacc)!important;background-image:none!important;color:#0b0b12}
+.rm-wrap[data-rmt] .rm-hd-t,.rm-wrap[data-rmt] .rm-title{color:var(--rmacc)}
+.rm-wrap[data-rmt] .rm-pill,.rm-wrap[data-rmt] .rm-hd-n{border-color:var(--rmacc)}
+</style>
