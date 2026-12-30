@@ -1022,6 +1022,7 @@ async function handleApi(req, res, url) {
     const maint = { on: b.on === true, title: clean(b.title, 80), msg: clean(b.msg, 200), eta: clean(b.eta, 40) };
     db.site = { ...(db.site || {}), maint };
     save();
+    bot.announce(maint.on ? '🛠️ DarkTool đang bảo trì. ' + maint.msg : '✅ DarkTool đã hoạt động trở lại.').catch(() => {});
     return send(res, 200, { maint }), true;
   }
 
@@ -1175,6 +1176,31 @@ async function handleApi(req, res, url) {
     } catch (e) {
       return bail('Không kết nối được Discord, hãy thử lại sau.');
     }
+  }
+
+  // ---------- Bot Discord: cấu hình, thông báo, lịch sử ticket ----------
+  if (m === 'GET' && p === '/api/discord/invite') return send(res, 200, { url: (db.botCfg || {}).inviteUrl || '' });
+  if (p === '/api/admin/discord') {
+    const me = authUser(req);
+    if (!me || !isAdmin(me)) return fail(res, 403, 'Chỉ quản trị viên.');
+    if (m === 'GET') return send(res, 200, { cfg: db.botCfg || {}, tickets: db.botTickets || [] });
+    if (m !== 'POST') return fail(res, 405, 'Không hỗ trợ thao tác này.');
+    const b = await readBody(req);
+    if (typeof b.announce === 'string') {
+      const text = clean(b.announce, 1900);
+      if (!text) return fail(res, 400, 'Nhập nội dung thông báo.');
+      const err = await bot.announce(text);
+      return err ? fail(res, 400, err) : send(res, 200, { ok: true });
+    }
+    const id = v => (/^\d{15,22}$/.test(clean(v, 30)) ? clean(v, 30) : '');
+    const invite = clean(b.inviteUrl, 100);
+    db.botCfg = {
+      staffRole: id(b.staffRole), announceChannel: id(b.announceChannel), ticketsOn: b.ticketsOn !== false,
+      inviteUrl: /^https:\/\/(discord\.gg|discord\.com\/invite)\/[\w-]+$/.test(invite) ? invite : '',
+      supportText: clean(b.supportText, 500),
+    };
+    save();
+    return send(res, 200, { cfg: db.botCfg });
   }
 
   if (m === 'GET' && p === '/api/me') {
@@ -3327,7 +3353,7 @@ server.maxConnections = envNum('SHIELD_MAX_SOCKETS', 3000);
 backupNow();
 setInterval(backupNow, 24 * 3600 * 1000).unref();
 
-require('./discord-bot'); // bot Discord chạy chung
+const bot = require('./discord-bot')({ db: () => db, save }); // bot Discord chạy chung
 server.listen(PORT, HOST, () => {
   console.log(`DARKTOOL đang chạy tại http://${HOST}:${PORT}`);
   console.log(`Dữ liệu lưu tại: ${DATA_FILE}`);

@@ -1,11 +1,13 @@
 // Bot Discord của DarkTool, chạy chung với server.js. Không có DISCORD_BOT_TOKEN thì bot không bật.
 const token = process.env.DISCORD_BOT_TOKEN;
+let api = { announce: async () => 'Bot chưa bật (thiếu DISCORD_BOT_TOKEN).' };
 
-function start() {
+function start(ctx) {
+  const cfg = () => ctx.db().botCfg || {};
   const { Client, GatewayIntentBits, Events, ChannelType, PermissionFlagsBits: P,
     ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags } = require('discord.js');
   const client = new Client({ intents: [GatewayIntentBits.Guilds] });
-  const staff = process.env.DISCORD_STAFF_ROLE_ID || '';
+  const staff = () => cfg().staffRole || process.env.DISCORD_STAFF_ROLE_ID || '';
   const opening = new Set();
   const replies = {
     web: 'DarkTool: https://darktool-ivory.vercel.app',
@@ -17,6 +19,7 @@ function start() {
       { name: 'web', description: 'Link trang DarkTool' },
       { name: 'hotro', description: 'Liên hệ hỗ trợ' },
       { name: 'ping', description: 'Kiểm tra bot' },
+      { name: 'taikhoan', description: 'Xem xu và huy hiệu của bạn' },
       { name: 'ticket', description: 'Mở kênh hỗ trợ riêng', dm_permission: false },
     ]);
     console.log('Bot đã online: ' + client.user.tag);
@@ -37,7 +40,7 @@ function start() {
         { id: i.user.id, allow: see },
         { id: client.user.id, allow: see },
       ];
-      if (staff && i.guild.roles.cache.has(staff)) overwrites.push({ id: staff, allow: see });
+      if (staff() && i.guild.roles.cache.has(staff())) overwrites.push({ id: staff(), allow: see });
       const ch = await i.guild.channels.create({
         name: 'ticket-' + i.user.username, type: ChannelType.GuildText,
         topic: 'ticket:' + i.user.id, permissionOverwrites: overwrites,
@@ -51,17 +54,58 @@ function start() {
     }
   }
 
+  async function account(i) {
+    const db = ctx.db();
+    const k = Object.keys(db.users).find(x => db.users[x].discord === i.user.id);
+    const hide = { flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } };
+    if (!k) return i.reply({ content: 'Chưa liên kết. Hãy vào https://darktool-ivory.vercel.app, chọn "Đăng nhập bằng Discord" (email trùng tài khoản cũ sẽ tự gắn).', ...hide });
+    const u = db.users[k];
+    if (u.banned) return i.reply({ content: 'Tài khoản này đã bị khóa.', ...hide });
+    const wallet = ((db.xu || {}).wallets || {})[k];
+    const badges = (db.badges || []).filter(b => (u.badges || []).includes(b.id)).map(b => b.name);
+    await i.reply({ content: `👤 ${(u.profile && u.profile.name) || k} (${k})\n💰 Xu: ${(wallet && wallet.xu) || 0}\n🏅 Huy hiệu: ${badges.join(', ') || 'chưa có'}`, ...hide });
+  }
+
+  // Lưu tối đa 100 tin cuối của ticket, giữ 100 ticket gần nhất
+  async function saveTicket(channel, closedBy) {
+    const msgs = await channel.messages.fetch({ limit: 100 });
+    const lines = [...msgs.values()].reverse().map(m => ({ at: m.createdTimestamp, who: m.author.username,
+      text: (m.content + [...m.attachments.values()].map(a => ' [tệp: ' + a.name + ']').join('')).slice(0, 1000) }));
+    const db = ctx.db();
+    db.botTickets = [{ name: channel.name, closedAt: Date.now(), closedBy, lines }, ...(db.botTickets || [])].slice(0, 100);
+    ctx.save();
+  }
+
+  api.announce = async text => {
+    const id = cfg().announceChannel;
+    if (!id) return 'Chưa đặt ID kênh thông báo.';
+    if (!client.isReady()) return 'Bot chưa online.';
+    try {
+      const ch = await client.channels.fetch(id);
+      await ch.send({ content: text.slice(0, 1900), allowedMentions: { parse: [] } });
+      return '';
+    } catch (e) {
+      return 'Không gửi được: ' + e.message;
+    }
+  };
+
   client.on(Events.InteractionCreate, async i => {
     try {
       if (i.isButton() && i.customId === 'ticket-close') {
         const owner = i.channel.topic === 'ticket:' + i.user.id;
-        if (!owner && !i.memberPermissions.has(P.ManageChannels) && !(staff && i.member.roles.cache.has(staff)))
+        if (!owner && !i.memberPermissions.has(P.ManageChannels) && !(staff() && i.member.roles.cache.has(staff())))
           return await i.reply({ content: 'Bạn không có quyền đóng ticket này.', flags: MessageFlags.Ephemeral });
-        await i.reply('Đang đóng ticket...');
+        await i.reply('Đang lưu nội dung và đóng ticket...');
+        await saveTicket(i.channel, i.user.username);
         return await i.channel.delete();
       }
       if (!i.isChatInputCommand()) return;
-      if (i.commandName === 'ticket') return await openTicket(i);
+      if (i.commandName === 'ticket') {
+        if (cfg().ticketsOn === false) return await i.reply({ content: 'Ticket đang tạm đóng.', flags: MessageFlags.Ephemeral });
+        return await openTicket(i);
+      }
+      if (i.commandName === 'taikhoan') return await account(i);
+      if (i.commandName === 'hotro' && cfg().supportText) return await i.reply(cfg().supportText);
       if (i.commandName !== 'ping') return await i.reply(replies[i.commandName]);
       await i.deferReply();
       const t = Date.now();
@@ -83,6 +127,9 @@ function start() {
 }
 
 // Lỗi của bot không được làm sập web
-if (token) {
-  try { start(); } catch (e) { console.error('Không bật được bot:', e.message); }
-}
+module.exports = ctx => {
+  if (token) {
+    try { start(ctx); } catch (e) { console.error('Không bật được bot:', e.message); }
+  }
+  return api;
+};

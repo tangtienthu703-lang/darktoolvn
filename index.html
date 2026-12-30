@@ -4495,7 +4495,7 @@ let CATS=uniq(TOOLS.map(t=>t.g));
 const WC_KEY='darktool_wc_v1',WC_UNLOCK='darktool_wc_unlock';
 const WC_DEF=()=>({ts:0,pin:'',ui:{c1:'',c2:'',c3:'',radius:'',zoom:100,brand:'',title:'',fav:'',font:'',calm:false,hideSig:false,css:''},cats:{off:[]},tools:{off:[]},pages:{off:[]},popup:{on:false,title:'',text:'',btn:'',link:'',id:1},event:{on:false,title:'',text:'',start:'',end:'',id:1},notices:[],fx:{on:true,codeBtn:true,code:true,codeOp:100,codeSpd:100,type:true,typeSpd:100,hacker:true,hackSpd:100,mChips:true,mList:'Nhạc Việt hot, Lofi chill, EDM gaming, US-UK hits, Rap Việt, Nhạc không lời tập trung',mAll:true,mVoice:true,mTimer:true,mSeek:true,mAuto:false,mResume:true,mKeys:true,mPl:true,mShare:true,mDisc:true,errLog:true,prof:true,profName:'Profile',profUrl:'https://profile-three-pink.vercel.app',fbBtn:true},maint:{on:false,title:'Website đang bảo trì',msg:'Chúng tôi đang nâng cấp hệ thống. Vui lòng quay lại sau ít phút.',eta:''},ver:{current:'',history:[]},gifts:[]});
 const WC_PRESETS=[['Mặc định','#8b5cf6','#3b82f6','#22d3ee'],['Đỏ cam','#ef4444','#f97316','#facc15'],['Xanh lá','#10b981','#22c55e','#84cc16'],['Hồng tím','#ec4899','#a855f7','#f472b6'],['Xanh dương','#2563eb','#0ea5e9','#22d3ee']];
-const WC_TABS=[['overview','Tổng quan','settings'],['ui','Giao diện','palette'],['fx','Hiệu ứng','star'],['plus','Tiện ích','bell'],['stats','Thống kê','list'],['cats','Danh mục tool','layers'],['tools','Từng tool','layers'],['adtools','Tool online','tag'],['shop','Shop DT','tag'],['roles','Vai trò','tag'],['members','Thành viên','user'],['bdgadm','Huy hiệu','star'],['tickets','Ticket','mail'],['mailstock','Kho mã','key'],['bugs','Báo lỗi tool','tag'],['errs','Lỗi hệ thống','bell'],['faq','Câu hỏi AI','tag'],['pages','Quản lý trang','list'],['notice','Thông báo','bell'],['popup','Popup','bell'],['maint','Bảo trì','alert'],['ver','Phiên bản','list'],['gift','Giftcode','tag'],['data','Cấu hình','download'],['log','Nhật ký','list']];
+const WC_TABS=[['overview','Tổng quan','settings'],['ui','Giao diện','palette'],['fx','Hiệu ứng','star'],['dcbot','Bot Discord','bell'],['plus','Tiện ích','bell'],['stats','Thống kê','list'],['cats','Danh mục tool','layers'],['tools','Từng tool','layers'],['adtools','Tool online','tag'],['shop','Shop DT','tag'],['roles','Vai trò','tag'],['members','Thành viên','user'],['bdgadm','Huy hiệu','star'],['tickets','Ticket','mail'],['mailstock','Kho mã','key'],['bugs','Báo lỗi tool','tag'],['errs','Lỗi hệ thống','bell'],['faq','Câu hỏi AI','tag'],['pages','Quản lý trang','list'],['notice','Thông báo','bell'],['popup','Popup','bell'],['maint','Bảo trì','alert'],['ver','Phiên bản','list'],['gift','Giftcode','tag'],['data','Cấu hình','download'],['log','Nhật ký','list']];
 let WC_REMOTE=null,WC_SRV_MAINT=null,WC_TAB='overview',WC_DEPLOY=null,WC_TQ='',WC_TC='';
 function wcMerge(s){
   const b=WC_DEF();s=s||{};
@@ -5274,6 +5274,35 @@ function wcErrTab(){
   return `<section class="card"><h3>Lỗi hệ thống (${WC_ERR.length})</h3><div class="row"><button class="btn-ghost" type="button" onclick="WC_ERR=null;wcTab()">Tải lại</button><button class="btn-ghost" type="button" onclick="wcErrLoad(true)">Xóa hết</button></div>
   <div style="overflow-x:auto"><table style="width:100%"><tr><th>Lỗi</th><th>Vị trí</th><th>Trang</th><th>Số lần</th><th>Lần cuối</th></tr>${WC_ERR.map(e=>`<tr><td title="${esc(e.ua)}">${esc(e.msg)}</td><td>${esc(e.where)}</td><td>${esc(e.page)}</td><td>${Number(e.count)||0}</td><td>${esc(new Date(e.last).toLocaleString('vi-VN'))}</td></tr>`).join('')||'<tr><td colspan="5">Chưa ghi nhận lỗi nào.</td></tr>'}</table></div></section>`;
 }
+/* Website Control: Bot Discord */
+let DCB=null,DCB_ERR='';
+async function wcDcBotLoad(){const r=await api('GET','/api/admin/discord');if(r.ok){DCB=r.data;DCB_ERR=''}else DCB_ERR=r.data.error||'Không tải được cấu hình bot.';if(WC_TAB==='dcbot')wcTab()}
+function wcDcBotTab(){
+  if(!DCB){if(!DCB_ERR)wcDcBotLoad();return `<section class="card wc-form"><p class="hint">${esc(DCB_ERR||'Đang tải...')}</p></section>`}
+  const c=DCB.cfg,f=(id,l,v)=>`<div><label class="lbl" for="${id}">${l}</label><input class="inp" id="${id}" value="${esc(v||'')}"></div>`;
+  return `<section class="card wc-form"><h3>Cấu hình bot</h3>
+    ${f('dcbStaff','ID vai trò hỗ trợ',c.staffRole)}${f('dcbChan','ID kênh thông báo',c.announceChannel)}${f('dcbInvite','Link mời server (https://discord.gg/...)',c.inviteUrl)}${f('dcbSupport','Nội dung lệnh /hotro (để trống: mặc định)',c.supportText)}
+    <label class="check"><input type="checkbox" id="dcbTickets" ${c.ticketsOn!==false?'checked':''}> Cho phép mở ticket</label>
+    <div class="btn-row"><button class="btn" type="button" data-dcb="save">Lưu</button></div></section>
+  <section class="card wc-form"><h3>Gửi thông báo sang Discord</h3><textarea class="ta" id="dcbText" maxlength="1900"></textarea><div class="btn-row"><button class="btn" type="button" data-dcb="send">Gửi</button></div></section>
+  <section class="card wc-form"><h3>Ticket đã đóng (${DCB.tickets.length})</h3>${DCB.tickets.map(t=>`<details><summary>${esc(t.name)} · ${esc(new Date(t.closedAt).toLocaleString('vi-VN'))} · đóng bởi ${esc(t.closedBy)}</summary><pre style="white-space:pre-wrap">${t.lines.map(x=>esc(x.who+': '+x.text)).join('\n')}</pre></details>`).join('')||'<p class="hint">Chưa có.</p>'}</section>`;
+}
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-dcb]');if(!b)return;
+  const send=b.dataset.dcb==='send';
+  const body=send?{announce:$('dcbText').value}:{staffRole:$('dcbStaff').value,announceChannel:$('dcbChan').value,inviteUrl:$('dcbInvite').value,supportText:$('dcbSupport').value,ticketsOn:$('dcbTickets').checked};
+  b.disabled=true;const r=await api('POST','/api/admin/discord',body);b.disabled=false;
+  if(!r.ok){toast(r.data.error||'Không thực hiện được.',false);return}
+  if(send){$('dcbText').value='';toast('Đã gửi thông báo.')}else{DCB.cfg=r.data.cfg;wcTab();toast('Đã lưu. Ô bị xóa trắng là sai định dạng.')}
+});
+// Nút vào server Discord (hiện khi đã đặt link mời)
+fetch('/api/discord/invite').then(r=>r.ok?r.json():null).then(d=>{
+  if(!d||!/^https:\/\/discord\.(gg|com)\//.test(d.url))return;
+  const a=document.createElement('a');a.href=d.url;a.target='_blank';a.rel='noopener';a.textContent='Vào Discord';
+  a.style.cssText='position:fixed;left:12px;bottom:calc(98px + env(safe-area-inset-bottom,0px));z-index:90;padding:7px 12px;border-radius:999px;background:#5865f2;color:#fff;font:600 12px system-ui,sans-serif;text-decoration:none';
+  document.body.appendChild(a);
+}).catch(()=>{});
+
 function wcTab(){
   const p=$('wcPane');if(!p)return;
   if(WC_TAB==='overview')setTimeout(wcHealthLoad,0);
@@ -5285,7 +5314,7 @@ function wcTab(){
   if(WC_TAB==='tickets'&&WC_TK===null)return wcTkLoad();
   if(WC_TAB==='mailstock'&&WC_MS.stock===null)return wcMsLoad();
   document.querySelectorAll('[data-wc-tab]').forEach(b=>b.classList.toggle('on',b.dataset.wcTab===WC_TAB));
-  p.innerHTML=wcDeployHTML()+({overview:wcOverviewTab,members:wcMembersTab,tools:wcToolsTab,adtools:wcAdToolsTab,shop:wcShopTab,roles:wcRolesTab,bdgadm:wcBadgesTab,tickets:wcTicketsTab,mailstock:wcMailStockTab,bugs:wcBugsTab,errs:wcErrTab,faq:wcFaqTab,pages:wcPagesTab,popup:wcPopupTab,log:wcLogTab,fx:wcFxTab,plus:wcPlusTab,stats:wcStatsTab,ui:wcUiTab,cats:wcCatsTab,notice:wcNoticeTab,maint:wcMaintTab,ver:wcVerTab,gift:wcGiftTab,data:wcDataTab}[WC_TAB]||wcOverviewTab)();
+  p.innerHTML=wcDeployHTML()+({overview:wcOverviewTab,members:wcMembersTab,tools:wcToolsTab,adtools:wcAdToolsTab,shop:wcShopTab,roles:wcRolesTab,bdgadm:wcBadgesTab,tickets:wcTicketsTab,mailstock:wcMailStockTab,bugs:wcBugsTab,dcbot:wcDcBotTab,errs:wcErrTab,faq:wcFaqTab,pages:wcPagesTab,popup:wcPopupTab,log:wcLogTab,fx:wcFxTab,plus:wcPlusTab,stats:wcStatsTab,ui:wcUiTab,cats:wcCatsTab,notice:wcNoticeTab,maint:wcMaintTab,ver:wcVerTab,gift:wcGiftTab,data:wcDataTab}[WC_TAB]||wcOverviewTab)();
   if(WC_TAB==='members')p.insertAdjacentHTML('beforeend',wcAccHTML());
 }
 const wcSw=(on,attr)=>`<button class="wc-sw ${on?'on':''}" type="button" role="switch" aria-checked="${on?'true':'false'}" ${attr}></button>`;
