@@ -32,6 +32,12 @@ const FB_APP_ID = process.env.FB_APP_ID || '';
 const FB_APP_SECRET = process.env.FB_APP_SECRET || '';
 const FB_GRAPH = 'https://graph.facebook.com/v25.0';
 const fStates = new Map(); // state đăng nhập Facebook -> hạn dùng
+// Đăng nhập GitHub và Telegram. Địa chỉ callback giống Discord (DISCORD_PUBLIC_URL, nếu không có thì PUBLIC_URL).
+const GITHUB_CLIENT_ID = process.env.GITHUB_CLIENT_ID || '';
+const GITHUB_CLIENT_SECRET = process.env.GITHUB_CLIENT_SECRET || '';
+const TELEGRAM_CLIENT_ID = process.env.TELEGRAM_CLIENT_ID || '';
+const TELEGRAM_CLIENT_SECRET = process.env.TELEGRAM_CLIENT_SECRET || '';
+const xStates = new Map(); // state -> { provider, verifier, exp }
 // Discord dùng địa chỉ riêng (DISCORD_PUBLIC_URL) để không ảnh hưởng Google và Facebook.
 function discordBase(req) {
   return (process.env.DISCORD_PUBLIC_URL || '').replace(/\/$/, '') || googleBase(req);
@@ -1027,7 +1033,7 @@ async function handleApi(req, res, url) {
   }
 
   // ---------- Đăng nhập Google ----------
-  if (m === 'GET' && p === '/api/auth/config') return send(res, 200, { google: !!GOOGLE_CLIENT_ID, facebook: !!(FB_APP_ID && FB_APP_SECRET), discord: !!(DISCORD_CLIENT_ID && DISCORD_CLIENT_SECRET), turnstile: TURNSTILE_SITE_KEY });
+  if (m === 'GET' && p === '/api/auth/config') return send(res, 200, { google: !!GOOGLE_CLIENT_ID, facebook: !!(FB_APP_ID && FB_APP_SECRET), discord: !!(DISCORD_CLIENT_ID && DISCORD_CLIENT_SECRET), github: !!(GITHUB_CLIENT_ID && GITHUB_CLIENT_SECRET), telegram: !!(TELEGRAM_CLIENT_ID && TELEGRAM_CLIENT_SECRET), turnstile: TURNSTILE_SITE_KEY });
 
   if (m === 'GET' && p === '/api/auth/google') {
     if (!GOOGLE_CLIENT_ID) { res.writeHead(302, { Location: '/#gerr=' + encodeURIComponent('Chưa cấu hình đăng nhập Google.') }); res.end(); return; }
@@ -1119,6 +1125,86 @@ async function handleApi(req, res, url) {
       return go('gtoken=' + encodeURIComponent(makeToken(k)));
     } catch (e) {
       return bail('Không kết nối được Facebook, hãy thử lại sau.');
+    }
+  }
+
+  // ---------- Đăng nhập GitHub và Telegram ----------
+  const extra = p.match(/^\/api\/auth\/(github|telegram)(\/callback)?$/);
+  if (m === 'GET' && extra) {
+    const provider = extra[1], label = provider === 'github' ? 'GitHub' : 'Telegram';
+    const go = hash => { res.writeHead(302, { Location: '/#' + hash }); res.end(); };
+    const bail = msg => go('gerr=' + encodeURIComponent(msg));
+    const id = provider === 'github' ? GITHUB_CLIENT_ID : TELEGRAM_CLIENT_ID;
+    const secret = provider === 'github' ? GITHUB_CLIENT_SECRET : TELEGRAM_CLIENT_SECRET;
+    if (!id || !secret) return bail('Chưa cấu hình đăng nhập ' + label + '.');
+    const redirectUri = discordBase(req) + '/api/auth/' + provider + '/callback';
+
+    if (!extra[2]) {
+      const state = crypto.randomBytes(16).toString('hex'), verifier = crypto.randomBytes(32).toString('base64url');
+      for (const [s, v] of xStates) if (v.exp < Date.now()) xStates.delete(s);
+      xStates.set(state, { provider, verifier, exp: Date.now() + 10 * 60000 });
+      const q = new URLSearchParams({ client_id: id, redirect_uri: redirectUri, state });
+      if (provider === 'github') q.set('scope', 'read:user user:email');
+      else {
+        q.set('response_type', 'code');
+        q.set('scope', 'openid profile');
+        q.set('code_challenge', crypto.createHash('sha256').update(verifier).digest('base64url'));
+        q.set('code_challenge_method', 'S256');
+      }
+      const authUrl = provider === 'github' ? 'https://github.com/login/oauth/authorize' : 'https://oauth.telegram.org/auth';
+      res.writeHead(302, { Location: authUrl + '?' + q.toString() });
+      res.end();
+      return;
+    }
+
+    if (url.searchParams.get('error')) return bail('Bạn đã huỷ đăng nhập ' + label + '.');
+    const state = url.searchParams.get('state') || '', code = url.searchParams.get('code') || '';
+    const saved = xStates.get(state);
+    xStates.delete(state);
+    if (!code || !saved || saved.provider !== provider || saved.exp < Date.now()) return bail('Phiên đăng nhập ' + label + ' đã hết hạn, hãy thử lại.');
+    try {
+      let uid, login, name, email = '';
+      if (provider === 'github') {
+        const tr = await fetch('https://github.com/login/oauth/access_token', {
+          method: 'POST', headers: { Accept: 'application/json', 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: new URLSearchParams({ client_id: id, client_secret: secret, code, redirect_uri: redirectUri }),
+        });
+        const tj = await tr.json().catch(() => ({}));
+        if (!tr.ok || !tj.access_token) return bail('GitHub từ chối đăng nhập, hãy thử lại.');
+        const headers = { Authorization: 'Bearer ' + tj.access_token, Accept: 'application/vnd.github+json', 'User-Agent': 'DarkTool' };
+        const ur = await fetch('https://api.github.com/user', { headers });
+        const info = await ur.json().catch(() => ({}));
+        if (!ur.ok || !info.id) return bail('Không lấy được thông tin tài khoản GitHub.');
+        const er = await fetch('https://api.github.com/user/emails', { headers });
+        const list = await er.json().catch(() => []);
+        const main = Array.isArray(list) && list.find(x => x.primary && x.verified);
+        if (main) email = String(main.email).trim().toLowerCase();
+        uid = String(info.id); login = info.login; name = info.name || info.login;
+      } else {
+        const tr = await fetch('https://oauth.telegram.org/token', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded', Authorization: 'Basic ' + Buffer.from(id + ':' + secret).toString('base64') },
+          body: new URLSearchParams({ grant_type: 'authorization_code', code, redirect_uri: redirectUri, client_id: id, code_verifier: saved.verifier }),
+        });
+        const tj = await tr.json().catch(() => ({}));
+        if (!tr.ok || !tj.id_token) return bail('Telegram từ chối đăng nhập, hãy thử lại.');
+        // id_token nhận thẳng từ Telegram qua HTTPS; kiểm tra nơi cấp, đúng bot và còn hạn
+        const info = JSON.parse(Buffer.from(tj.id_token.split('.')[1], 'base64url').toString('utf8'));
+        if (info.iss !== 'https://oauth.telegram.org' || String(info.aud) !== id || !(info.exp * 1000 > Date.now()) || !info.sub)
+          return bail('Không lấy được thông tin tài khoản Telegram.');
+        uid = String(info.sub); login = info.preferred_username || 'tg' + uid.slice(-6); name = info.name || login;
+      }
+      let k = Object.keys(db.users).find(x => db.users[x][provider] === uid);
+      if (!k) {
+        // Không tự gộp vào tài khoản trùng email, và không lưu trùng email
+        k = googleUsername(login + '@' + provider);
+        db.users[k] = { [provider]: uid, email: email && !findByEmail(email) ? email : '', created: Date.now(), profile: { name: clean(name, 40) } };
+        save();
+      }
+      if (db.users[k].banned) return bail('Tài khoản này đã bị khóa.');
+      return go('gtoken=' + encodeURIComponent(makeToken(k)));
+    } catch (e) {
+      return bail('Không kết nối được ' + label + ', hãy thử lại sau.');
     }
   }
 

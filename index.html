@@ -1332,6 +1332,8 @@ html[data-accent="navy"]{--grad:linear-gradient(135deg,var(--violet),var(--blue)
     </button>
     <button class="gbtn" id="discordBtn" type="button" style="display:none;margin-top:8px"><span aria-hidden="true" style="display:inline-block;width:20px;height:20px;vertical-align:middle;margin-right:6px;background:#5865f2;-webkit-mask:url(https://cdn.jsdelivr.net/npm/simple-icons@13.21.0/icons/discord.svg) center/contain no-repeat;mask:url(https://cdn.jsdelivr.net/npm/simple-icons@13.21.0/icons/discord.svg) center/contain no-repeat"></span> <span id="discordTxt">Đăng nhập bằng Discord</span></button>
     <button class="gbtn" id="fbBtn" type="button" style="display:none;margin-top:8px"><b style="color:#1877f2;font-size:1.2em">f</b> <span id="fbTxt">Đăng nhập bằng Facebook</span></button>
+    <button class="gbtn" id="githubBtn" type="button" style="display:none;margin-top:8px"><span aria-hidden="true" style="display:inline-block;width:20px;height:20px;vertical-align:middle;margin-right:6px;background:currentColor;-webkit-mask:url(https://cdn.jsdelivr.net/npm/simple-icons@13.21.0/icons/github.svg) center/contain no-repeat;mask:url(https://cdn.jsdelivr.net/npm/simple-icons@13.21.0/icons/github.svg) center/contain no-repeat"></span> <span id="githubTxt">Đăng nhập bằng GitHub</span></button>
+    <button class="gbtn" id="telegramBtn" type="button" style="display:none;margin-top:8px"><span aria-hidden="true" style="display:inline-block;width:20px;height:20px;vertical-align:middle;margin-right:6px;background:#26a5e4;-webkit-mask:url(https://cdn.jsdelivr.net/npm/simple-icons@13.21.0/icons/telegram.svg) center/contain no-repeat;mask:url(https://cdn.jsdelivr.net/npm/simple-icons@13.21.0/icons/telegram.svg) center/contain no-repeat"></span> <span id="telegramTxt">Đăng nhập bằng Telegram</span></button>
     <p style="text-align:center;margin:8px 0 0;font-size:13px"><a href="/privacy.html" target="_blank" rel="noopener" style="color:inherit">Chính sách quyền riêng tư</a></p>
     <p class="auth-foot" id="authFoot">Chưa có tài khoản? <button type="button" class="linkbtn" data-auth-go="reg">Đăng ký miễn phí</button></p>
     <div class="shield-wrap"><details class="shield-badge" hidden>
@@ -5748,17 +5750,19 @@ document.addEventListener('input',e=>{if(e.target.id!=='rPass')return;const p=e.
 function authTab(login){
   $('tabLogin').classList.toggle('on',login);$('tabReg').classList.toggle('on',!login);
   $('loginForm').classList.toggle('hidden',!login);$('regForm').classList.toggle('hidden',login);
-  ['forgotForm','resetForm'].forEach(i=>$(i).classList.add('hidden'));document.querySelector('#auth .seg').classList.remove('hidden');$('authFoot').classList.remove('hidden');['googleWrap','googleBtn'].forEach(id=>{const el=$(id);if(el)el.style.display=GOOGLE_ON?'':'none'});$('discordBtn').style.display=DISCORD_ON?'':'none';$('fbBtn').style.display='';
+  ['forgotForm','resetForm'].forEach(i=>$(i).classList.add('hidden'));document.querySelector('#auth .seg').classList.remove('hidden');$('authFoot').classList.remove('hidden');['googleWrap','googleBtn'].forEach(id=>{const el=$(id);if(el)el.style.display=GOOGLE_ON?'':'none'});$('discordBtn').style.display=DISCORD_ON?'':'none';$('fbBtn').style.display='';['github','telegram'].forEach(n=>{$(n+'Btn').style.display=EXTRA_ON[n]?'':'none'});
   $('authTitle').textContent=login?'Chào mừng trở lại':'Tạo tài khoản';
   $('authSub').textContent=login?'Đăng nhập để tiếp tục với tài khoản DARKTOOL.':'Miễn phí, chỉ mất chưa đến một phút.';
   $('googleTxt').textContent=login?'Đăng nhập bằng Google':'Đăng ký bằng Google';
   $('discordTxt').textContent=login?'Đăng nhập bằng Discord':'Đăng ký bằng Discord';
+  $('githubTxt').textContent=login?'Đăng nhập bằng GitHub':'Đăng ký bằng GitHub';
+  $('telegramTxt').textContent=login?'Đăng nhập bằng Telegram':'Đăng ký bằng Telegram';
   $('fbTxt').textContent=login?'Đăng nhập bằng Facebook':'Đăng ký bằng Facebook';
   $('authFoot').innerHTML=login?'Chưa có tài khoản? <button type="button" class="linkbtn" data-auth-go="reg">Đăng ký miễn phí</button>':'Đã có tài khoản? <button type="button" class="linkbtn" data-auth-go="login">Đăng nhập</button>';
   if(login)document.querySelectorAll('#pwRules span').forEach(s=>s.classList.remove('ok'));
   clearErrs();if(!login)tsRender();
 }
-let emPending='',RESET_TOK='',GOOGLE_ON=false,DISCORD_ON=false;
+let emPending='',RESET_TOK='',GOOGLE_ON=false,DISCORD_ON=false;const EXTRA_ON={};
 function authSpecial(mode){
   // mode: 'forgot' (nhập email) hoặc 'reset' (nhập mật khẩu mới)
   clearErrs();emNote('');
@@ -6846,6 +6850,7 @@ async function gSetupBtn(){
   const special=!$('forgotForm').classList.contains('hidden')||!$('resetForm').classList.contains('hidden');
   ['googleWrap','googleBtn'].forEach(id=>{const el=$(id);if(el)el.style.display=on&&!special?'':'none'});
   DISCORD_ON=!!(r.ok&&r.data.discord);const dc=$('discordBtn');dc.style.display=DISCORD_ON&&!special?'':'none';dc.onclick=()=>{location.href='/api/auth/discord'};
+  ['github','telegram'].forEach(n=>{EXTRA_ON[n]=!!(r.ok&&r.data[n]);const x=$(n+'Btn');x.style.display=EXTRA_ON[n]&&!special?'':'none';x.onclick=()=>{location.href='/api/auth/'+n}});
   const b=$('googleBtn');if(b)b.onclick=()=>{location.href='/api/auth/google'};
   const fb=$('fbBtn'),fbOn=!!(r.ok&&r.data.facebook);fb.style.display=special?'none':'';
   fb.onclick=()=>{if(fbOn)location.href='/api/auth/facebook';else toast('Đăng nhập Facebook chưa sẵn sàng.')};
