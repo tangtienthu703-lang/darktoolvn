@@ -1,0 +1,80 @@
+// Bot Discord của DarkTool, chạy chung với server.js. Không có DISCORD_BOT_TOKEN thì bot không bật.
+const token = process.env.DISCORD_BOT_TOKEN;
+
+function start() {
+  const { Client, GatewayIntentBits, Events, ChannelType, PermissionFlagsBits: P,
+    ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags } = require('discord.js');
+  const client = new Client({ intents: [GatewayIntentBits.Guilds] });
+  const staff = process.env.DISCORD_STAFF_ROLE_ID || '';
+  const opening = new Set();
+  const replies = {
+    web: 'DarkTool: https://darktool-ivory.vercel.app',
+    hotro: 'Hỗ trợ qua Telegram: https://t.me/+4rKKGmf00iliYzA1\nHoặc gõ /ticket để mở kênh hỗ trợ riêng.',
+  };
+
+  client.once(Events.ClientReady, async () => {
+    await client.application.commands.set([
+      { name: 'web', description: 'Link trang DarkTool' },
+      { name: 'hotro', description: 'Liên hệ hỗ trợ' },
+      { name: 'ping', description: 'Kiểm tra bot' },
+      { name: 'ticket', description: 'Mở kênh hỗ trợ riêng', dm_permission: false },
+    ]);
+    console.log('Bot đã online: ' + client.user.tag);
+  });
+
+  async function openTicket(i) {
+    await i.deferReply({ flags: MessageFlags.Ephemeral });
+    const key = i.guildId + ':' + i.user.id;
+    if (opening.has(key)) return i.editReply('Đang tạo ticket, đợi một chút nhé.');
+    opening.add(key);
+    try {
+      const all = await i.guild.channels.fetch();
+      const old = all.find(c => c && c.topic === 'ticket:' + i.user.id);
+      if (old) return await i.editReply(`Bạn đã có ticket: ${old}`);
+      const see = [P.ViewChannel, P.SendMessages, P.ReadMessageHistory];
+      const overwrites = [
+        { id: i.guild.roles.everyone.id, deny: [P.ViewChannel] },
+        { id: i.user.id, allow: see },
+        { id: client.user.id, allow: see },
+      ];
+      if (staff && i.guild.roles.cache.has(staff)) overwrites.push({ id: staff, allow: see });
+      const ch = await i.guild.channels.create({
+        name: 'ticket-' + i.user.username, type: ChannelType.GuildText,
+        topic: 'ticket:' + i.user.id, permissionOverwrites: overwrites,
+      });
+      const row = new ActionRowBuilder().addComponents(
+        new ButtonBuilder().setCustomId('ticket-close').setLabel('Đóng ticket').setStyle(ButtonStyle.Danger));
+      await ch.send({ content: `Chào ${i.user}, bạn mô tả vấn đề ở đây nhé. Đóng ticket sẽ xóa kênh này.`, components: [row] });
+      await i.editReply(`Đã tạo ticket: ${ch}`);
+    } finally {
+      opening.delete(key);
+    }
+  }
+
+  client.on(Events.InteractionCreate, async i => {
+    try {
+      if (i.isButton() && i.customId === 'ticket-close') {
+        const owner = i.channel.topic === 'ticket:' + i.user.id;
+        if (!owner && !i.memberPermissions.has(P.ManageChannels) && !(staff && i.member.roles.cache.has(staff)))
+          return await i.reply({ content: 'Bạn không có quyền đóng ticket này.', flags: MessageFlags.Ephemeral });
+        await i.reply('Đang đóng ticket...');
+        return await i.channel.delete();
+      }
+      if (!i.isChatInputCommand()) return;
+      if (i.commandName === 'ticket') return await openTicket(i);
+      await i.reply(i.commandName === 'ping' ? `Pong! ${client.ws.ping} ms` : replies[i.commandName]);
+    } catch (e) {
+      console.error('Lỗi bot:', e.message);
+      const msg = 'Bot gặp lỗi. Hãy kiểm tra bot đã có quyền Quản lý kênh chưa.';
+      try { await (i.deferred ? i.editReply(msg) : i.reply({ content: msg, flags: MessageFlags.Ephemeral })); } catch {}
+    }
+  });
+
+  client.on(Events.Error, e => console.error('Lỗi Discord:', e.message));
+  client.login(token).catch(e => console.error('Bot không đăng nhập được:', e.message));
+}
+
+// Lỗi của bot không được làm sập web
+if (token) {
+  try { start(); } catch (e) { console.error('Không bật được bot:', e.message); }
+}

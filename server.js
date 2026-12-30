@@ -32,6 +32,10 @@ const FB_APP_ID = process.env.FB_APP_ID || '';
 const FB_APP_SECRET = process.env.FB_APP_SECRET || '';
 const FB_GRAPH = 'https://graph.facebook.com/v25.0';
 const fStates = new Map(); // state đăng nhập Facebook -> hạn dùng
+// Discord dùng địa chỉ riêng (DISCORD_PUBLIC_URL) để không ảnh hưởng Google và Facebook.
+function discordBase(req) {
+  return (process.env.DISCORD_PUBLIC_URL || '').replace(/\/$/, '') || googleBase(req);
+}
 function googleBase(req) {
   if (process.env.PUBLIC_URL) return process.env.PUBLIC_URL.replace(/\/$/, '');
   const proto = String(req.headers['x-forwarded-proto'] || 'http').split(',')[0].trim();
@@ -729,6 +733,8 @@ async function handleApi(req, res, url) {
   if (m === 'POST' && p === '/api/login') {
     if (limited(req, res)) return;
     const b = await readBody(req);
+    // Xác minh Cloudflare trước khi kiểm tra mật khẩu (bỏ qua nếu máy chủ chưa cấu hình khóa)
+    if (TURNSTILE_SITE_KEY && TURNSTILE_SECRET && !(await verifyTurnstile(b.turnstile, req))) return fail(res, 400, 'Xác minh Cloudflare không thành công. Hãy thử lại.');
     const email = String(b.email ?? '').trim().toLowerCase();
     const k = findByEmail(email), user = k ? db.users[k] : null;
     if (!user || !checkPassword(String(b.password ?? ''), user)) return fail(res, 401, 'Sai email hoặc mật khẩu.');
@@ -1121,7 +1127,7 @@ async function handleApi(req, res, url) {
     for (const [s, v] of dStates) if (v < Date.now()) dStates.delete(s);
     dStates.set(state, Date.now() + 10 * 60000);
     const q = new URLSearchParams({
-      client_id: DISCORD_CLIENT_ID, redirect_uri: googleBase(req) + '/api/auth/discord/callback',
+      client_id: DISCORD_CLIENT_ID, redirect_uri: discordBase(req) + '/api/auth/discord/callback',
       response_type: 'code', scope: 'identify email', state,
     });
     res.writeHead(302, { Location: 'https://discord.com/oauth2/authorize?' + q.toString() });
@@ -1141,7 +1147,7 @@ async function handleApi(req, res, url) {
       const tr = await fetch('https://discord.com/api/oauth2/token', {
         method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         body: new URLSearchParams({ client_id: DISCORD_CLIENT_ID, client_secret: DISCORD_CLIENT_SECRET,
-          grant_type: 'authorization_code', code, redirect_uri: googleBase(req) + '/api/auth/discord/callback' }),
+          grant_type: 'authorization_code', code, redirect_uri: discordBase(req) + '/api/auth/discord/callback' }),
       });
       const tj = await tr.json().catch(() => ({}));
       if (!tr.ok || !tj.access_token) return bail('Discord từ chối đăng nhập, hãy thử lại.');
@@ -3321,6 +3327,7 @@ server.maxConnections = envNum('SHIELD_MAX_SOCKETS', 3000);
 backupNow();
 setInterval(backupNow, 24 * 3600 * 1000).unref();
 
+require('./discord-bot'); // bot Discord chạy chung
 server.listen(PORT, HOST, () => {
   console.log(`DARKTOOL đang chạy tại http://${HOST}:${PORT}`);
   console.log(`Dữ liệu lưu tại: ${DATA_FILE}`);
