@@ -1330,6 +1330,7 @@ html[data-accent="navy"]{--grad:linear-gradient(135deg,var(--violet),var(--blue)
       <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C41 35.3 44 30 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
       <span id="googleTxt">Đăng nhập bằng Google</span>
     </button>
+    <button class="gbtn" id="discordBtn" type="button" style="display:none;margin-top:8px"><b style="color:#5865f2">●</b> Tiếp tục bằng Discord</button>
     <button class="gbtn" id="fbBtn" type="button" style="display:none;margin-top:8px"><b style="color:#1877f2;font-size:1.2em">f</b> Đăng nhập bằng Facebook</button>
     <p style="text-align:center;margin:8px 0 0;font-size:13px"><a href="/privacy.html" target="_blank" rel="noopener" style="color:inherit">Chính sách quyền riêng tư</a></p>
     <p class="auth-foot" id="authFoot">Chưa có tài khoản? <button type="button" class="linkbtn" data-auth-go="reg">Đăng ký miễn phí</button></p>
@@ -5725,7 +5726,7 @@ document.addEventListener('input',e=>{if(e.target.id!=='rPass')return;const p=e.
 function authTab(login){
   $('tabLogin').classList.toggle('on',login);$('tabReg').classList.toggle('on',!login);
   $('loginForm').classList.toggle('hidden',!login);$('regForm').classList.toggle('hidden',login);
-  ['forgotForm','resetForm'].forEach(i=>$(i).classList.add('hidden'));document.querySelector('#auth .seg').classList.remove('hidden');$('authFoot').classList.remove('hidden');['googleWrap','googleBtn'].forEach(id=>{const el=$(id);if(el)el.style.display=GOOGLE_ON?'':'none'});$('fbBtn').style.display='';
+  ['forgotForm','resetForm'].forEach(i=>$(i).classList.add('hidden'));document.querySelector('#auth .seg').classList.remove('hidden');$('authFoot').classList.remove('hidden');['googleWrap','googleBtn'].forEach(id=>{const el=$(id);if(el)el.style.display=GOOGLE_ON?'':'none'});$('discordBtn').style.display=DISCORD_ON?'':'none';$('fbBtn').style.display='';
   $('authTitle').textContent=login?'Chào mừng trở lại':'Tạo tài khoản';
   $('authSub').textContent=login?'Đăng nhập để tiếp tục với tài khoản DARKTOOL.':'Miễn phí, chỉ mất chưa đến một phút.';
   $('googleTxt').textContent=login?'Đăng nhập bằng Google':'Đăng ký bằng Google';
@@ -5733,14 +5734,14 @@ function authTab(login){
   if(login)document.querySelectorAll('#pwRules span').forEach(s=>s.classList.remove('ok'));
   clearErrs();if(!login)tsRender();
 }
-let emPending='',RESET_TOK='',GOOGLE_ON=false;
+let emPending='',RESET_TOK='',GOOGLE_ON=false,DISCORD_ON=false;
 function authSpecial(mode){
   // mode: 'forgot' (nhập email) hoặc 'reset' (nhập mật khẩu mới)
   clearErrs();emNote('');
   ['loginForm','regForm'].forEach(i=>$(i).classList.add('hidden'));
   $('forgotForm').classList.toggle('hidden',mode!=='forgot');$('resetForm').classList.toggle('hidden',mode!=='reset');
   document.querySelector('#auth .seg').classList.add('hidden');$('authFoot').classList.add('hidden');
-  ['googleWrap','googleBtn','fbBtn'].forEach(id=>{const el=$(id);if(el)el.style.display='none'});
+  ['googleWrap','googleBtn','discordBtn','fbBtn'].forEach(id=>{const el=$(id);if(el)el.style.display='none'});
   $('authTitle').textContent=mode==='forgot'?'Quên mật khẩu':'Đặt mật khẩu mới';
   $('authSub').textContent=mode==='forgot'?'Nhập email đã đăng ký, chúng tôi sẽ gửi link để bạn đặt lại mật khẩu.':'Tạo mật khẩu mới cho tài khoản của bạn.';
   if(mode==='forgot'){$('fEmail').value=$('lUser').value.trim();$('fEmail').focus()}
@@ -6804,10 +6805,10 @@ const profData=()=>SRV.on?(MEP||{}):{...store.get('darktool_profile_'+me,{}),cov
 /* ===== Đăng nhập Google ===== */
 function gHandleHash(){
   const h=location.hash;
-  if(h.startsWith('#gtoken=')){
+  if(h.startsWith('#gtoken=')||h.startsWith('#dtoken=')){
     store.set(TOKEN_KEY,decodeURIComponent(h.slice(8)));
     history.replaceState(null,'',location.pathname+location.search);
-  }else if(h.startsWith('#gerr=')){
+  }else if(h.startsWith('#gerr=')||h.startsWith('#derr=')){
     const msg=decodeURIComponent(h.slice(6));
     history.replaceState(null,'',location.pathname+location.search);
     setTimeout(()=>toast(msg,false),700);
@@ -6820,6 +6821,7 @@ async function gSetupBtn(){
   const on=!!(r.ok&&r.data.google);GOOGLE_ON=on;
   const special=!$('forgotForm').classList.contains('hidden')||!$('resetForm').classList.contains('hidden');
   ['googleWrap','googleBtn'].forEach(id=>{const el=$(id);if(el)el.style.display=on&&!special?'':'none'});
+  DISCORD_ON=!!(r.ok&&r.data.discord);const dc=$('discordBtn');dc.style.display=DISCORD_ON&&!special?'':'none';dc.onclick=()=>{location.href='/api/auth/discord'};
   const b=$('googleBtn');if(b)b.onclick=()=>{location.href='/api/auth/google'};
   const fb=$('fbBtn'),fbOn=!!(r.ok&&r.data.facebook);fb.style.display=special?'none':'';
   fb.onclick=()=>{if(fbOn)location.href='/api/auth/facebook';else toast('Đăng nhập Facebook chưa sẵn sàng.')};
