@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>DARKTOOL · 360+ All-in-One Web Tools</title>
+<title>DARKTOOL · 500+ All-in-One Web Tools</title>
 <meta name="theme-color" content="#000000">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;650;700&family=JetBrains+Mono:wght@400;500&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
@@ -5295,13 +5295,6 @@ document.addEventListener('click',async e=>{
   if(!r.ok){toast(r.data.error||'Không thực hiện được.',false);return}
   if(send){$('dcbText').value='';toast('Đã gửi thông báo.')}else{DCB.cfg=r.data.cfg;wcTab();toast('Đã lưu. Ô bị xóa trắng là sai định dạng.')}
 });
-// Nút vào server Discord (hiện khi đã đặt link mời)
-fetch('/api/discord/invite').then(r=>r.ok?r.json():null).then(d=>{
-  if(!d||!/^https:\/\/discord\.(gg|com)\//.test(d.url))return;
-  const a=document.createElement('a');a.href=d.url;a.target='_blank';a.rel='noopener';a.textContent='Vào Discord';
-  a.style.cssText='position:fixed;left:12px;bottom:calc(98px + env(safe-area-inset-bottom,0px));z-index:90;padding:7px 12px;border-radius:999px;background:#5865f2;color:#fff;font:600 12px system-ui,sans-serif;text-decoration:none';
-  document.body.appendChild(a);
-}).catch(()=>{});
 
 function wcTab(){
   const p=$('wcPane');if(!p)return;
@@ -11783,14 +11776,14 @@ html{scrollbar-width:auto!important;scrollbar-color:auto!important}
 </style>
 <!-- Thư chúc Noel -->
 <style>
-#noelBtn{position:fixed;left:18px;bottom:80px;z-index:60;padding:10px 14px;border-radius:99px;background:linear-gradient(135deg,#dc2626,#15803d);color:#fff;font-weight:700;font-size:13px;text-decoration:none;box-shadow:0 10px 24px -10px #000}
+#noelBtn{position:fixed;left:18px;bottom:80px;z-index:60;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;background:linear-gradient(135deg,#dc2626,#15803d);color:#fff;font-size:20px;text-decoration:none;box-shadow:0 10px 24px -10px #000}
 #noelView{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;background:var(--bg,#070914)}
 #noelView[hidden]{display:none}
 #noelView header{display:flex;gap:10px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--border)}
 #noelView header b{flex:1;color:var(--text)}
 #noelView iframe{flex:1;width:100%;border:0}
 </style>
-<a id="noelBtn" href="#noel">🎄 Thư Noel</a>
+<a id="noelBtn" href="#noel" aria-label="Thư Noel" title="Thư Noel">🎄</a>
 <div id="noelView" role="dialog" aria-label="Thư chúc Noel" hidden>
   <header><b>🎄 Tạo thư chúc Noel</b><a class="btn-ghost" href="https://darkthuw.github.io/noelweb/" target="_blank" rel="noopener">Mở tab mới</a><button class="btn-ghost" type="button" id="noelClose">Đóng ✕</button></header>
 </div>
