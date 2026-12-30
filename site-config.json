@@ -1,11 +1,11 @@
 {
-  "ts": 1798625992299,
+  "ts": 1798627931211,
   "pin": "",
   "ui": {
     "c1": "#ff0000",
     "c2": "#ff4000",
     "c3": "#f60909",
-    "radius": 32,
+    "radius": 9,
     "zoom": 100,
     "brand": "",
     "title": "",
@@ -34,8 +34,8 @@
     "title": "Welcome",
     "text": "Chào Mừng Con Uất Đến Với Web Tool Phờ Re",
     "btn": "Đánh giá",
-    "link": "https://www.darktoolvn.qd.je/",
-    "id": 1798112393474
+    "link": "https://profile-three-pink.vercel.app/",
+    "id": 1798627931211
   },
   "event": {
     "on": false,
@@ -48,6 +48,7 @@
   "notices": [],
   "fx": {
     "on": true,
+    "codeBtn": true,
     "code": true,
     "codeOp": 100,
     "codeSpd": 20,
