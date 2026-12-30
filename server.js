@@ -1179,7 +1179,7 @@ async function handleApi(req, res, url) {
   }
 
   // ---------- Bot Discord: cấu hình, thông báo, lịch sử ticket ----------
-  if (m === 'GET' && p === '/api/discord/invite') return send(res, 200, { url: (db.botCfg || {}).inviteUrl || '' });
+  if (m === 'GET' && p === '/api/discord/invite') return send(res, 200, { url: (db.botCfg || {}).inviteUrl || 'https://discord.gg/zYYtB7ky2b' });
   if (p === '/api/admin/discord') {
     const me = authUser(req);
     if (!me || !isAdmin(me)) return fail(res, 403, 'Chỉ quản trị viên.');
@@ -2388,7 +2388,7 @@ const AI_FAQ = [
   { t: 'Trợ lý code', k: ['tro ly code', 'viet code', 'sua loi code', 'giai thich code', 'lap trinh'], a: 'Trợ lý code nằm ở mục Trợ lý code: chọn viết, giải thích, sửa lỗi hoặc đánh giá code. Mỗi lượt dùng tốn một ít xu và cần đăng nhập.' },
   { t: 'AI Hub', k: ['ai hub', 'cong cu ai', 'mo hinh ai', 'chatgpt', 'gemini', 'claude'], a: 'AI Hub tổng hợp các công cụ và mô hình AI phổ biến, có ô tìm và lọc theo nhóm. Bạn mở mục AI Hub để tra cứu.' },
   { t: 'Thống kê', k: ['thong ke', 'luot truy cap', 'bieu do', 'bao nhieu nguoi dung'], a: 'Mục Thống kê có biểu đồ lượt truy cập, thành viên mới, bài góp ý và tool được duyệt trong 30 ngày gần nhất.' },
-  { t: 'Liên hệ hỗ trợ', k: ['ho tro', 'lien he', 'telegram', 'discord', 'facebook', 'bao loi', 'gop y'], a: 'Bạn liên hệ hỗ trợ qua Telegram: https://t.me/+4rKKGmf00iliYzA1 , Discord: https://discord.com/invite/4mqSXs3Gjt , hoặc Facebook: https://www.facebook.com/tien.thu.1008' },
+  { t: 'Liên hệ hỗ trợ', k: ['ho tro', 'lien he', 'telegram', 'discord', 'facebook', 'bao loi', 'gop y'], a: 'Bạn liên hệ hỗ trợ qua Telegram: https://t.me/+4rKKGmf00iliYzA1 , Discord: https://discord.gg/zYYtB7ky2b , hoặc Facebook: https://www.facebook.com/tien.thu.1008' },
 ];
 const AI_FALLBACK = 'Mình chưa có câu trả lời cho câu này. Bạn thử hỏi về: đăng ký, nạp xu, tỷ giá, đăng tool online, hồ sơ, chat chung, hoặc liên hệ hỗ trợ qua Telegram, Discord, Facebook.';
 function aiNorm(s) { return String(s || '').toLowerCase().replace(/đ/g, 'd').normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
