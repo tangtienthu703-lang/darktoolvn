@@ -1,5 +1,5 @@
 {
-  "ts": 1798625893845,
+  "ts": 1798625992299,
   "pin": "",
   "ui": {
     "c1": "#ff0000",
@@ -48,11 +48,11 @@
   "notices": [],
   "fx": {
     "on": true,
-    "code": false,
+    "code": true,
     "codeOp": 100,
-    "codeSpd": 100,
+    "codeSpd": 20,
     "type": true,
-    "typeSpd": 150,
+    "typeSpd": 300,
     "hacker": true,
     "hackSpd": 200,
     "mChips": true,
