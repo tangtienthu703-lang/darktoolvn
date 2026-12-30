@@ -11,7 +11,7 @@ function start(ctx) {
   const opening = new Set();
   const replies = {
     web: 'DarkTool: https://darktool-ivory.vercel.app',
-    hotro: 'Hỗ trợ qua Telegram: https://t.me/+4rKKGmf00iliYzA1\nHoặc gõ /ticket để mở kênh hỗ trợ riêng.',
+    hotro: 'Tham gia Discord hỗ trợ: https://discord.gg/zYYtB7ky2b\nHoặc gõ /ticket để mở kênh hỗ trợ riêng.',
   };
 
   client.once(Events.ClientReady, async () => {
@@ -23,7 +23,21 @@ function start(ctx) {
       { name: 'ticket', description: 'Mở kênh hỗ trợ riêng', dm_permission: false },
     ]);
     console.log('Bot đã online: ' + client.user.tag);
+    setTimeout(() => postUpdate().catch(e => console.error('Lỗi đăng cập nhật:', e.message)), 10000);
   });
+
+  // Đăng nội dung changelog.json một lần cho mỗi "version"
+  async function postUpdate() {
+    let log;
+    try { log = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, 'changelog.json'), 'utf8')); }
+    catch (e) { if (e.code !== 'ENOENT') console.error('changelog.json bị lỗi:', e.message); return; }
+    const db = ctx.db();
+    if (!log.version || !Array.isArray(log.changes) || db.botLastVersion === log.version) return;
+    const err = await api.announce(`🚀 ${log.title || 'DarkTool có cập nhật mới'}\n${log.changes.map(x => '• ' + x).join('\n')}\nhttps://darktool-ivory.vercel.app`);
+    if (err) return console.error('Chưa đăng được cập nhật:', err);
+    db.botLastVersion = log.version;
+    ctx.save();
+  }
 
   async function openTicket(i) {
     await i.deferReply({ flags: MessageFlags.Ephemeral });
