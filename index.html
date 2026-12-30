@@ -1852,10 +1852,35 @@ console.log(xepLoai(diem)); // "Khá"`,
    const keep=(n,v)=>{codes[n]=v;try{localStorage.setItem(DKEY,JSON.stringify(codes))}catch(e){}};
    const passed=new Set();let run=0;
    function lab(n){
-    return '<div class="dc-lab"><b>Thực hành ('+(LAB[n-1][0]==='js'?'JavaScript':'HTML/CSS')+')</b><textarea id="dcCode" spellcheck="false">'+esc(codes[n]??LAB[n-1][1])+'</textarea><div class="btn-row" style="flex-wrap:wrap"><button type="button" class="btn" data-run="1">▶ Chạy và chấm</button><button type="button" class="btn-ghost" data-restore="1">Làm lại từ đầu</button><button type="button" class="btn-ghost" id="dcFix" data-fix="1" hidden>Xem cách sửa</button></div><div id="dcMsg" class="hint"></div><iframe id="dcView" title="Kết quả" sandbox="allow-scripts"></iframe><pre id="dcLog"></pre></div>';
+    return '<div class="dc-lab"><b>Thực hành ('+({js:'JavaScript',html:'HTML/CSS',cpp:'C++'}[LAB[n-1][0]])+')</b><textarea id="dcCode" spellcheck="false">'+esc(codes[n]??LAB[n-1][1])+'</textarea><div class="btn-row" style="flex-wrap:wrap"><button type="button" class="btn" data-run="1">▶ Chạy và chấm</button><button type="button" class="btn-ghost" data-restore="1">Làm lại từ đầu</button><button type="button" class="btn-ghost" id="dcFix" data-fix="1" hidden>Xem cách sửa</button></div><div id="dcMsg" class="hint"></div><iframe id="dcView"'+(LAB[n-1][0]==='cpp'?' hidden':'')+' title="Kết quả" sandbox="allow-scripts"></iframe><pre id="dcLog"></pre></div>';
    }
-   function runLab(){
-    const [type,,test]=LAB[sel-1],src=$('dcCode').value,id=++run;keep(sel,src);
+   const norm=x=>String(x||'').trim().split(/\s+/).join(' ');
+  async function runCpp(src,cases){
+   const id=++run,n=sel,alive=()=>id===run&&n===sel&&root.isConnected&&$('dcCode').value===src;
+   $('dcLog').textContent='';$('dcMsg').textContent='Đang biên dịch...';
+   let err='';
+   try{
+    for(const [inp,want] of cases){
+     const res=await fetch('https://wandbox.org/api/compile.json',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({compiler:'gcc-head',code:src,stdin:inp,'compiler-option-raw':'-std=c++17'}),signal:AbortSignal.timeout(30000)});
+     if(!res.ok)throw new Error('HTTP '+res.status);
+     const r=await res.json();if(!alive())return;
+     if(String(r.status)!=='0'||r.signal){err=r.compiler_error||r.program_error||r.signal||'Chương trình kết thúc với mã lỗi '+r.status;break}
+     if(norm(r.program_output)!==norm(want)){err='Nhập: '+(inp||'(không có)')+'\nCần in: '+want+'\nBạn in: '+(r.program_output||'(trống)');break}
+    }
+   }catch(e){if(alive())$('dcMsg').textContent='Không kết nối được máy chủ biên dịch ('+e.message+'). Thử lại sau.';return}
+   if(!alive())return;
+   $('dcLog').textContent=err;result(!err);
+  }
+  function result(ok){
+   if(ok){passed.add(sel);$('dcMsg').textContent='✓ Đúng rồi! +10 XP. Bấm Hoàn thành để qua cấp tiếp theo.';return}
+   fails[sel]=(fails[sel]||0)+1;
+   $('dcMsg').textContent='✗ Sai rồi. '+($('dcLog').textContent?'Xem lỗi bên dưới rồi sửa.':'Yêu cầu: '+DAYS[sel-1].task)+(fails[sel]>=2?' Bạn có thể xem cách sửa.':'');
+   if(fails[sel]>=2)$('dcFix').hidden=false;
+  }
+  function runLab(){
+    const [type,,test]=LAB[sel-1],src=$('dcCode').value;keep(sel,src);
+   if(type==='cpp'){runCpp(src,test);return}
+   const id=++run;
     $('dcLog').textContent='';$('dcMsg').textContent='Đang chạy...';
     const S='<scr'+'ipt>',E='</scr'+'ipt>';
     const hook=S+'const P=o=>parent.postMessage(Object.assign({dc:'+id+'},o),"*");console.log=(...a)=>P({log:a.map(x=>typeof x==="string"?x:JSON.stringify(x)).join(" ")});onerror=m=>P({log:"Lỗi: "+m})'+E;
@@ -1867,11 +1892,7 @@ console.log(xepLoai(diem)); // "Khá"`,
     if(!root.isConnected){removeEventListener('message',onMsg);return}
     const f=$('dcView'),m=e.data;if(!f||e.source!==f.contentWindow||!m||m.dc!==run)return;
     if('log' in m){$('dcLog').textContent+=m.log+'\n';return}
-    if(m.ok)passed.add(sel);
-    if(m.ok){$('dcMsg').textContent='✓ Đúng rồi! +10 XP. Bấm Hoàn thành để qua cấp tiếp theo.';return}
-   fails[sel]=(fails[sel]||0)+1;
-   $('dcMsg').textContent='✗ Sai rồi. '+($('dcLog').textContent?'Xem lỗi bên dưới rồi sửa.':'Yêu cầu: '+DAYS[sel-1].task)+(fails[sel]>=2?' Bạn có thể xem cách sửa.':'');
-   if(fails[sel]>=2)$('dcFix').hidden=false;
+    result(m.ok);
    };
    addEventListener('message',onMsg);
   const SOL=["\u003ch1>Xin chào\u003c/h1>", "\u003ch1>An\u003c/h1>\n\u003cp>Mình học web.\u003c/p>\n\u003ca href=\"#\">Liên hệ\u003c/a>", "\u003cstyle>\n  h1 { color: red }\n  p { background: #eee }\n\u003c/style>\n\u003ch1>Xin chào\u003c/h1>\n\u003cp>Đoạn văn\u003c/p>", "\u003cstyle>\n  .hang { display: flex; justify-content: center }\n\u003c/style>\n\u003cdiv class=\"hang\">\u003cdiv>1\u003c/div>\u003c/div>", "function xepLoai(d) {\n  return d>=9 ? \"Giỏi\" : d>=7 ? \"Khá\" : \"Yếu\";\n}", "\u003cbutton id=\"nut\">Tăng\u003c/button>\n\u003cbutton id=\"reset\">Đặt lại\u003c/button>\n\u003cp id=\"kq\">0\u003c/p>\n\u003cscript>\n  let d=0;\n  const k=document.getElementById(\"kq\");\n  document.getElementById(\"nut\").onclick=()=>k.textContent=++d;\n  document.getElementById(\"reset\").onclick=()=>k.textContent=d=0;\n\u003c/script>", "const ds = [{ten:\"A\",diem:8},{ten:\"B\",diem:7},{ten:\"C\",diem:9}];", "function tinhTong(m) {\n  return m.reduce((a,b)=>a+b, 0);\n}", "\u003cstyle>\n  .hang { display: flex }\n  @media (max-width:600px) { .hang { flex-direction: column } }\n\u003c/style>\n\u003cdiv class=\"hang\">\u003cdiv>A\u003c/div>\u003c/div>", "const lenh = [\"git add .\", \"git commit -m 'cap nhat'\", \"git push\"];", "const lenh = [\"mkdir web\", \"cd web\"];", "\u003cul>\u003c/ul>\n\u003cscript>\n  function them(ten) {\n    const li=document.createElement(\"li\");\n    li.textContent=ten;\n    document.querySelector(\"ul\").append(li);\n  }\n\u003c/script>", "async function layTen() {\n  return \"DarkTool\";\n}", "function docTen(c) {\n  return JSON.parse(c).ten;\n}"];
@@ -1882,13 +1903,18 @@ console.log(xepLoai(diem)); // "Khá"`,
    LAB.push(['js',head+'\n}','(()=>{for(const [a,w] of '+JSON.stringify(ca)+'){const g="'+fn+'("+a.map(x=>JSON.stringify(x)).join(",")+")",r='+fn+'(...JSON.parse(JSON.stringify(a)));if(JSON.stringify(r)!==JSON.stringify(w))throw new Error(g+" trả về "+JSON.stringify(r)+", cần "+JSON.stringify(w))}return true})()']);
    SOL.push(sol);
   });
+  const CPP0=DAYS.length+1;
+  [["Hello World", "cout in ra màn hình, mỗi câu lệnh kết thúc bằng dấu ;", "cout \u003c\u003c \"Xin chao\";", "In ra đúng dòng: Hello World", "#include \u003cbits/stdc++.h>\nusing namespace std;\n\nint main() {\n    cout \u003c\u003c \"Hello World\";\n    return 0;\n}", [["", "Hello World"]]], ["Biến và nhập xuất", "int lưu số nguyên, cin đọc dữ liệu nhập vào.", "int x;\ncin >> x;\ncout \u003c\u003c x;", "Nhập 2 số nguyên, in tổng.", "#include \u003cbits/stdc++.h>\nusing namespace std;\n\nint main() {\n    int a, b;\n    cin >> a >> b;\n    cout \u003c\u003c a + b;\n    return 0;\n}", [["2 3", "5"], ["-4 10", "6"]]], ["Phép chia và lấy dư", "Chia hai số nguyên bỏ phần thập phân, % lấy phần dư.", "cout \u003c\u003c 7 / 2 \u003c\u003c \" \" \u003c\u003c 7 % 2; // 3 1", "Nhập a, b. In thương và dư, cách nhau một dấu cách.", "#include \u003cbits/stdc++.h>\nusing namespace std;\n\nint main() {\n    int a, b;\n    cin >> a >> b;\n    cout \u003c\u003c a / b \u003c\u003c \" \" \u003c\u003c a % b;\n    return 0;\n}", [["10 3", "3 1"], ["20 5", "4 0"]]], ["Câu lệnh if", "if / else chọn nhánh theo điều kiện.", "if (x > 0) cout \u003c\u003c \"Duong\";\nelse cout \u003c\u003c \"Khong duong\";", "Nhập n, in CHAN nếu chẵn, LE nếu lẻ.", "#include \u003cbits/stdc++.h>\nusing namespace std;\n\nint main() {\n    int n;\n    cin >> n;\n    cout \u003c\u003c (n % 2 == 0 ? \"CHAN\" : \"LE\");\n    return 0;\n}", [["4", "CHAN"], ["7", "LE"]]], ["Vòng lặp for", "for lặp một số lần biết trước.", "for (int i = 1; i \u003c= 3; i++) cout \u003c\u003c i;", "Nhập n, in tổng từ 1 đến n.", "#include \u003cbits/stdc++.h>\nusing namespace std;\n\nint main() {\n    long long n, s = 0;\n    cin >> n;\n    for (int i = 1; i \u003c= n; i++) s += i;\n    cout \u003c\u003c s;\n    return 0;\n}", [["5", "15"], ["100", "5050"]]], ["Vòng lặp while", "while lặp khi điều kiện còn đúng.", "while (n > 0) n /= 10;", "Nhập số nguyên dương n, in tổng các chữ số.", "#include \u003cbits/stdc++.h>\nusing namespace std;\n\nint main() {\n    int n, s = 0;\n    cin >> n;\n    while (n > 0) { s += n % 10; n /= 10; }\n    cout \u003c\u003c s;\n    return 0;\n}", [["123", "6"], ["9009", "18"]]], ["Mảng và vector", "vector là mảng co giãn được.", "vector\u003cint> a(n);\nfor (int &x : a) cin >> x;", "Nhập n rồi n số, in số lớn nhất.", "#include \u003cbits/stdc++.h>\nusing namespace std;\n\nint main() {\n    int n;\n    cin >> n;\n    vector\u003cint> a(n);\n    for (int &x : a) cin >> x;\n    cout \u003c\u003c *max_element(a.begin(), a.end());\n    return 0;\n}", [["3 1 9 4", "9"], ["2 -5 -2", "-2"]]], ["Chuỗi", "string lưu chữ, reverse đảo ngược.", "string s;\ncin >> s;\ncout \u003c\u003c s.size();", "Nhập một từ, in từ đó viết ngược.", "#include \u003cbits/stdc++.h>\nusing namespace std;\n\nint main() {\n    string s;\n    cin >> s;\n    reverse(s.begin(), s.end());\n    cout \u003c\u003c s;\n    return 0;\n}", [["abc", "cba"], ["code", "edoc"]]], ["Hàm", "Hàm nhận tham số và trả về kết quả bằng return.", "int binhPhuong(int x) { return x * x; }", "Nhập n, in n! (n từ 0 đến 12).", "#include \u003cbits/stdc++.h>\nusing namespace std;\n\nint main() {\n    int n, r = 1;\n    cin >> n;\n    for (int i = 2; i \u003c= n; i++) r *= i;\n    cout \u003c\u003c r;\n    return 0;\n}", [["5", "120"], ["0", "1"]]], ["Sắp xếp", "sort xếp tăng dần.", "sort(a.begin(), a.end());", "Nhập n rồi n số, in dãy tăng dần cách nhau dấu cách.", "#include \u003cbits/stdc++.h>\nusing namespace std;\n\nint main() {\n    int n;\n    cin >> n;\n    vector\u003cint> a(n);\n    for (int &x : a) cin >> x;\n    sort(a.begin(), a.end());\n    for (int x : a) cout \u003c\u003c x \u003c\u003c \" \";\n    return 0;\n}", [["4 3 1 4 2", "1 2 3 4"], ["2 9 -1", "-1 9"]]]].forEach(([ten,kt,vd,de,sol,ca])=>{
+   DAYS.push({t:'Cấp '+(DAYS.length+1)+': C++ · '+ten,goal:de,body:[kt],code:vd,task:de+(ca[0][0]?' Ví dụ nhập "'+ca[0][0]+'" thì in "'+ca[0][1]+'".':'')});
+   LAB.push(['cpp',"#include \u003cbits/stdc++.h>\nusing namespace std;\n\nint main() {\n    // viết code ở đây\n    return 0;\n}",ca]);SOL.push(sol);
+  });
   DAYS.forEach(d=>d.t=d.t.replace(/^Ngày/,'Cấp'));
   const fails={};
   const ROAD=DAYS.map(d=>d.t.replace(/^Cấp \d+: /,''));
-  const PH=[[1,6,'Chặng 1: Nền tảng web'],[7,14,'Chặng 2: Dữ liệu và công cụ'],[15,22,'Chặng 3: Hàm và vòng lặp'],[23,30,'Chặng 4: Thuật toán cơ bản']];
+  const PH=[[1,6,'Chặng 1: Nền tảng web'],[7,14,'Chặng 2: Dữ liệu và công cụ'],[15,22,'Chặng 3: Hàm và vòng lặp'],[23,30,'Chặng 4: Thuật toán cơ bản'],[31,40,'Lộ trình C++ (học riêng được)']];
   let done=[];try{done=JSON.parse(localStorage.getItem(KEY)||'[]')||[]}catch(e){done=[]}
   const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(done))}catch(e){}};
-  const unlocked=n=>n===1||done.includes(n-1);
+  const unlocked=n=>n===1||n===CPP0||done.includes(n-1);
   let sel=DAYS.length;for(let n=1;n<=DAYS.length;n++){if(!done.includes(n)){sel=n;break}}
   const root=$('dcRoot');
   function lesson(n){
