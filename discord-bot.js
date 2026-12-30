@@ -6,7 +6,7 @@ function start(ctx) {
   const cfg = () => ctx.db().botCfg || {};
   const { Client, GatewayIntentBits, Events, ChannelType, PermissionFlagsBits: P,
     ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags } = require('discord.js');
-  const client = new Client({ intents: [GatewayIntentBits.Guilds] });
+  const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages, GatewayIntentBits.MessageContent] });
   const staff = () => cfg().staffRole || process.env.DISCORD_STAFF_ROLE_ID || '';
   const opening = new Set();
   const replies = {
@@ -19,6 +19,12 @@ function start(ctx) {
       { name: 'web', description: 'Link trang DarkTool' },
       { name: 'hotro', description: 'Liên hệ hỗ trợ' },
       { name: 'ping', description: 'Kiểm tra bot' },
+      { name: 'traloi', description: 'Quản lý tự trả lời', dm_permission: false, default_member_permissions: String(P.ManageGuild), options: [
+        { type: 1, name: 'them', description: 'Thêm hoặc sửa', options: [
+          { type: 3, name: 'tukhoa', description: 'Từ khóa', required: true, max_length: 50 },
+          { type: 3, name: 'noidung', description: 'Bot sẽ trả lời', required: true, max_length: 1000 }] },
+        { type: 1, name: 'xoa', description: 'Xóa một từ khóa', options: [{ type: 3, name: 'tukhoa', description: 'Từ khóa', required: true }] },
+        { type: 1, name: 'danhsach', description: 'Xem các từ khóa' }] },
       { name: 'taikhoan', description: 'Xem xu và huy hiệu của bạn' },
       { name: 'ticket', description: 'Mở kênh hỗ trợ riêng', dm_permission: false },
     ]);
@@ -38,6 +44,41 @@ function start(ctx) {
     db.botLastVersion = log.version;
     ctx.save();
   }
+
+  // Tự trả lời: lưu riêng theo từng server
+  const norm = x => ' ' + String(x).normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim() + ' ';
+  const rules = guildId => ((ctx.db().botReplies || {})[guildId] || []);
+  const lastReply = new Map();
+
+  async function autoReply(i) {
+    const say = content => i.reply({ content: content.slice(0, 1900), flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
+    if (!i.memberPermissions.has(P.ManageGuild)) return say('Bạn cần quyền Quản lý server.');
+    const sub = i.options.getSubcommand(), list = rules(i.guildId);
+    if (sub === 'danhsach') return say(list.map(r => `• ${r.key} → ${r.text}`).join('\n') || 'Chưa có từ khóa nào.');
+    const word = norm(i.options.getString('tukhoa')).trim();
+    if (!word) return say('Từ khóa cần có chữ hoặc số.');
+    const rest = list.filter(r => r.key !== word);
+    if (sub === 'them' && rest.length >= 100) return say('Đã đủ 100 từ khóa.');
+    if (sub === 'xoa' && rest.length === list.length) return say('Không tìm thấy từ khóa này.');
+    if (sub === 'them') rest.push({ key: word, text: i.options.getString('noidung') });
+    const db = ctx.db();
+    db.botReplies = { ...(db.botReplies || {}), [i.guildId]: rest };
+    ctx.save();
+    return say(sub === 'them' ? `Đã lưu. Khi ai nhắn "${word}", bot sẽ trả lời.` : `Đã xóa "${word}".`);
+  }
+
+  client.on(Events.MessageCreate, async m => {
+    try {
+      if (m.author.bot || !m.guildId) return;
+      const text = norm(m.content);
+      const hit = rules(m.guildId).find(r => text.includes(' ' + r.key + ' '));
+      if (!hit || Date.now() - (lastReply.get(m.channelId) || 0) < 5000) return; // chống spam: 5 giây mỗi kênh
+      lastReply.set(m.channelId, Date.now());
+      await m.reply({ content: hit.text, allowedMentions: { parse: [], repliedUser: false } });
+    } catch (e) {
+      console.error('Lỗi tự trả lời:', e.message);
+    }
+  });
 
   async function openTicket(i) {
     await i.deferReply({ flags: MessageFlags.Ephemeral });
@@ -118,6 +159,7 @@ function start(ctx) {
         if (cfg().ticketsOn === false) return await i.reply({ content: 'Ticket đang tạm đóng.', flags: MessageFlags.Ephemeral });
         return await openTicket(i);
       }
+      if (i.commandName === 'traloi') return await autoReply(i);
       if (i.commandName === 'taikhoan') return await account(i);
       if (i.commandName === 'hotro' && cfg().supportText) return await i.reply(cfg().supportText);
       if (i.commandName !== 'ping') return await i.reply(replies[i.commandName]);
