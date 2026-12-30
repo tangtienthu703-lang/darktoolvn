@@ -1737,7 +1737,110 @@ const go=()=>{if(document.fonts)Promise.all(fams.map(x=>document.fonts.load(x)))
 loadTabs();write(cards[cur]);renderTabs();persist();
 if($('tcFont'))go();else{const l=document.createElement('link');l.id='tcFont';l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600&family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&display=swap';l.onload=go;l.onerror=render;document.head.appendChild(l)}
 }},
-{id:'darkcoding',name:'DarkCoding',g:'Học lập trình',icon:'book',
+{id:'darkcoding',name:'DarkCoding',g:'Học lập trình',icon:'book',desc:'Phòng luyện code tập trung: thử thách, chấm test và DarkMentor.',guide:'Chọn bài, viết code, bấm Run. Qua hết test để nhận XP.',
+ui:'<style>#dkc{--n:#39f6c8;background:#070a12;color:#dbe4f3;border-radius:16px;padding:12px}#dkc .g{background:#ffffff0a;border:1px solid #39f6c833;box-shadow:0 0 18px #39f6c814;backdrop-filter:blur(10px);border-radius:14px;padding:12px;min-width:0}#dkc button,#dkc select,#dkc input{background:#0e1422;color:inherit;border:1px solid #39f6c844;border-radius:8px;padding:6px 10px;font:inherit}#dkc button{cursor:pointer}#dkc .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}#dkc .cols{display:grid;gap:10px;grid-template-columns:1fr 1.7fr 1fr}#dkc .ed{display:flex;background:#05070d;border-radius:8px;overflow:hidden}#dkc .ed pre,#dkc textarea{margin:0;font:13px/20px monospace;height:300px;padding:8px}#dkc .ed pre{color:#56627a;text-align:right;overflow:hidden}#dkc textarea{flex:1;min-width:0;background:none;color:#e6edf3;border:0;resize:none;white-space:pre}#dkc .out{white-space:pre-wrap;font:13px monospace;overflow:auto;max-height:220px}#dkc iframe{width:100%;height:150px;background:#fff;border:0;border-radius:8px}#dkc .tabs{display:none}#dkc .flash{animation:dkf .8s}@keyframes dkf{30%{box-shadow:0 0 36px var(--n)}}@media(max-width:900px){#dkc .cols{grid-template-columns:1fr}#dkc .tabs{display:flex}#dkc .cols>.g:not(.on){display:none}}</style><div id="dkc"></div>',
+init:()=>{
+const root=document.getElementById('dkc'),$$=s=>root.querySelector(s),KEY='dkc-v1';
+const esc2=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const TYPES=['Web UI','Node/API','Logic/Algo','Automation','Debug'],LV=['L1 Spark','L2 Pulse','L3 Overdrive','L4 Breach'],MODES=['Standard Lab','Fix-the-Bug','Speed-Run','Code-Roast','Build-a-Vibe'];
+// [tên, dạng, cấp, chế độ, đề, checklist, code đầu, hàm|null, test, hint1, hint2, lời giải]
+const B=[
+['Nút neon',0,0,4,'Tạo một nút phát sáng.',['Có button','Có box-shadow'],'<style>\n  button { }\n</style>\n<button>Go</button>',null,'getComputedStyle(document.querySelector("button")).boxShadow!=="none"','Dùng box-shadow.','box-shadow: 0 0 12px cyan','<style>button{box-shadow:0 0 12px cyan}</style><button>Go</button>'],
+['Tổng mảng',2,0,0,'Viết sum(a) trả về tổng.',['Mảng rỗng trả về 0'],'function sum(a) {\n}','sum',[[[[1,2,3]],6],[[[]],0]],'Dùng reduce.','Giá trị đầu là 0.','function sum(a){return a.reduce((s,x)=>s+x,0)}'],
+['Lỗi off-by-one',4,0,1,'last(a) phải trả về phần tử cuối.',['Sửa chỉ số'],'function last(a) {\n  return a[a.length];\n}','last',[[[[1,2]],2],[[[7]],7]],'Chỉ số bắt đầu từ 0.','Trừ đi 1.','function last(a){return a[a.length-1]}'],
+['Đảo chữ tốc độ',2,1,2,'Viết rev(s) đảo chuỗi trong 3 phút.',['Kịp giờ: nhân đôi XP'],'function rev(s) {\n}','rev',[[['abc'],'cba'],[[''],'']],'Tách thành mảng.','split, reverse, join.','function rev(s){return [...s].reverse().join("")}'],
+['API chào',1,1,0,'handler(req) trả {status, body}.',['Có name: 200 và "Hi name"','Thiếu name: 400 và "Missing"'],'function handler(req) {\n}','handler',[[[{query:{name:'An'}}],{status:200,body:'Hi An'}],[[{query:{}}],{status:400,body:'Missing'}]],'Đọc req.query.name.','Kiểm tra thiếu trước.','function handler(req){const n=req.query.name;return n?{status:200,body:"Hi "+n}:{status:400,body:"Missing"}}'],
+['Dọn tên file',3,1,3,'slug(s): chữ thường, khoảng trắng thành một dấu -.',['Bỏ khoảng trắng hai đầu'],'function slug(s) {\n}','slug',[[['  My  File '],'my-file'],[['A'],'a']],'trim trước.','Regex /\\s+/g.','function slug(s){return s.trim().toLowerCase().replace(/\\s+/g,"-")}'],
+['Card kính',0,2,4,'Tạo .card kiểu kính mờ.',['backdrop-filter blur','Bo góc'],'<style>\n  .card { }\n</style>\n<div class="card">Vibe</div>',null,'(s=>s.backdropFilter.includes("blur")&&s.borderRadius!=="0px")(getComputedStyle(document.querySelector(".card")))','backdrop-filter.','blur(8px) và border-radius.','<style>.card{backdrop-filter:blur(8px);border-radius:12px}</style><div class="card">Vibe</div>'],
+['Ngoặc hợp lệ',2,2,2,'valid(s) kiểm tra chuỗi ngoặc ()[]{}.',['Đúng thứ tự đóng mở'],'function valid(s) {\n}','valid',[[['([]{})'],true],[['(]'],false],[['(('],false]],'Dùng stack.','Gặp ngoặc đóng thì pop và so.','function valid(s){const t=[],m={")":"(","]":"[","}":"{"};for(const c of s){if(m[c]){if(t.pop()!==m[c])return false}else t.push(c)}return !t.length}'],
+['Async bị quên',4,2,1,'total() phải chờ get() rồi cộng 1.',['Kết quả là số'],'const get = async () => 41;\nasync function total() {\n  const n = get();\n  return n + 1;\n}','total',[[[],42]],'get trả về Promise.','Thêm await.','const get=async()=>41;async function total(){return await get()+1}'],
+['Gộp log',3,2,0,'count(lines) đếm theo từ đầu mỗi dòng.',['Trả về object'],'function count(lines) {\n}','count',[[[['ERR a','OK b','ERR c']],{ERR:2,OK:1}],[[[]],{}]],'split(" ")[0]','Dùng object đếm.','function count(l){const o={};for(const x of l){const k=x.split(" ")[0];o[k]=(o[k]||0)+1}return o}'],
+['Rate limiter',1,3,3,'allow(times, limit, win): mỗi mốc được nhận nếu trong win giây trước có ít hơn limit mốc đã nhận.',['Trả mảng true/false'],'function allow(times, limit, win) {\n}','allow',[[[[1,2,3,12],2,10],[true,true,false,true]]],'Giữ các mốc đã nhận.','Lọc mốc > t - win.','function allow(ts,l,w){let q=[];return ts.map(t=>{q=q.filter(x=>x>t-w);if(q.length<l){q.push(t);return true}return false})}']
+];
+let st={xp:0,done:[],code:{},days:[],sound:false};
+try{st=Object.assign(st,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+const day=d=>new Date(Date.now()-d*864e5).toDateString();
+const streak=()=>{let i=st.days.includes(day(0))?0:1,n=0;while(st.days.includes(day(i++)))n++;return n};
+let cur=0,start=Date.now(),run=0,f=[-1,-1,-1],tab=0;
+const opt=(l,a,i)=>'<select data-f="'+i+'"><option value="-1">'+l+'</option>'+a.map((x,k)=>'<option value="'+k+'"'+(f[i]===k?' selected':'')+'>'+x+'</option>').join('')+'</select>';
+const match=()=>B.map((b,i)=>i).filter(i=>f.every((v,k)=>v<0||B[i][k+1]===v));
+function draw(){
+const b=B[cur];start=Date.now();run++;
+root.innerHTML='<div class="bar g">'+opt('Mọi dạng',TYPES,0)+opt('Mọi cấp',LV,1)+opt('Mọi chế độ',MODES,2)+'<select data-task>'+match().map(i=>'<option value="'+i+'"'+(i===cur?' selected':'')+'>'+(st.done.includes(i)?'✓ ':'')+B[i][0]+'</option>').join('')+'</select><b>⚡'+st.xp+' XP · 🔥'+streak()+' ngày</b><b data-time></b><button data-a="sound">'+(st.sound?'🔊':'🔇')+'</button><button data-a="export">Export JSON</button><button data-a="wipe">Reset tiến độ</button></div><div class="bar tabs">'+['Brief','Code','Mentor'].map((x,i)=>'<button data-tab="'+i+'">'+x+'</button>').join('')+'</div><div class="cols">'
++'<div class="g"><h3>'+b[0]+'</h3><small>'+TYPES[b[1]]+' · '+LV[b[2]]+' · '+MODES[b[3]]+'</small><p>'+esc2(b[4])+'</p>'+b[5].map(x=>'<label style="display:block"><input type="checkbox"> '+esc2(x)+'</label>').join('')+'<div class="bar"><button data-h="9">Hint 1</button><button data-h="10">Hint 2</button><button data-h="11">Solution</button></div><div class="out" data-hint></div></div>'
++'<div class="g"><div class="ed"><pre></pre><textarea spellcheck="false">'+esc2(st.code[cur]??b[6])+'</textarea></div><div class="bar"><button data-a="run">▶ Run</button><button data-a="reset">Reset</button><button data-a="fmt">Format</button></div><div class="out" data-out>Console / Test Cases</div><iframe sandbox="allow-scripts" title="Preview"'+(b[7]?' hidden':'')+'></iframe></div>'
++'<div class="g"><h3>DarkMentor</h3><small>Mỗi lần hỏi AI sẽ trừ xu tài khoản.</small><div class="out" data-chat></div><div class="bar"><button data-q="fix|Soát lỗi code này, gợi ý cách sửa.">Soát lỗi</button><button data-q="write|Đổi bài này thành biến thể khó hơn, chỉ nêu đề và test.">Đổi biến thể khó hơn</button><button data-q="explain|Giải thích code này trong 1 dòng.">Giải thích 1 dòng</button></div><div class="bar"><input data-in placeholder="Hỏi DarkMentor..."><button data-a="ask">Gửi</button></div></div></div>';
+lines();show();
+}
+const ta=()=>$$('textarea');
+const lines=()=>{$$('.ed pre').textContent=ta().value.split('\n').map((x,i)=>i+1).join('\n')};
+const show=()=>root.querySelectorAll('.cols>.g').forEach((e,i)=>e.classList.toggle('on',i===tab));
+function beep(hz){
+if(!st.sound)return;try{if(typeof player!=='undefined'&&player&&player.isMuted&&player.isMuted())return}catch(e){}
+try{const c=beep.c||(beep.c=new AudioContext()),o=c.createOscillator(),g=c.createGain();o.frequency.value=hz;g.gain.value=.05;o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+.09)}catch(e){}
+}
+function finish(n,res){
+if(n!==run)return;const b=B[cur],ok=res.every(r=>r[0]);
+let text=res.map(r=>(r[0]?'✅ PASS ':'❌ FAIL ')+r[1]).join('\n');
+if(ok){
+ const fast=b[3]===2&&Date.now()-start<=18e4;
+ if(!st.done.includes(cur)){st.done.push(cur);const x=(b[2]+1)*25*(fast?2:1);st.xp+=x;text+='\n+'+x+' XP'}
+ if(!st.days.includes(day(0)))st.days.push(day(0));save();beep(880);
+ const c=ta().value;
+ if(b[3]===3)text+='\n🔥 Roast: '+(/\bvar\b/.test(c)?'var? Năm nay là let với const rồi.':/[^=!]==[^=]/.test(c)?'== là xổ số ép kiểu, dùng === đi.':c.length>300?'Chạy được, nhưng dài như sớ.':'Gọn đấy. Lần này tha.');
+ $$('.cols>.g:nth-child(2)').classList.remove('flash');void root.offsetWidth;$$('.cols>.g:nth-child(2)').classList.add('flash');
+}else beep(220);
+$$('[data-out]').textContent=text;
+}
+function exec(){
+const b=B[cur],code=ta().value,n=++run;st.code[cur]=code;save();$$('[data-out]').textContent='Đang chạy...';
+const J=o=>JSON.stringify(o).replace(/</g,'\\u003c');
+if(!b[7]){
+ const fr=$$('iframe');
+ const h=e=>{if(e.source!==fr.contentWindow||e.data.n!==n)return;removeEventListener('message',h);finish(n,[[e.data.ok,'Kiểm tra giao diện']])};
+ addEventListener('message',h);
+ fr.srcdoc=code+'<scr'+'ipt>let ok=false;try{ok=!!('+b[8]+')}catch(e){}parent.postMessage({n:'+n+',ok},"*")</scr'+'ipt>';return;
+}
+const src='const logs=[];console.log=(...a)=>logs.push(a.join(" "));const C='+J(b[8])+';\n'+code+'\n;(async()=>{const r=[];for(const [a,w] of C){try{const g=await '+b[7]+'(...a);r.push([JSON.stringify(g)===JSON.stringify(w),"Cần "+JSON.stringify(w)+", nhận "+JSON.stringify(g)])}catch(e){r.push([false,e.message])}}postMessage({r,logs})})()';
+const url=URL.createObjectURL(new Blob([src],{type:'text/javascript'})),w=new Worker(url);
+const end=(res,logs)=>{clearTimeout(t);w.terminate();URL.revokeObjectURL(url);finish(n,res);if(n===run&&logs&&logs.length)$$('[data-out]').textContent+='\nConsole: '+logs.join('\n')};
+const t=setTimeout(()=>end([[false,'Quá 3 giây, có thể lặp vô hạn.']]),3000);
+w.onmessage=e=>end(e.data.r,e.data.logs);w.onerror=e=>{e.preventDefault();end([[false,e.message]])};
+}
+async function ask(mode,q){
+const box=$$('[data-chat]'),b=B[cur];if(ask.busy)return;ask.busy=true;
+box.textContent+='\nBạn: '+q+'\n...';
+try{
+ const r=await api('POST','/api/ai/code',{mode,prompt:'Bài: '+b[0]+'. '+b[4]+' Yêu cầu: '+b[5].join('; ')+'. '+q,code:ta().value});
+ box.textContent=box.textContent.replace(/\.\.\.$/,'Mentor: '+(r.ok?r.data.reply+'\n(đã trừ '+r.data.cost+' xu)':(r.data&&r.data.error)||'Không gửi được.'));
+}catch(e){box.textContent+=' Lỗi kết nối.'}
+ask.busy=false;
+}
+root.onclick=e=>{
+const t=e.target.closest('button');if(!t)return;beep(520);const d=t.dataset,b=B[cur];
+if(d.tab){tab=+d.tab;show()}
+if(d.h)$$('[data-hint]').textContent=b[+d.h];
+if(d.q){const [m,q]=d.q.split('|');ask(m,q)}
+if(d.a==='ask'){const q=$$('[data-in]').value.trim();if(q){$$('[data-in]').value='';ask('explain',q)}}
+if(d.a==='run')exec();
+if(d.a==='reset'){delete st.code[cur];save();draw()}
+if(d.a==='fmt'&&b[7]){let lv=0;ta().value=ta().value.split('\n').map(l=>{l=l.trim();if(/^[}\])]/.test(l))lv--;const out='  '.repeat(Math.max(lv,0))+l;lv+=(l.match(/[{[(]/g)||[]).length-(l.match(/[}\])]/g)||[]).length+(/^[}\])]/.test(l)?1:0);return out}).join('\n');lines()}
+if(d.a==='sound'){st.sound=!st.sound;save();t.textContent=st.sound?'🔊':'🔇'}
+if(d.a==='export'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(st,null,1)],{type:'application/json'}));a.download='darkcoding.json';a.click()}
+if(d.a==='wipe'&&confirm('Xóa toàn bộ XP và tiến độ?')){st={xp:0,done:[],code:{},days:[],sound:st.sound};save();draw()}
+};
+root.onchange=e=>{const d=e.target.dataset,v=+e.target.value;
+if(d.f){f[+d.f]=v;if(!match().length)f=f.map((x,k)=>k===+d.f?x:-1);if(!match().includes(cur))cur=match()[0];draw()}
+if('task' in d){cur=v;draw()}};
+root.oninput=e=>{if(e.target===ta()){st.code[cur]=ta().value;save();lines()}};
+root.addEventListener('scroll',e=>{if(e.target===ta())$$('.ed pre').scrollTop=ta().scrollTop},true);
+const tick=setInterval(()=>{if(!root.isConnected)return clearInterval(tick);const el=$$('[data-time]');if(B[cur][3]!==2){el.textContent='';return}const s=Math.max(0,180-Math.floor((Date.now()-start)/1000));el.textContent='⏱ '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0')},500);
+draw();
+window.DKC_BANK=B;
+}},
+
+ {id:'darklessons',name:'DarkCoding 40 cấp',g:'Học lập trình',icon:'book',
  desc:'Lộ trình học lập trình ngành IT từng cấp độ: HTML, CSS, JavaScript và các bước tiếp theo. Mở bài theo thứ tự, làm bài tập và lưu tiến độ ngay trên máy bạn.',
  guide:'Mỗi ngày có mục tiêu, bài đọc, ví dụ code và bài tập. Làm xong bài tập rồi bấm Hoàn thành để mở ngày tiếp theo. Tiến độ được lưu trên trình duyệt này.',
  ui:'<div id="dcRoot"></div><style>.dc-lab{display:grid;gap:8px;margin-top:12px;min-width:0}.dc-lab textarea{width:100%;box-sizing:border-box;min-height:200px;font:14px/1.5 monospace;background:#0d1117;color:#e6edf3;border:1px solid #8884;border-radius:10px;padding:10px}.dc-lab iframe{width:100%;height:220px;border:1px solid #8884;border-radius:10px;background:#fff}.dc-lab pre{margin:0;white-space:pre-wrap}.dc-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:14px}.dc-bar{height:8px;border-radius:9px;background:#8882;overflow:hidden;margin-top:6px;width:240px;max-width:100%}.dc-bar i{display:block;height:100%;background:linear-gradient(90deg,#8b5cf6,#ec4899)}.dc-wrap{display:grid;grid-template-columns:260px 1fr;gap:18px}@media(max-width:760px){.dc-wrap{grid-template-columns:1fr}}.dc-road h4{margin:14px 0 4px;font-size:13px;color:var(--muted)}.dc-d{display:flex;gap:8px;align-items:center;width:100%;text-align:left;background:none;border:1px solid #8883;border-radius:10px;padding:8px 10px;margin:4px 0;cursor:pointer;font:inherit;color:inherit}.dc-d span{min-width:22px;font-weight:700;color:var(--muted)}.dc-d em{font-style:normal;flex:1;font-size:14px}.dc-d small{color:var(--muted)}.dc-d.on{border-color:#8b5cf6;background:#8b5cf61a}.dc-d.done span{color:#16a34a}.dc-d.lock{opacity:.5}.dc-lesson h3{margin:0 0 8px}.dc-goal{background:#8b5cf61a;padding:10px 12px;border-radius:10px}.dc-code{margin:12px 0;border-radius:10px;overflow:hidden;background:#0f172a;color:#e2e8f0}.dc-cb{display:flex;justify-content:space-between;align-items:center;padding:6px 10px;font-size:13px;background:#1e293b}.dc-code pre{margin:0;padding:12px;overflow:auto;font-size:13px;line-height:1.5}.dc-task{border-left:3px solid #ec4899;padding:8px 12px;background:#ec48991a;border-radius:6px}</style>',
@@ -4116,7 +4219,7 @@ Email: anh@example.com, sdt 0912345678</textarea>
 const NEW_IDS=new Set(NEW_SPECS.map(s=>s[0]));
 const ALL_EXTRA=[...EXTRA_SPECS,...MORE_SPECS,...NEW_SPECS].map(([id,name,g,icon,desc,guide,ui,init])=>({id,name,g,icon,desc,guide,ui,init,isNew:NEW_IDS.has(id)}));
 /* ===== TOOL DEV: chỉ giữ tool phục vụ lập trình + tool mới ===== */
-const DEV_KEEP=new Set(`darkcoding linuxterm ubuntucmd darkwork flashcard thiepcuoi ytmovies nickgame crosshair edpi keytest logomaker pcbuild webfree dau case diff json b64 urlenc jwt hash ts regex color grad pw findrep extracturl htmlmin cssmin jsmin htmlent csvjson jsoncsv sqlfmt chmod metatag robots useragent mdprev keycode urlparse baseconv aspect imgb64 imgres boxshadow borderrad cron gitignore macgen ipv4 ascii placeholder binascii hexascii lorem devcode htmlpreview jsontools apitester regextest snippets
+const DEV_KEEP=new Set(`darkcoding darklessons linuxterm ubuntucmd darkwork flashcard thiepcuoi ytmovies nickgame crosshair edpi keytest logomaker pcbuild webfree dau case diff json b64 urlenc jwt hash ts regex color grad pw findrep extracturl htmlmin cssmin jsmin htmlent csvjson jsoncsv sqlfmt chmod metatag robots useragent mdprev keycode urlparse baseconv aspect imgb64 imgres boxshadow borderrad cron gitignore macgen ipv4 ascii placeholder binascii hexascii lorem devcode htmlpreview jsontools apitester regextest snippets
 xcamelcase xpascalcase xsnakecase xkebabcase xjsonsortkeys xcrc32 xhttpstatus xmimetype xrandomhex xmixcolor xlighten xsha384 xbase32enc xsemvercmp xjsonflatten xhmac256 xcssunit xcsvtomd xurlappend xipclass xurlhttps xdomainonly xcodepoints xunixdate xxorkey xrxtest xrxfindall xrxcount xrxremove xrxgroups xrxsplit xrxescape xrxcheck xrxurl xrxip xrxdate xjwtdecode xcidrrange xipint xportname xstatusclass xcurlcmd xfetchsnippet xenvtojson xcommitlint xsemverbump xbranchname xcssminify xjsonmin xjsonsize xmdtoc xurlparams xqueryencode xbase64utf8 xhexdump xhttpheaders xsqlinlist xbitcalc xmdtable2csv xfilepath xslugify xhtmlencode xhtmldecode xjsstring xcssmin xjsmin xhtmlmin xjsonvalidate xjsonkeys xjson2csv xcsv2json xxmlescape xsqlquote xmarkdownhtml xhtmltext xcssgradient xflexcenter xgridlayout xmediaquery xrobots xsitemap xuuidbulk xsha1 xsha256 xsha512 xhexencode xhexdecode xbinaryencode xbinarydecode xurlparse xqueryparse xtimestampnow xtimestampconvert xbinaryconvert xhexconvert xrgbhex xhexrgb xluminance xcontrast xbaseconvert`.split(/\s+/));
 const devIO=(ph,extra='')=>`<label class="lbl" for="dvIn">Đầu vào</label><textarea class="ta" id="dvIn" spellcheck="false" placeholder="${ph.replace(/"/g,'&quot;')}"></textarea>${extra}<label class="lbl" for="dvOut">Kết quả</label><textarea class="ta" id="dvOut" spellcheck="false" readonly style="min-height:180px"></textarea>`;
 const devRun=(fn,ids=['dvIn'])=>()=>{const run=()=>{try{$('dvOut').value=$(ids[0]).value.trim()?fn(...ids.map(i=>$(i).value)):''}catch(e){$('dvOut').value='Lỗi: '+e.message}};ids.forEach(i=>$(i).addEventListener('input',run));run()};
