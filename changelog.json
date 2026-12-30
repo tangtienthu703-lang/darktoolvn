@@ -1,4 +1,4 @@
-{
+﻿{
   "version": "1",
   "title": "DarkTool cập nhật mới",
   "changes": [
@@ -6,4 +6,9 @@
     "DarkCoding: phòng luyện code mới",
     "Bot Discord: /ticket và /taikhoan"
   ]
+}
+{
+  "version": "2",
+  "title": "DarkTool cập nhật mới",
+  "changes": ["Thêm công cụ mới", "Sửa lỗi đăng nhập"]
 }
