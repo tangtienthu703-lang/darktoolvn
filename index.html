@@ -1287,6 +1287,7 @@ html[data-accent="navy"]{--grad:linear-gradient(135deg,var(--violet),var(--blue)
       <div class="ferr" id="eLPass" data-for="lPass"></div>
       <label class="auth-check"><input type="checkbox" id="lRemember" checked><span>Ghi nhớ đăng nhập trên thiết bị này</span></label>
       <div style="text-align:right;margin:-2px 0 10px"><button type="button" class="linkbtn-s" id="forgotLink">Quên mật khẩu?</button></div>
+      <div id="tsLogin" style="margin:0 0 10px"></div>
       <button class="btn block" id="loginBtn" type="submit">Đăng nhập →</button>
     </form>
     <form id="regForm" class="hidden" novalidate>
@@ -5790,8 +5791,10 @@ async function onLogin(e){
   if(!EMAIL_OK(email))return setErr('eLUser','Nhập đúng địa chỉ email.');
   if(!p)return setErr('eLPass','Nhập mật khẩu.');
   if(!SRV.on)return emNote('Không kết nối được máy chủ DarkTool. Thử lại sau.',true);
+  if(TS_KEY&&!TSL_TOKEN){tsLogin();return emNote('Hãy đợi Cloudflare xác minh xong rồi bấm Đăng nhập lại.',true)}
   busy($('loginBtn'),true,'Đang kiểm tra...');
-  const r=await api('POST','/api/login',{email,password:p});
+  const r=await api('POST','/api/login',{email,password:p,turnstile:TSL_TOKEN});
+  TSL_TOKEN='';if(TSL_ID!==null&&window.turnstile){try{window.turnstile.reset(TSL_ID)}catch(e){}}
   busy($('loginBtn'),false,'Đăng nhập');
   if(!r.ok){
     return setErr('eLPass',r.data.error||'Sai email hoặc mật khẩu.');
@@ -5807,6 +5810,13 @@ function tsLoad(){
   return TS_LOADING;
 }
 function tsReset(){TS_TOKEN='';if(TS_ID!==null&&window.turnstile){try{window.turnstile.reset(TS_ID)}catch(e){}}}
+let TSL_TOKEN='',TSL_ID=null;
+async function tsLogin(){
+  if(!TS_KEY||TSL_ID!==null||!$('tsLogin'))return;
+  try{await tsLoad()}catch(e){emNote('Không tải được Cloudflare. Hãy kiểm tra mạng rồi thử lại.',true);return}
+  if(TSL_ID!==null)return;
+  TSL_ID=window.turnstile.render('#tsLogin',{sitekey:TS_KEY,theme:'dark',language:'vi',callback:t=>{TSL_TOKEN=t;emNote('')},'expired-callback':()=>{TSL_TOKEN=''},'error-callback':()=>{TSL_TOKEN=''}});
+}
 async function tsRender(){
   const box=$('tsBox');if(!box)return;
   if(!TS_KEY){emNote('Máy chủ chưa cấu hình Cloudflare Turnstile (TURNSTILE_SITE_KEY). Chưa thể đăng ký tài khoản.',true);return}
@@ -6806,6 +6816,7 @@ function gHandleHash(){
 async function gSetupBtn(){
   const r=await api('GET','/api/auth/config');
   TS_KEY=(r.ok&&r.data.turnstile)||'';
+  tsLogin();
   const on=!!(r.ok&&r.data.google);GOOGLE_ON=on;
   const special=!$('forgotForm').classList.contains('hidden')||!$('resetForm').classList.contains('hidden');
   ['googleWrap','googleBtn'].forEach(id=>{const el=$(id);if(el)el.style.display=on&&!special?'':'none'});
