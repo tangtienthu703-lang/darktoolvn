@@ -12219,6 +12219,33 @@ html[data-theme="light"] .rm-wrap .inp{background:#fbf8f1}
   .rm-wrap .rm-panel{border-radius:20px;padding:14px}
 }
 </style>
+
+<style id="uiPolish">
+/* ===== Tinh chỉnh giao diện: chữ dễ đọc, trạng thái nút và ô nhập rõ, chuyển động êm, áp dụng mọi chủ đề ===== */
+html{-webkit-font-smoothing:antialiased;text-size-adjust:100%}
+body{font-family:'Be Vietnam Pro',system-ui,-apple-system,'Segoe UI',sans-serif;line-height:1.6;letter-spacing:.005em;text-rendering:optimizeLegibility}
+h1,h2,h3{text-wrap:balance;letter-spacing:-.015em}
+p{text-wrap:pretty}
+html:not([data-theme="light"]){--faint:#6e7aa3}
+::selection{background:rgba(var(--vr),.38);color:#fff}
+:focus-visible{outline:2px solid rgba(var(--vr),.85);outline-offset:2px;border-radius:8px}
+.card{transition:border-color .25s ease,box-shadow .25s ease}
+.card:hover{border-color:rgba(var(--vr),.22)}
+.btn{transition:filter .2s ease,transform .15s ease,box-shadow .2s ease,opacity .2s ease}
+.btn:hover:not(:disabled){filter:brightness(1.1);box-shadow:0 12px 28px -12px rgba(var(--vr),.9)}
+.btn:active:not(:disabled){transform:translateY(1px) scale(.985)}
+.btn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+.btn-ghost:hover:not(:disabled){background:rgba(var(--vr),.1);border-color:rgba(var(--vr),.35)}
+.inp{transition:border-color .2s ease,box-shadow .2s ease,background-color .2s ease}
+.inp::placeholder{color:var(--faint);opacity:1}
+.inp:hover{border-color:rgba(var(--vr),.28)}
+.inp:focus{outline:none;border-color:rgba(var(--vr),.7);box-shadow:0 0 0 4px rgba(var(--vr),.16)}
+.hint{line-height:1.6}
+#view>*{animation:apIn .42s cubic-bezier(.2,.7,.2,1) backwards}
+@keyframes apIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+*{scrollbar-width:thin;scrollbar-color:rgba(var(--vr),.35) transparent}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+</style>
 </body>
 </html>
 
