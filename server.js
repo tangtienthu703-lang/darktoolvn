@@ -706,15 +706,33 @@ const ROOM_MEDIA_DIR = path.join(path.dirname(DATA_FILE), 'room-media');
 const ROOM_MEDIA_RE = /^\/api\/rooms\/([\w-]+)\/media\/([a-f0-9]{32})$/;
 const ROOM_MEDIA_TEXT = /^\[\[media:(img|aud):([a-f0-9]{32})\]\]$/;
 const ROOM_KEY_TTL = 12 * 3600e3;
-const roomGrants = new Map(); // "phòng|người" -> hạn: người đã nhập đúng mật khẩu
-const roomKeys = new Map();   // khóa mở kênh sự kiện của phòng khóa -> { room, exp }
 const roomMediaHits = new Map(), roomJoinHits = new Map();
 const roomLocked = r => !!(r && r.pw);
+// Quyền vào phòng khóa lưu trong db để không mất khi máy chủ khởi động lại
+const roomGrantOf = (id, me) => ((db.roomGrants || {})[id + '|' + me] || 0);
+function roomGrantSet(id, me) {
+  db.roomGrants = db.roomGrants || {};
+  const now = Date.now();
+  for (const k of Object.keys(db.roomGrants)) if (db.roomGrants[k] < now) delete db.roomGrants[k];
+  db.roomGrants[id + '|' + me] = now + ROOM_KEY_TTL;
+}
 function roomCanEnter(me, r) {
   if (!roomLocked(r)) return true;
   if (!me) return false;
   if (isAdmin(me)) return true;
-  return (roomGrants.get(r.id + '|' + me) || 0) > Date.now();
+  return roomGrantOf(r.id, me) > Date.now();
+}
+// Khóa mở kênh sự kiện: ký bằng db.secret nên vẫn kiểm tra được sau khi khởi động lại
+function roomKeyMake(id) {
+  const body = Buffer.from(JSON.stringify({ r: id, e: Date.now() + ROOM_KEY_TTL })).toString('base64url');
+  return body + '.' + crypto.createHmac('sha256', db.secret).update('room|' + body).digest('base64url');
+}
+function roomKeyOk(key, id) {
+  const [body, sig] = String(key || '').split('.');
+  if (!body || !sig) return false;
+  const good = crypto.createHmac('sha256', db.secret).update('room|' + body).digest('base64url');
+  if (sig.length !== good.length || !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(good))) return false;
+  try { const d = JSON.parse(Buffer.from(body, 'base64url').toString()); return d.r === id && d.e > Date.now(); } catch (e) { return false; }
 }
 // Số người đang có mặt trong phòng (trừ `except`), tính theo heartbeat còn hạn
 function roomFreshCount(id, except) {
@@ -1424,7 +1442,7 @@ async function handleApi(req, res, url) {
   if (m === 'GET' && /^\/api\/rooms\/[\w-]+\/events$/.test(p)) {
     const id = roomIdOf(p), r = db.rooms[id];
     if (!r) return fail(res, 404, 'Không tìm thấy phòng.');
-    if (roomLocked(r)) { const kk = roomKeys.get(url.searchParams.get('k') || ''); if (!kk || kk.room !== id || kk.exp < Date.now()) return fail(res, 403, 'Phòng có mật khẩu. Hãy nhập mật khẩu trước.'); }
+    if (roomLocked(r) && !roomKeyOk(url.searchParams.get('k'), id)) return fail(res, 403, 'Phòng có mật khẩu. Hãy nhập mật khẩu trước.');
     res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
     if (!roomClients.has(id)) roomClients.set(id, new Set());
     roomClients.get(id).add(res);
@@ -1506,11 +1524,8 @@ async function handleApi(req, res, url) {
       const here = !!cur && Date.now() - cur < PRESENCE_TTL;
       if (!here && roomFreshCount(id, me) >= r.capacity) return fail(res, 409, 'Phòng đã đủ ' + r.capacity + ' người.');
     }
-    roomGrants.set(id + '|' + me, Date.now() + ROOM_KEY_TTL);
-    const token = crypto.randomBytes(24).toString('base64url');
-    roomKeys.set(token, { room: id, exp: Date.now() + ROOM_KEY_TTL });
-    for (const [t, v] of roomKeys) if (v.exp < Date.now()) roomKeys.delete(t);
-    return send(res, 200, { ok: true, key: token });
+    roomGrantSet(id, me); save();
+    return send(res, 200, { ok: true, key: roomKeyMake(id) });
   }
   // ----- Giao diện phòng (chỉ admin) -----
   if (m === 'POST' && /^\/api\/rooms\/[\w-]+\/settings$/.test(p)) {
@@ -1604,8 +1619,7 @@ async function handleApi(req, res, url) {
     const set = roomClients.get(id);
     roomClients.delete(id);
     if (set) for (const client of set) { try { client.write('data: ' + JSON.stringify({ deleted: true }) + '\n\n'); client.end(); } catch (e) { /* đã đóng */ } }
-    for (const k of [...roomGrants.keys()]) if (k.startsWith(id + '|')) roomGrants.delete(k);
-    for (const [t, v] of roomKeys) if (v.room === id) roomKeys.delete(t);
+    if (db.roomGrants) for (const k of Object.keys(db.roomGrants)) if (k.startsWith(id + '|')) delete db.roomGrants[k];
     save();
     return send(res, 200, { ok: true });
   }

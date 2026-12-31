@@ -8347,7 +8347,7 @@ function rmOpen(id){if(RMS.sess===id&&RMS.es)return rmReattach();if(gateRoom(id)
   RMS.id=id;RMS.state=null;RMS.sess=id;
   rmShell();
   RMS.es=new EventSource('/api/rooms/'+encodeURIComponent(id)+'/events'+(RMS.keys&&RMS.keys[id]?'?k='+encodeURIComponent(RMS.keys[id]):''));
-  RMS.es.onmessage=ev=>{if(RMS.id!==id)return;try{const d=JSON.parse(ev.data);if(d.deleted)return rmGone(id,'Phòng này đã bị xóa.',false);RMS.state=d;RMS.recvAt=Date.now();rmSchedule()}catch(e){}};
+  RMS.es.onerror=()=>{if(RMS.id!==id||!RMS.es||RMS.es.readyState!==2||!rmRoomOf(id).locked)return;const now=Date.now();if(now-(RMS.regAt||0)<5000)return;RMS.regAt=now;if(RMS.keys)delete RMS.keys[id];rmStop();rmOpen(id)};RMS.es.onmessage=ev=>{if(RMS.id!==id)return;try{const d=JSON.parse(ev.data);if(d.deleted)return rmGone(id,'Phòng này đã bị xóa.',false);RMS.state=d;RMS.recvAt=Date.now();rmSchedule()}catch(e){}};
   
   RMS.tick=setInterval(rmTick,500);
   RMS.prevPeople=null;rmPing();RMS.presence=setInterval(rmPing,20000);
