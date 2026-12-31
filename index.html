@@ -8042,12 +8042,12 @@ async function rmList(){
   if(!$('rmRoot'))return;
   const rooms=(r.ok&&r.data&&r.data.rooms)||[];
   RMS.n=rooms.length;RMS.rooms=rooms;
-  box.innerHTML='<div class="rm-rail">'+rooms.map(x=>'<button class="rm-card'+(x.id===RMS.id?' on':'')+'" type="button" data-rm-open="'+esc(x.id)+'">'+rmCardInner(x)+'</button>').join('')+(RMS.isAdmin?'<div class="rm-card rm-new"><b>Tạo phòng mới</b><input class="inp" id="rmName" maxlength="40" placeholder="Tên phòng (ít nhất 2 ký tự)"><input class="inp" id="rmPass" type="password" maxlength="40" placeholder="Mật khẩu (để trống nếu không cần)"><input class="inp" id="rmCap" type="number" min="3" max="100" value="10" aria-label="Số người tối đa, tối thiểu 3"><select class="inp" id="rmTheme" aria-label="Giao diện phòng">'+rmThemeOpts('gold')+'</select><button class="rm-b pri" type="button" data-rm-act="create">Tạo phòng</button></div>':'')+'</div>'+RM_SOUND()+'<div id="rmMain"></div>';
+  box.innerHTML='<div class="rm-rail">'+rooms.map(x=>'<button class="rm-card'+(x.id===RMS.id?' on':'')+'" type="button" data-rm-open="'+esc(x.id)+'">'+rmCardInner(x)+'</button>').join('')+(getTok()?'<div class="rm-card rm-new"><b>Tạo phòng mới</b><input class="inp" id="rmName" maxlength="40" placeholder="Tên phòng (ít nhất 2 ký tự)"><input class="inp" id="rmPass" type="password" maxlength="40" placeholder="Mật khẩu (để trống nếu không cần)"><input class="inp" id="rmCap" type="number" min="3" max="100" value="10" aria-label="Số người tối đa, tối thiểu 3"><select class="inp" id="rmTheme" aria-label="Giao diện phòng">'+rmThemeOpts('gold')+'</select><button class="rm-b pri" type="button" data-rm-act="create">Tạo phòng</button></div>':'')+'</div>'+RM_SOUND()+'<div id="rmMain"></div>';
   if(RMS.id)rmOpen(RMS.id);else rmNoRoom();
 }
 function rmNoRoom(){
   const main=$('rmMain');if(!main)return;
-  main.innerHTML='<div class="rm-none big">'+RM_IC.note+'<b>'+(RMS.n?'Chọn một phòng để vào nghe':'Chưa có phòng nào đang mở')+'</b><span>'+(RMS.n?'Bấm vào một phòng ở trên để nghe nhạc cùng mọi người.':(RMS.isAdmin?'Hãy tạo phòng đầu tiên ở thẻ phía trên.':'Quản trị viên sẽ mở phòng sớm thôi. Quay lại sau nhé.'))+'</span></div>';
+  main.innerHTML='<div class="rm-none big">'+RM_IC.note+'<b>'+(RMS.n?'Chọn một phòng để vào nghe':'Chưa có phòng nào đang mở')+'</b><span>'+(RMS.n?'Bấm vào một phòng ở trên để nghe nhạc cùng mọi người.':(getTok()?'Hãy tạo phòng đầu tiên ở thẻ phía trên.':'Đăng nhập để tạo phòng hoặc vào phòng đang mở.'))+'</span></div>';
 }
 function rmShell(){
   const main=$('rmMain');if(!main)return;
@@ -8155,7 +8155,7 @@ function rmSync(){
 }
 /* ===== Chat phòng nghe: emoji, dán ảnh, gửi ảnh, tin nhắn thoại ===== */
 RM_IC.img=RM_SV('<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/>');
-const RM_EMO=['😀','😂','🥰','😎','🤔','😭','😡','😴','🤩','🥳','👍','👏','🙏','🙌','💪','🔥','❤️','✨','🎉','🎵','🎧','🎬','🍿','☕','🌙','⭐','💯','🚀','🌈','🍀','🐱','🐶'];
+const RM_EMO=["😀", "😃", "😄", "😁", "😆", "😅", "🤣", "😂", "🙂", "😉", "😊", "😇", "🥰", "😍", "🤩", "😘", "😋", "😛", "😜", "🤪", "😝", "🤑", "🤗", "🤭", "🤫", "🤔", "🤐", "🤨", "😐", "😑", "😶", "😏", "😒", "🙄", "😬", "🤥", "😌", "😔", "😪", "🤤", "😴", "😷", "🤒", "🤕", "🤢", "🤮", "🤧", "🥵", "🥶", "🥴", "😵", "🤯", "🤠", "🥳", "😎", "🤓", "🧐", "😕", "😟", "🙁", "😮", "😯", "😲", "😳", "🥺", "😦", "😧", "😨", "😰", "😥", "😢", "😭", "😱", "😖", "😣", "😞", "😓", "😩", "😫", "🥱", "😤", "😡", "😠", "🤬", "😈", "👿", "💀", "💩", "🤡", "👻", "👽", "🤖", "😺", "😸", "😻", "😽", "🙀", "😿", "😾", "🙈", "🙉", "🙊", "💋", "💌", "💘", "💝", "💖", "💗", "💓", "💞", "💕", "💟", "💔", "❤️", "🧡", "💛", "💚", "💙", "💜", "🤎", "🖤", "🤍", "💯", "💢", "💥", "💫", "💦", "💨", "💤", "✨", "👍", "👎", "👏", "🙌", "🙏", "🤝", "💪", "👊", "✌️", "🤞", "🤟", "🤘", "👌", "🤌", "🤏", "👈", "👉", "👆", "👇", "☝️", "✋", "🤚", "🖐️", "🖖", "👋", "🤙", "💅", "🤳", "👀", "🧠", "🐶", "🐱", "🐭", "🐹", "🐰", "🦊", "🐻", "🐼", "🐨", "🐯", "🦁", "🐮", "🐷", "🐸", "🦉", "🐦", "🐢", "🐍", "🐙", "🐬", "🐳", "🦄", "🐝", "🐛", "🌸", "🌹", "🌻", "🍀", "🌈", "🌙", "🔥", "🎉", "🎵", "🎧", "🎬", "🍿", "☕", "⭐", "🚀", "🌳"];
 const RMREC={rec:null,timer:null,t0:0,discard:false};
 function rmEmoji(){const box=$('rmEpick');if(!box)return;if(!box.hidden){box.hidden=true;return}box.innerHTML=RM_EMO.map(e=>'<button type="button" data-rm-emo="'+e+'">'+e+'</button>').join('');box.hidden=false}
 function rmInsert(s){const inp=$('rmChatIn');if(!inp||inp.disabled)return;const v=inp.value,a=inp.selectionStart==null?v.length:inp.selectionStart,b=inp.selectionEnd==null?a:inp.selectionEnd,nv=(v.slice(0,a)+s+v.slice(b)).slice(0,200),pos=Math.min(a+s.length,nv.length);inp.value=nv;inp.focus();inp.setSelectionRange(pos,pos)}
@@ -12060,7 +12060,7 @@ html[data-theme="light"] .rm-wrap .inp{background:#fbf8f1}
 .rm-tool:disabled{opacity:.4;cursor:not-allowed}
 .rm-tool.rec{background:#e11d48;border-color:#e11d48;color:#fff;animation:rmpulse 1.1s ease-in-out infinite}
 @keyframes rmpulse{50%{box-shadow:0 0 0 7px rgba(225,29,72,.22)}}
-.rm-epick{display:grid;grid-template-columns:repeat(auto-fill,minmax(38px,1fr));gap:4px;max-height:160px;overflow:auto;margin-top:12px;padding:8px;border-radius:16px;border:1px solid var(--border);background:var(--surface-hi)}
+.rm-epick{display:grid;grid-template-columns:repeat(auto-fill,minmax(38px,1fr));gap:4px;max-height:260px;overflow:auto;margin-top:12px;padding:8px;border-radius:16px;border:1px solid var(--border);background:var(--surface-hi)}
 .rm-epick[hidden]{display:none}
 .rm-epick button{height:38px;border:0;border-radius:10px;background:transparent;font-size:20px;cursor:pointer}
 .rm-epick button:hover{background:var(--gold-soft)}

@@ -699,6 +699,7 @@ setInterval(presenceSweep, 15000).unref();
 // ---------- Phòng nghe: mật khẩu, sức chứa, giao diện, ảnh và voice ----------
 const ROOM_THEMES = ['gold', 'ocean', 'rose', 'emerald', 'violet', 'crimson'];
 const ROOM_CAP_MIN = 3, ROOM_CAP_MAX = 100, ROOM_CAP_DEFAULT = 10;
+const ROOM_MEMBER_MAX = Number(process.env.ROOM_MEMBER_MAX) > 0 ? Math.floor(Number(process.env.ROOM_MEMBER_MAX)) : 5; // mỗi thành viên tối đa số phòng tự tạo (admin không giới hạn)
 const ROOM_AUDIO_MAX = 3 * 1048576; // ghi âm tối đa 3 MB
 const ROOM_IMG_MAX = (() => { const n = Number(process.env.ROOM_IMG_MAX_MB); return Number.isFinite(n) && n > 0 ? Math.floor(n * 1048576) : 0; })(); // 0 = không giới hạn ảnh
 const ROOM_MEDIA_DIR = path.join(path.dirname(DATA_FILE), 'room-media');
@@ -1405,7 +1406,8 @@ async function handleApi(req, res, url) {
   }
   if (m === 'POST' && p === '/api/rooms') {
     const me = authUser(req);
-    if (!me || !isAdmin(me)) return fail(res, 403, 'Chỉ quản trị viên mới tạo được phòng.');
+    if (!me) return fail(res, 401, 'Cần đăng nhập để tạo phòng.');
+    if (!isAdmin(me) && Object.values(db.rooms).filter(x => x.createdBy === me).length >= ROOM_MEMBER_MAX) return fail(res, 403, 'Mỗi thành viên tối đa ' + ROOM_MEMBER_MAX + ' phòng. Hãy nhờ quản trị viên xóa bớt.');
     const b = await readBody(req);
     const name = clean(b.name, 40);
     if (name.length < 2) return fail(res, 400, 'Tên phòng cần ít nhất 2 ký tự.');
