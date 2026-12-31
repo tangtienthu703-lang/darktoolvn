@@ -11,7 +11,7 @@ const HOST = '0.0.0.0';
 
 const DIR = __dirname;
 const DATA_FILE = process.env.DATA_FILE || path.join(DIR, 'data.json');
-const PUBLIC_FILES = { '/': 'index.html', '/index.html': 'index.html', '/privacy.html': 'privacy.html', '/music.mp3': 'music.mp3', '/site-config.json': 'site-config.json' };
+const PUBLIC_FILES = { '/': 'index.html', '/index.html': 'index.html', '/privacy.html': 'privacy.html', '/music.mp3': 'music.mp3', '/site-config.json': 'site-config.json', '/chuyen-anh-png': 'chuyen-anh-png.html' };
 const MIME = { '.html': 'text/html; charset=utf-8', '.mp3': 'audio/mpeg', '.json': 'application/json; charset=utf-8' };
 const CATEGORIES = ['tool', 'upgrade', 'ux', 'bug', 'idea'];
 const TOKEN_DAYS = 30;
@@ -1622,6 +1622,23 @@ async function handleApi(req, res, url) {
     if (db.roomGrants) for (const k of Object.keys(db.roomGrants)) if (k.startsWith(id + '|')) delete db.roomGrants[k];
     save();
     return send(res, 200, { ok: true });
+  }
+  // ----- Tool chuyển ảnh sang PNG: tải ảnh từ link hộ trình duyệt (tránh lỗi CORS) -----
+  if (m === 'GET' && p === '/api/img-proxy') {
+    const me = authUser(req);
+    if (!me) return fail(res, 401, 'Cần đăng nhập để tải ảnh từ link.');
+    if (!rateOk(imgProxyHits, me, 30, 60000)) return fail(res, 429, 'Tải ảnh quá nhanh, chờ một phút rồi thử lại.');
+    const raw = String(url.searchParams.get('url') || '').trim().slice(0, 2000);
+    try {
+      const out = await imgFetch(raw, 3);
+      res.writeHead(200, { 'Content-Type': out.type, 'Content-Length': out.body.length, 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' });
+      return res.end(out.body);
+    } catch (e) {
+      const msgs = { BAD_URL: 'Địa chỉ ảnh không hợp lệ.', NOT_IMAGE: 'Liên kết này không phải ảnh.', TOO_LARGE: 'Ảnh quá lớn (tối đa 25 MB).', TIMEOUT: 'Máy chủ ảnh phản hồi quá chậm, thử lại sau.', TOO_MANY_REDIRECTS: 'Liên kết chuyển hướng quá nhiều lần.' };
+      let why = msgs[e.message] || 'Không tải được ảnh từ địa chỉ này.';
+      if (/^HTTP_/.test(e.message)) why = 'Máy chủ ảnh trả về lỗi ' + e.message.slice(5) + '.';
+      return fail(res, 422, why);
+    }
   }
   // ----- Danh sách người trong phòng -----
   if (m === 'POST' && /^\/api\/rooms\/[\w-]+\/presence$/.test(p)) {
@@ -3498,6 +3515,68 @@ const PROXY_HOPS = envNum('TRUST_PROXY_HOPS', 1, 0);
 const shield = { ips: new Map(), blocked: 0, banned: 0, since: Date.now() };
 
 // IP thật của người dùng. Nếu không lấy đúng IP thì mọi người sẽ bị tính chung một IP của proxy.
+// ---------- Tool chuyển ảnh sang PNG: máy chủ tải ảnh hộ, trình duyệt tự chuyển sang PNG ----------
+const imgDns = require('dns');
+const imgNet = require('net');
+const IMG_PROXY_MAX = 25 * 1048576;
+const IMG_PROXY_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/bmp', 'image/avif'];
+const imgProxyHits = new Map();
+// Chặn địa chỉ nội bộ (localhost, mạng LAN, 169.254...) để không bị lợi dụng dò mạng nội bộ
+function imgIpBlocked(ip) {
+  const v4 = /^(\d+)\.(\d+)\.(\d+)\.(\d+)$/.exec(ip);
+  if (v4) {
+    const a = +v4[1], b = +v4[2];
+    return a === 0 || a === 10 || a === 127 || a >= 224 ||
+      (a === 100 && b >= 64 && b <= 127) || (a === 169 && b === 254) ||
+      (a === 172 && b >= 16 && b <= 31) || (a === 192 && (b === 168 || b === 0)) ||
+      (a === 198 && (b === 18 || b === 19));
+  }
+  const v6 = String(ip).toLowerCase();
+  if (v6.startsWith('::ffff:') && /^[\d.]+$/.test(v6.slice(7))) return imgIpBlocked(v6.slice(7));
+  return v6 === '::' || v6 === '::1' || /^f[cd]/.test(v6) || /^fe[89ab]/.test(v6) || v6.startsWith('ff') || v6.startsWith('::ffff:');
+}
+// Kiểm tra IP ngay lúc kết nối, nên đổi DNS giữa chừng cũng không vượt qua được
+function imgSafeLookup(host, opts, cb) {
+  imgDns.lookup(host, { all: true, family: (opts && opts.family) || 0 }, (err, list) => {
+    if (err) return cb(err);
+    if (!list.length || list.some(x => imgIpBlocked(x.address))) { const e = new Error('BLOCKED'); e.code = 'BLOCKED'; return cb(e); }
+    if (opts && opts.all) return cb(null, list);
+    cb(null, list[0].address, list[0].family);
+  });
+}
+function imgFetch(target, left) {
+  return new Promise((resolve, reject) => {
+    let u;
+    try { u = new URL(target); } catch (e) { return reject(new Error('BAD_URL')); }
+    if (!/^https?:$/.test(u.protocol)) return reject(new Error('BAD_URL'));
+    // Địa chỉ IP viết thẳng trong link không đi qua DNS nên phải kiểm tra ở đây
+    const host = u.hostname.replace(/^\[|\]$/g, '');
+    if (imgNet.isIP(host) && imgIpBlocked(host)) { const e = new Error('BLOCKED'); e.code = 'BLOCKED'; return reject(e); }
+    const lib = u.protocol === 'https:' ? require('https') : require('http');
+    const up = lib.request(u, { method: 'GET', lookup: imgSafeLookup, headers: { 'User-Agent': 'DARKTOOL-ImgTool/1.0', Accept: 'image/*' } }, rs => {
+      const st = rs.statusCode || 0;
+      if (st >= 300 && st < 400 && rs.headers.location) {
+        rs.resume();
+        if (left <= 0) return reject(new Error('TOO_MANY_REDIRECTS'));
+        let next;
+        try { next = new URL(rs.headers.location, u).toString(); } catch (e) { return reject(new Error('BAD_URL')); }
+        return imgFetch(next, left - 1).then(resolve, reject);
+      }
+      if (st !== 200) { rs.resume(); return reject(new Error('HTTP_' + st)); }
+      const type = String(rs.headers['content-type'] || '').split(';')[0].trim().toLowerCase();
+      if (!IMG_PROXY_TYPES.includes(type)) { rs.resume(); return reject(new Error('NOT_IMAGE')); }
+      const len = Number(rs.headers['content-length']);
+      if (len && len > IMG_PROXY_MAX) { rs.resume(); return reject(new Error('TOO_LARGE')); }
+      const chunks = []; let size = 0;
+      rs.on('data', c => { size += c.length; if (size > IMG_PROXY_MAX) { rs.destroy(); reject(new Error('TOO_LARGE')); } else chunks.push(c); });
+      rs.on('end', () => { if (size <= IMG_PROXY_MAX) resolve({ type, body: Buffer.concat(chunks) }); });
+      rs.on('error', reject);
+    });
+    up.setTimeout(15000, () => up.destroy(new Error('TIMEOUT')));
+    up.on('error', reject);
+    up.end();
+  });
+}
 function clientIP(req) {
   if (TRUST_CF) {
     const cf = String(req.headers['cf-connecting-ip'] || '').trim();

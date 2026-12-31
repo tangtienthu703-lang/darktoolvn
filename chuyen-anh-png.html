@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chuyển ảnh sang PNG · DARKTOOL</title>
+<style>
+:root{color-scheme:dark;--bg:#0b0d14;--card:#141826;--line:#2a3048;--text:#e6e9f5;--muted:#8a93b2;--acc:#8b5cf6;--ok:#34d399;--err:#fb7185}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;justify-content:center;padding:32px 16px}
+main{width:min(720px,100%)}
+h1{font-size:26px;margin:0 0 6px}
+.sub{color:var(--muted);margin:0 0 24px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;margin-bottom:16px}
+.card h2{font-size:16px;margin:0 0 12px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+input[type=url]{flex:1;min-width:0;padding:11px 14px;border-radius:12px;border:1px solid var(--line);background:#0e1220;color:var(--text);font:inherit}
+button,.btn{padding:11px 16px;border-radius:12px;border:0;background:var(--acc);color:#fff;font:inherit;font-weight:600;cursor:pointer;text-decoration:none;display:inline-block}
+button:disabled{opacity:.5;cursor:not-allowed}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--text)}
+.drop{margin-top:12px;border:1px dashed var(--line);border-radius:14px;padding:16px;text-align:center;color:var(--muted)}
+.drop input{margin-top:8px;color:var(--text)}
+.note{color:var(--muted);font-size:13px;margin:12px 0 0}
+.prev{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+@media(max-width:560px){.prev{grid-template-columns:1fr}}
+.label{font-size:12px;color:var(--muted);margin:0 0 6px}
+.box{border:1px solid var(--line);border-radius:14px;background:#0e1220;min-height:160px;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:8px}
+.box img{max-width:100%;max-height:360px;display:block}
+.box span{color:var(--muted);font-size:13px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+#msg{margin-top:14px;font-size:14px;min-height:20px}
+#msg.err{color:var(--err)}
+#msg.ok{color:var(--ok)}
+a{color:#c4b5fd}
+</style>
+</head>
+<body>
+<main>
+<h1>Chuyển ảnh sang PNG</h1>
+<p class="sub">Dán link ảnh hoặc chọn ảnh từ máy, rồi tải về file .png.</p>
+
+<section class="card">
+  <h2>1. Chọn ảnh</h2>
+  <div class="row">
+    <input type="url" id="url" placeholder="https://... (dán link ảnh)" autocomplete="off">
+    <button id="btnUrl" type="button">Lấy ảnh từ link</button>
+  </div>
+  <div class="drop">
+    Hoặc chọn ảnh từ máy (JPG, WEBP, GIF, BMP, AVIF, PNG)
+    <div><input type="file" id="file" accept="image/*"></div>
+  </div>
+  <p class="note">Lấy ảnh từ link cần đăng nhập DARKTOOL. Chọn ảnh từ máy thì không cần đăng nhập. <a href="/">Mở trang chính</a></p>
+  <div class="prev">
+    <div><div class="label">Ảnh gốc</div><div class="box" id="srcBox"><span>Chưa có ảnh</span></div></div>
+    <div><div class="label">Kết quả PNG</div><div class="box" id="outBox"><span>Chưa chuyển</span></div></div>
+  </div>
+</section>
+
+<section class="card">
+  <h2>2. Chuyển và tải về</h2>
+  <div class="bar">
+    <button id="btnConv" type="button" disabled>Chuyển sang PNG</button>
+    <a id="dl" class="btn ghost" hidden download="anh.png">Tải file .png</a>
+  </div>
+  <div id="msg" role="status"></div>
+</section>
+</main>
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  let srcUrl = '', srcName = '', outUrl = '', busy = false;
+
+  function token() {
+    try { const v = localStorage.getItem('dtos.darktool_token_v1'); if (v) { const t = JSON.parse(v); if (t) return t; } } catch (e) {}
+    return sessionStorage.getItem('darktool_token_tab') || '';
+  }
+  function msg(text, err) { const m = $('msg'); m.textContent = text; m.className = err ? 'err' : 'ok'; }
+  function setBusy(on, text) {
+    busy = on;
+    $('btnUrl').disabled = on;
+    $('btnConv').disabled = on || !srcUrl;
+    if (text) msg(text);
+  }
+  function showIn(boxId, url, alt) {
+    const box = $(boxId);
+    box.innerHTML = '';
+    if (!url) { box.innerHTML = '<span>Chưa có ảnh</span>'; return; }
+    const im = new Image();
+    im.alt = alt;
+    im.src = url;
+    box.appendChild(im);
+  }
+  function loadBlob(blob, name) {
+    if (srcUrl) URL.revokeObjectURL(srcUrl);
+    if (outUrl) { URL.revokeObjectURL(outUrl); outUrl = ''; }
+    $('dl').hidden = true;
+    srcUrl = URL.createObjectURL(blob);
+    srcName = name || 'anh';
+    showIn('srcBox', srcUrl, 'Ảnh gốc');
+    showIn('outBox', '', '');
+    msg('Đã nạp ảnh. Bấm "Chuyển sang PNG".');
+  }
+
+  async function fromUrl() {
+    if (busy) return;
+    const u = $('url').value.trim();
+    if (!u) return msg('Dán link ảnh trước.', true);
+    const tok = token();
+    if (!tok) return msg('Chưa đăng nhập DARKTOOL. Hãy đăng nhập ở trang chính rồi quay lại, hoặc chọn ảnh từ máy.', true);
+    setBusy(true, 'Đang tải ảnh từ link...');
+    try {
+      const r = await fetch('/api/img-proxy?url=' + encodeURIComponent(u), { headers: { Authorization: 'Bearer ' + tok } });
+      if (!r.ok) {
+        let t = 'Không tải được ảnh.';
+        try { t = (await r.json()).error || t; } catch (e) {}
+        throw new Error(t);
+      }
+      const blob = await r.blob();
+      let name = 'anh';
+      try { name = decodeURIComponent(new URL(u).pathname.split('/').pop() || '').replace(/\.[^.]+$/, '') || 'anh'; } catch (e) {}
+      loadBlob(blob, name);
+    } catch (e) {
+      msg(e.message || 'Lỗi không xác định.', true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  $('file').addEventListener('change', e => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    if (!/^image\//.test(f.type)) return msg('File này không phải ảnh.', true);
+    loadBlob(f, f.name.replace(/\.[^.]+$/, ''));
+  });
+
+  async function convert() {
+    if (busy || !srcUrl) return;
+    setBusy(true, 'Đang chuyển sang PNG...');
+    try {
+      const img = new Image();
+      img.src = srcUrl;
+      await img.decode();
+      const w = img.naturalWidth, h = img.naturalHeight;
+      if (!w || !h) throw new Error('Không đọc được kích thước ảnh.');
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      c.getContext('2d').drawImage(img, 0, 0);
+      const blob = await new Promise(res => c.toBlob(res, 'image/png'));
+      if (!blob) throw new Error('Ảnh quá lớn, trình duyệt không xuất được PNG.');
+      if (outUrl) URL.revokeObjectURL(outUrl);
+      outUrl = URL.createObjectURL(blob);
+      showIn('outBox', outUrl, 'Kết quả PNG');
+      const a = $('dl');
+      a.href = outUrl;
+      a.download = (srcName || 'anh') + '.png';
+      a.hidden = false;
+      msg('Đã chuyển sang PNG: ' + w + '×' + h + ' px.');
+    } catch (e) {
+      msg(e.message || 'Trình duyệt không đọc được ảnh này.', true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  $('btnUrl').addEventListener('click', fromUrl);
+  $('url').addEventListener('keydown', e => { if (e.key === 'Enter') fromUrl(); });
+  $('btnConv').addEventListener('click', convert);
+})();
+</script>
+</body>
+</html>
