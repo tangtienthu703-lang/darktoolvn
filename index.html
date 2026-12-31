@@ -1066,11 +1066,7 @@ html[data-accent="pinkneon"][data-theme="light"]{--bg:#fff4f9;--bg2:#ffe6f1;--su
 .ns-plan{display:grid;gap:6px;padding:12px;border-radius:14px;border:1px solid var(--border);background:var(--surface-solid)}
 .ns-plan.on{border-color:rgba(var(--vr),.7)}
 .auth-stack{margin:auto;display:flex;flex-direction:column;align-items:center;gap:18px;width:100%;max-width:1040px}
-.guest-chat{width:100%;max-width:560px;display:grid;gap:8px}
-@media (min-width:1024px){.auth-stack{flex-direction:row;justify-content:center;gap:32px}.guest-chat{width:min(520px,44vw);max-width:none}}
-.guest-chat-head{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;padding:0 4px}
-.guest-chat-head small{color:var(--muted)}
-.guest-chat-list{height:300px;min-height:0}
+@media (min-width:1024px){.auth-stack{flex-direction:row;justify-content:center;gap:32px}}
 /* DarkTool OS (phạm vi .dos) */
 .dos{--bg:#09090b;--p:#111115;--p2:#18181b;--b:#27272a;--t:#e4e4e7;--m:#a1a1aa;--a:#8b5cf6;--c:#22d3ee;--ok:#34d399;--bad:#fb7185}
 .dos *{box-sizing:border-box}
@@ -1342,10 +1338,6 @@ html[data-accent="navy"]{--grad:linear-gradient(135deg,var(--violet),var(--blue)
     </details></div>
   </div>
 </div>
-  <div class="guest-chat" id="guestChatCard">
-    <div class="guest-chat-head"><b>Chat chung</b><small>Xem tin nhắn không cần đăng nhập. Đăng nhập để tham gia trò chuyện.</small></div>
-    <section class="card chat-card"><div class="chat-list guest-chat-list" id="guestChatList"><div class="chat-empty">Đang tải tin nhắn...</div></div></section>
-  </div>
 </div>
 </section>
 
@@ -5881,10 +5873,9 @@ function logout(){localStorage.removeItem(SESSION_KEY);store.set(TOKEN_KEY,'');s
 function showAuth(){
   setTimeout(wcMaintCheck,0);
   $('app').classList.add('hidden');$('auth').classList.remove('hidden');
-  ['lPass','rPass','rPass2'].forEach(i=>$(i).value='');authTab(true);emApplyFlag();if(RESET_TOK)authSpecial('reset');startGuestChat();
+  ['lPass','rPass','rPass2'].forEach(i=>$(i).value='');authTab(true);emApplyFlag();if(RESET_TOK)authSpecial('reset');
 }
 function showApp(){
-  clearInterval(guestChatTimer);
   $('auth').classList.add('hidden');$('app').classList.remove('hidden');
   sbAvatarRender();
   applyCollapse(!!store.get(COLLAPSE_KEY,false));
@@ -7184,22 +7175,6 @@ function renderChat(list,boxId){
   box.innerHTML=list.length?list.map(x=>`<div class="chat-msg${x.author===me?' mine':''}${x.frame?' '+x.frame:''}"><div class="chat-meta"><b>${uLink(x.author,x.author)}</b><small>${chatTime(x.t)}</small>${canDel?`<button class="chat-del" data-cdel="${esc(x.id)}" type="button" title="Xóa tin nhắn" aria-label="Xóa tin nhắn">✕</button>`:''}</div>${x.file?chatFileBody(x.file):chatBody(x.text,x.txt)}</div>`).join(''):'<div class="chat-empty">Chưa có tin nhắn nào. Hãy là người đầu tiên lên tiếng!</div>';
   if(atBottom||chatForceBottom)box.scrollTop=box.scrollHeight;
   chatForceBottom=false;
-}
-let guestChatTimer=null;
-async function guestChatPoll(){
-  if(!$('guestChatList'))return;
-  const r=await api('GET','/api/chat');
-  if(r.ok)renderChat(r.data.messages||[],'guestChatList');
-  else{const b=$('guestChatList');if(b)b.innerHTML='<div class="chat-empty">Không tải được tin nhắn. Thử lại sau.</div>'}
-}
-function startGuestChat(){
-  const card=$('guestChatCard');if(!card)return;
-  if(!SRV.on){card.classList.add('hidden');return}
-  card.classList.remove('hidden');
-  chatKey='';chatForceBottom=true;
-  clearInterval(guestChatTimer);
-  guestChatPoll();
-  guestChatTimer=setInterval(()=>{if(!$('guestChatList')){clearInterval(guestChatTimer);return}guestChatPoll()},4000);
 }
 async function pollChat(){
   const r=await api('GET','/api/chat');
