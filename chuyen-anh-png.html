@@ -60,7 +60,7 @@ a{color:#c4b5fd}
   <h2>2. Chuyển và tải về</h2>
   <div class="bar">
     <button id="btnConv" type="button" disabled>Chuyển sang PNG</button>
-    <a id="dl" class="btn ghost" hidden download="anh.png">Tải file .png</a>
+    <a id="dl" class="btn ghost" style="display:none" download="anh.png">Tải file .png</a>
   </div>
   <div id="msg" role="status"></div>
 </section>
@@ -93,7 +93,7 @@ a{color:#c4b5fd}
   function loadBlob(blob, name) {
     if (srcUrl) URL.revokeObjectURL(srcUrl);
     if (outUrl) { URL.revokeObjectURL(outUrl); outUrl = ''; }
-    $('dl').hidden = true;
+    $('dl').style.display = 'none';
     srcUrl = URL.createObjectURL(blob);
     srcName = name || 'anh';
     showIn('srcBox', srcUrl, 'Ảnh gốc');
@@ -153,7 +153,7 @@ a{color:#c4b5fd}
       const a = $('dl');
       a.href = outUrl;
       a.download = (srcName || 'anh') + '.png';
-      a.hidden = false;
+      a.style.display = 'inline-block';
       msg('Đã chuyển sang PNG: ' + w + '×' + h + ' px.');
     } catch (e) {
       msg(e.message || 'Trình duyệt không đọc được ảnh này.', true);

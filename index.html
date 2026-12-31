@@ -5603,7 +5603,7 @@ const PAGES=[
 {n:'Ngôn ngữ thế giới',h:'#/languages',i:'globe',g:'Trang'},
 {n:'Cộng đồng & Góp ý',h:'#/community',i:'user',g:'Trang'},
 {n:'Sản phẩm đối tác',h:'#/partner',i:'tag',g:'Trang'},{n:'Shop DT',h:'#/shop',i:'tag',g:'Trang'},
-{n:'AI Hub',h:'#/aihub',i:'sparkle',g:'Trang'},{n:'Trợ lý code',h:'#/codeai',i:'code',g:'Trang'},{n:'Thống kê',h:'#/analytics',i:'star',g:'Trang'}
+{n:'AI Hub',h:'#/aihub',i:'sparkle',g:'Trang'},{n:'Trợ lý code',h:'#/codeai',i:'code',g:'Trang'},{n:'Thống kê',h:'#/analytics',i:'star',g:'Trang'},{n:'Chuyển ảnh PNG',h:'#/anh-png',i:'tag',g:'Trang'}
 ];
 
 /* Tiện ích chung & Tải về máy */
@@ -6366,6 +6366,76 @@ function insightsHTML(){
 
 /* Image Studio: cắt, đổi kích thước, nén và chuyển PNG/JPG/WebP ngay trên trình duyệt */
 let isImg=null,isBlob=null,isRatio=1,isSize=0;
+/* ===== Chuyển ảnh sang PNG: dán link (máy chủ tải hộ) hoặc chọn ảnh từ máy ===== */
+function anhPngHTML(){
+  return `<div class="page-head"><h1>Chuyển ảnh sang PNG</h1><p>Dán link ảnh hoặc chọn ảnh từ máy, rồi tải về file .png. Ảnh được chuyển ngay trên trình duyệt của bạn.</p></div>
+  <section class="card">
+    <label class="lbl" for="apnUrl">Link ảnh</label>
+    <div style="display:flex;gap:10px;flex-wrap:wrap"><input class="inp" id="apnUrl" type="url" placeholder="https://... (dán link ảnh)" autocomplete="off" style="flex:1;min-width:0"><button class="btn" type="button" id="apnFetch">Lấy ảnh từ link</button></div>
+    <p class="hint">Lấy ảnh từ link cần đăng nhập DARKTOOL.</p>
+    <label class="lbl" for="apnFile" style="margin-top:14px">Hoặc chọn ảnh từ máy (không cần đăng nhập)</label>
+    <input class="inp" type="file" id="apnFile" accept="image/*">
+    <div class="two" style="margin-top:14px">
+      <div><div class="lbl">Ảnh gốc</div><div class="apn-box" id="apnSrc"><span class="hint">Chưa có ảnh</span></div></div>
+      <div><div class="lbl">Kết quả PNG</div><div class="apn-box" id="apnOut"><span class="hint">Chưa chuyển</span></div></div>
+    </div>
+  </section>
+  <section class="card">
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><button class="btn" type="button" id="apnConv" disabled>Chuyển sang PNG</button><a class="btn btn-ghost" id="apnDl" download="anh.png" style="display:none">Tải file .png</a></div>
+    <div class="msg" id="apnMsg" role="status"></div>
+  </section>
+  <style>.apn-box{display:flex;align-items:center;justify-content:center;min-height:180px;border:1px solid var(--border);border-radius:14px;background:var(--surface-hi);overflow:hidden;padding:8px}.apn-box img{max-width:100%;max-height:340px;display:block}</style>`;
+}
+function initAnhPng(){
+  let src='',srcName='',out='',busy=false;
+  const say=(t,ok)=>msg('apnMsg',t,ok);
+  const show=(id,url,alt)=>{const b=$(id);if(!b)return;b.innerHTML='';if(!url){b.innerHTML='<span class="hint">Chưa có ảnh</span>';return}const im=new Image();im.alt=alt;im.src=url;b.appendChild(im)};
+  const setBusy=on=>{busy=on;$('apnFetch').disabled=on;$('apnConv').disabled=on||!src};
+  const load=(blob,name)=>{
+    if(src)URL.revokeObjectURL(src);
+    if(out){URL.revokeObjectURL(out);out=''}
+    $('apnDl').style.display='none';
+    src=URL.createObjectURL(blob);srcName=name||'anh';
+    show('apnSrc',src,'Ảnh gốc');show('apnOut','','');
+    $('apnConv').disabled=false;say('Đã nạp ảnh. Bấm "Chuyển sang PNG".',true);
+  };
+  $('apnFetch').addEventListener('click',async()=>{
+    if(busy)return;
+    const u=$('apnUrl').value.trim();
+    if(!u)return say('Dán link ảnh trước.',false);
+    const tok=getTok();
+    if(!tok)return say('Cần đăng nhập DARKTOOL để lấy ảnh từ link. Hoặc chọn ảnh từ máy.',false);
+    setBusy(true);say('Đang tải ảnh từ link...',true);
+    try{
+      const r=await fetch('/api/img-proxy?url='+encodeURIComponent(u),{headers:{Authorization:'Bearer '+tok}});
+      if(!r.ok){let t='Không tải được ảnh.';try{t=(await r.json()).error||t}catch(e){}throw new Error(t)}
+      const blob=await r.blob();
+      let name='anh';try{name=decodeURIComponent(new URL(u).pathname.split('/').pop()||'').replace(/\.[^.]+$/,'')||'anh'}catch(e){}
+      load(blob,name);
+    }catch(e){say(e.message||'Lỗi không xác định.',false)}
+    finally{setBusy(false)}
+  });
+  $('apnUrl').addEventListener('keydown',e=>{if(e.key==='Enter')$('apnFetch').click()});
+  $('apnFile').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(!f)return;if(!/^image\//.test(f.type))return say('File này không phải ảnh.',false);load(f,f.name.replace(/\.[^.]+$/,''))});
+  $('apnConv').addEventListener('click',async()=>{
+    if(busy||!src)return;
+    setBusy(true);say('Đang chuyển sang PNG...',true);
+    try{
+      const img=new Image();img.src=src;await img.decode();
+      const w=img.naturalWidth,ht=img.naturalHeight;
+      if(!w||!ht)throw new Error('Không đọc được kích thước ảnh.');
+      const c=document.createElement('canvas');c.width=w;c.height=ht;c.getContext('2d').drawImage(img,0,0);
+      const blob=await new Promise(res=>c.toBlob(res,'image/png'));
+      if(!blob)throw new Error('Ảnh quá lớn, trình duyệt không xuất được PNG.');
+      if(out)URL.revokeObjectURL(out);
+      out=URL.createObjectURL(blob);
+      show('apnOut',out,'Kết quả PNG');
+      const a=$('apnDl');a.href=out;a.download=(srcName||'anh')+'.png';a.style.display='inline-flex';
+      say('Đã chuyển sang PNG: '+w+'×'+ht+' px.',true);
+    }catch(e){say(e.message||'Trình duyệt không đọc được ảnh này.',false)}
+    finally{setBusy(false)}
+  });
+}
 function imgHTML(){
   return `<div class="page-head"><h1>Image Studio</h1><p>Cắt, đổi kích thước, nén và chuyển định dạng ảnh. Ảnh được xử lý trên máy bạn, không tải lên máy chủ.</p></div>
   <section class="card"><label class="lbl" for="isFile">Chọn ảnh (PNG, JPG, WebP)</label><input class="inp" type="file" id="isFile" accept="image/png,image/jpeg,image/webp">
@@ -7314,7 +7384,7 @@ function parseHash(){
   const um=h.match(/^\/user\/([A-Za-z0-9_.\-]{1,40})$/);
   if(um)return{page:'user',name:um[1]};
   if(h==='/music')return{page:'dashboard'};
-  if(['/insights','/image','/pdf','/builder','/launch','/online','/partner','/wallet','/rooms','/leaderboard','/badges','/engine','/packs','/gaming','/devstudio','/os','/video','/donate','/apps','/privacy','/terms','/admin','/giftcode','/support','/mail','/aihub','/codeai','/analytics'].includes(h))return{page:h.slice(1)};
+  if(['/insights','/image','/pdf','/builder','/launch','/online','/partner','/wallet','/rooms','/leaderboard','/badges','/engine','/packs','/gaming','/devstudio','/os','/video','/donate','/apps','/privacy','/terms','/admin','/giftcode','/support','/mail','/aihub','/codeai','/analytics','/anh-png'].includes(h))return{page:h.slice(1)};
   const p=h.replace(/^\//,'');
   if(['favorites','history','contact','profile','settings','languages','community','shop'].includes(p))return{page:p};
   if(p==='chat')return{page:'community'};
@@ -7640,7 +7710,7 @@ document.addEventListener('submit',e=>{
 });
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-aiq]');if(b)aiAsk(b.dataset.aiq)});
 
-const PAGE_NAMES={shop:'Shop DT',dashboard:'Khám Phá',os:'DarkTool OS',devstudio:'Dark Dev Studio',gaming:'Dark Gaming Center',engine:'App máy tính',packs:'Gói tool',user:'Hồ sơ',wallet:'Nạp xu',rooms:'Phòng nghe',leaderboard:'Bảng xếp hạng',giftcode:'Nhập Giftcode',badges:'Huy hiệu',support:'Hỗ trợ · Ticket',mail:'Cổng mã',online:'Tool online',partner:'Sản phẩm đối tác',launch:'Đăng & Ra mắt tool',favorites:'Yêu thích',history:'Lịch sử',contact:'Liên hệ & Mạng xã hội',profile:'Hồ sơ',settings:'Cài đặt',novamail:'NovaMails · Dịch vụ Mail',languages:'Ngôn ngữ thế giới',community:'Cộng đồng & Góp ý',multi:'Chế độ Đa nhiệm',insights:'Dashboard thông minh',builder:'Tạo tool của bạn',video:'Video Studio',donate:'Ủng hộ DARKTOOL',apps:'Ứng dụng máy tính',chat:'Chat chung',privacy:'Chính sách bảo mật',terms:'Điều khoản sử dụng',admin:'Quản trị',aihub:'AI Hub',codeai:'Trợ lý code',analytics:'Thống kê',image:'Image Studio',pdf:'PDF Studio','404':'Không tìm thấy'};
+const PAGE_NAMES={shop:'Shop DT',dashboard:'Khám Phá',os:'DarkTool OS',devstudio:'Dark Dev Studio',gaming:'Dark Gaming Center',engine:'App máy tính',packs:'Gói tool',user:'Hồ sơ',wallet:'Nạp xu',rooms:'Phòng nghe','anh-png':'Chuyển ảnh PNG',leaderboard:'Bảng xếp hạng',giftcode:'Nhập Giftcode',badges:'Huy hiệu',support:'Hỗ trợ · Ticket',mail:'Cổng mã',online:'Tool online',partner:'Sản phẩm đối tác',launch:'Đăng & Ra mắt tool',favorites:'Yêu thích',history:'Lịch sử',contact:'Liên hệ & Mạng xã hội',profile:'Hồ sơ',settings:'Cài đặt',novamail:'NovaMails · Dịch vụ Mail',languages:'Ngôn ngữ thế giới',community:'Cộng đồng & Góp ý',multi:'Chế độ Đa nhiệm',insights:'Dashboard thông minh',builder:'Tạo tool của bạn',video:'Video Studio',donate:'Ủng hộ DARKTOOL',apps:'Ứng dụng máy tính',chat:'Chat chung',privacy:'Chính sách bảo mật',terms:'Điều khoản sử dụng',admin:'Quản trị',aihub:'AI Hub',codeai:'Trợ lý code',analytics:'Thống kê',image:'Image Studio',pdf:'PDF Studio','404':'Không tìm thấy'};
 function crumbs(r){
   const t=r.page==='tool'&&TOOLS.find(x=>x.id===r.id);
   $('crumbs').innerHTML=t?`<span>${PAGE_NAMES.dashboard}</span> / <b>${esc(t.name)}</b>`:`<b>${PAGE_NAMES[r.page]}</b>`;
@@ -7740,6 +7810,7 @@ function render(r){
   else if(r.page==='os'){v.innerHTML=osPageHTML();initOS()}
   else if(r.page==='wallet'){v.innerHTML=walletHTML();initWallet()}
     else if(r.page==='rooms'){v.innerHTML=roomsHTML();initRooms()}
+  else if(r.page==='anh-png'){v.innerHTML=anhPngHTML();initAnhPng()}
   else if(r.page==='user'){v.innerHTML=userHTML(r.name);initUser(r.name)}
   else if(r.page==='leaderboard'){v.innerHTML=leaderHTML();initLeader()}
   else if(r.page==='badges'){v.innerHTML=badgesHTML();initBadges()}
