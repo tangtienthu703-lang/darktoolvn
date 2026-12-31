@@ -8065,7 +8065,7 @@ function rmMsgHTML(m,me){
 }
 /* Nhiều SSE đến trong cùng một khung hình thì chỉ render một lần */
 function rmSchedule(){if(RMS.raf)return;RMS.raf=requestAnimationFrame(()=>{RMS.raf=0;rmUpdate()})}
-function rmUpdate(){
+function rmUpdate(){const w=$('rmWrap'),st=RMS.state;if(w&&st&&st.theme&&w.dataset.rmt!==st.theme){const t=RM_THEMES[st.theme]||RM_THEMES.gold;w.dataset.rmt=st.theme;w.style.setProperty('--rmacc',t[0]);w.style.setProperty('--rmbg',t[1])}
   const d=RMS.state,info=$('rmInfo'),chat=$('rmChat');if(!d||!info||!chat)return;
   const t=d.track,logged=!!getTok(),me=((MEP&&MEP.username)||'').toLowerCase();
   const infoKey=[d.playing?1:0,t?t.id:'',t?t.title:'',t?(t.channel||''):'',logged?1:0].join('|');
@@ -8226,18 +8226,35 @@ function rmThemeKey(){return (RMS.state&&RMS.state.theme)||rmRoomOf(RMS.id).them
 function rmThemeAttr(){const k=rmThemeKey(),t=RM_THEMES[k]||RM_THEMES.gold;return ' data-rmt="'+k+'" style="--rmacc:'+t[0]+';--rmbg:'+t[1]+'"'}
 function gateRoom(id){
   const rm=rmRoomOf(id);
-  if(!rm.locked||RMS.isAdmin||(RMS.unlocked||{})[id])return false;
+  if(!rm.locked||(RMS.keys||{})[id])return false;
   rmStop();RMS.id=null;RMS.state=null;RMS.pendingId=id;
   const main=$('rmMain');
+  if(RMS.isAdmin){if(main)main.innerHTML='<p class="hint">Đang vào phòng...</p>';rmGrant(id,'');return true}
   if(main)main.innerHTML='<div class="rm-none big">🔒<b>Phòng có mật khẩu</b><span>Nhập mật khẩu để vào '+esc(rm.name||'phòng')+'.</span><div class="rm-searchbar"><input class="inp" id="rmJoinPass" type="password" maxlength="60" placeholder="Mật khẩu phòng"><button class="rm-b pri" type="button" data-rm-act="joinpass">Vào phòng</button></div></div>';
   return true;
 }
-async function rmJoin(){
-  const id=RMS.pendingId,inp=$('rmJoinPass');if(!id||!inp)return;
-  const r=await rmCall('POST','/api/rooms/'+encodeURIComponent(id)+'/join',{password:inp.value});
-  if(!r.ok)return;
-  RMS.unlocked=RMS.unlocked||{};RMS.unlocked[id]=true;RMS.pendingId=null;
+async function rmGrant(id,pw){
+  const r=await rmCall('POST','/api/rooms/'+encodeURIComponent(id)+'/join',{password:pw});
+  if(!r.ok||!r.data||!r.data.key)return;
+  RMS.keys=RMS.keys||{};RMS.keys[id]=r.data.key;RMS.pendingId=null;
   rmOpen(id);
+}
+async function rmJoin(){const inp=$('rmJoinPass');if(!RMS.pendingId||!inp)return;rmGrant(RMS.pendingId,inp.value)}
+async function rmDelete(){
+  const id=RMS.id;
+  if(!id||!RMS.isAdmin)return;
+  const name=rmRoomOf(id).name||(RMS.state&&RMS.state.name)||'phòng này';
+  if(!confirm('Xóa "'+name+'"? Tin nhắn, ảnh và voice của phòng sẽ mất, và mọi người đang trong phòng sẽ bị đưa ra ngoài.'))return;
+  const r=await rmCall('POST','/api/rooms/'+encodeURIComponent(id)+'/delete',{});
+  if(!r.ok)return;
+  rmGone(id,'Đã xóa phòng.',true);
+}
+function rmGone(id,msg,ok){
+  if(RMS.id!==id)return;
+  rmStop();RMS.id=null;RMS.state=null;
+  if(RMS.keys)delete RMS.keys[id];
+  toast(msg,ok);
+  rmList();
 }
 function rmReattach(){
   if(RMS.ytp&&RMS.ytp.destroy){try{RMS.ytp.destroy()}catch(e){}}
@@ -8269,7 +8286,7 @@ function nsPlay(id){
 }
 function RM_SOUND(){return '<div class="rm-sound"><label>Âm thanh thông báo <select class="inp" id="nsSel">'+Object.keys(NS_TONES).map(k=>'<option value="'+k+'"'+(k===nsCur()?' selected':'')+'>'+NS_TONES[k][0]+'</option>').join('')+'</select></label><button class="rm-b" type="button" data-rm-act="nstest">Nghe thử</button></div>'}
 function rmPh(){return RMS.kind==='movie'?'Tên phim hoặc dán link YouTube':'Tên bài hát, ca sĩ hoặc dán link YouTube'}
-function rmSeekHTML(){return '<div class="rm-seek" id="rmSeek"><span id="rmCur">0:00</span><input type="range" id="rmSeekR" min="0" max="1000" step="1" value="0" disabled aria-label="Tua video"><span id="rmDur">0:00</span></div><div class="rm-tools"><button class="rm-b" type="button" data-rm-act="back">⏪ 10 giây</button><button class="rm-b" type="button" data-rm-act="fwd">10 giây ⏩</button><button class="rm-b" type="button" data-rm-act="resync" title="Đồng bộ lại với phòng">↻ Đồng bộ lại</button><button class="rm-b" type="button" data-rm-act="theater" id="rmTheaterB">'+(RMS.theater?'▭ Thu nhỏ':'▭ Chế độ rạp')+'</button>'+(RMS.isAdmin?'<select class="inp rm-thsel" id="rmThemeSel" aria-label="Giao diện phòng">'+rmThemeOpts(rmThemeKey())+'</select>':'')+'</div>'}
+function rmSeekHTML(){return '<div class="rm-seek" id="rmSeek"><span id="rmCur">0:00</span><input type="range" id="rmSeekR" min="0" max="1000" step="1" value="0" disabled aria-label="Tua video"><span id="rmDur">0:00</span></div><div class="rm-tools"><button class="rm-b" type="button" data-rm-act="back">⏪ 10 giây</button><button class="rm-b" type="button" data-rm-act="fwd">10 giây ⏩</button><button class="rm-b" type="button" data-rm-act="resync" title="Đồng bộ lại với phòng">↻ Đồng bộ lại</button><button class="rm-b" type="button" data-rm-act="theater" id="rmTheaterB">'+(RMS.theater?'▭ Thu nhỏ':'▭ Chế độ rạp')+'</button>'+(RMS.isAdmin?'<select class="inp rm-thsel" id="rmThemeSel" aria-label="Giao diện phòng">'+rmThemeOpts(rmThemeKey())+'</select>':'')+(RMS.isAdmin?'<button class="rm-b rm-del-room" type="button" data-rm-act="delroom">Xóa phòng</button>':'')+'</div>'}
 function rmFmt(s){s=Math.max(0,Math.floor(s||0));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=String(s%60).padStart(2,'0');return h?h+':'+String(m).padStart(2,'0')+':'+x:m+':'+x}
 function rmPos(){const d=RMS.state;if(!d||!d.track)return 0;return d.playing?d.pos+(Date.now()-RMS.recvAt)/1000:d.pos}
 function rmTick(){
@@ -8329,8 +8346,8 @@ function rmOpen(id){if(RMS.sess===id&&RMS.es)return rmReattach();if(gateRoom(id)
   rmStop();
   RMS.id=id;RMS.state=null;RMS.sess=id;
   rmShell();
-  RMS.es=new EventSource('/api/rooms/'+encodeURIComponent(id)+'/events');
-  RMS.es.onmessage=ev=>{if(RMS.id!==id)return;try{RMS.state=JSON.parse(ev.data);RMS.recvAt=Date.now();rmSchedule()}catch(e){}};
+  RMS.es=new EventSource('/api/rooms/'+encodeURIComponent(id)+'/events'+(RMS.keys&&RMS.keys[id]?'?k='+encodeURIComponent(RMS.keys[id]):''));
+  RMS.es.onmessage=ev=>{if(RMS.id!==id)return;try{const d=JSON.parse(ev.data);if(d.deleted)return rmGone(id,'Phòng này đã bị xóa.',false);RMS.state=d;RMS.recvAt=Date.now();rmSchedule()}catch(e){}};
   
   RMS.tick=setInterval(rmTick,500);
   RMS.prevPeople=null;rmPing();RMS.presence=setInterval(rmPing,20000);
@@ -8424,7 +8441,7 @@ function rmClick(e){
   if(name==='fwd')return rmSeekBy(10);
   if(name==='resync')return rmResync();
   if(name==='leave'){rmStop();RMS.id=null;RMS.state=null;rmList();return}
-  if(name==='send')return rmSend();if(name==='emoji')return rmEmoji();if(name==='img'){if(RMS.id)$('rmImgIn').click();return}if(name==='mic')return rmRec();
+  if(name==='send')return rmSend();if(name==='delroom')return rmDelete();if(name==='emoji')return rmEmoji();if(name==='img'){if(RMS.id)$('rmImgIn').click();return}if(name==='mic')return rmRec();
   if(name==='search')return rmSearch();
 }
 /* ===== Voice chat trong phòng nghe (WebRTC, nối trực tiếp giữa các trình duyệt; máy chủ chỉ chuyển tin báo hiệu) ===== */
@@ -12064,3 +12081,4 @@ html[data-theme="light"] .rm-wrap .inp{background:#fbf8f1}
 .rm-wrap[data-rmt] .rm-hd-t,.rm-wrap[data-rmt] .rm-title{color:var(--rmacc)}
 .rm-wrap[data-rmt] .rm-pill,.rm-wrap[data-rmt] .rm-hd-n{border-color:var(--rmacc)}
 </style>
+<style id="rmDel">.rm-del-room{color:#fb7185;border-color:rgba(244,63,94,.45)}</style>

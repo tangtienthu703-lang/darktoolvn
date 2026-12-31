@@ -696,7 +696,56 @@ function presenceSweep() {
 }
 setInterval(presenceSweep, 15000).unref();
 
-const roomPublic = r => ({ id: r.id, name: r.name, track: r.track, playing: r.playing, pos: roomNow(r), now: Date.now(), chat: r.chat, listeners: roomListeners(r.id), voice: voiceList(r.id), people: roomPeople(r.id), at: r.at });
+// ---------- Phòng nghe: mật khẩu, sức chứa, giao diện, ảnh và voice ----------
+const ROOM_THEMES = ['gold', 'ocean', 'rose', 'emerald', 'violet', 'crimson'];
+const ROOM_CAP_MIN = 3, ROOM_CAP_MAX = 100, ROOM_CAP_DEFAULT = 10;
+const ROOM_AUDIO_MAX = 3 * 1048576; // ghi âm tối đa 3 MB
+const ROOM_IMG_MAX = (() => { const n = Number(process.env.ROOM_IMG_MAX_MB); return Number.isFinite(n) && n > 0 ? Math.floor(n * 1048576) : 0; })(); // 0 = không giới hạn ảnh
+const ROOM_MEDIA_DIR = path.join(path.dirname(DATA_FILE), 'room-media');
+const ROOM_MEDIA_RE = /^\/api\/rooms\/([\w-]+)\/media\/([a-f0-9]{32})$/;
+const ROOM_MEDIA_TEXT = /^\[\[media:(img|aud):([a-f0-9]{32})\]\]$/;
+const ROOM_KEY_TTL = 12 * 3600e3;
+const roomGrants = new Map(); // "phòng|người" -> hạn: người đã nhập đúng mật khẩu
+const roomKeys = new Map();   // khóa mở kênh sự kiện của phòng khóa -> { room, exp }
+const roomMediaHits = new Map(), roomJoinHits = new Map();
+const roomLocked = r => !!(r && r.pw);
+function roomCanEnter(me, r) {
+  if (!roomLocked(r)) return true;
+  if (!me) return false;
+  if (isAdmin(me)) return true;
+  return (roomGrants.get(r.id + '|' + me) || 0) > Date.now();
+}
+// Số người đang có mặt trong phòng (trừ `except`), tính theo heartbeat còn hạn
+function roomFreshCount(id, except) {
+  const mem = roomPresence.get(id);
+  if (!mem) return 0;
+  const now = Date.now();
+  let n = 0;
+  for (const [u, t] of mem) if (u !== except && now - t < PRESENCE_TTL) n++;
+  return n;
+}
+// Nhận ra âm thanh bằng vài byte đầu, không tin đuôi file do người gửi khai
+function audioMime(file) {
+  let fd;
+  try {
+    fd = fs.openSync(file, 'r');
+    const b = Buffer.alloc(12);
+    fs.readSync(fd, b, 0, 12, 0);
+    if (b[0] === 0x1a && b[1] === 0x45 && b[2] === 0xdf && b[3] === 0xa3) return 'audio/webm';
+    if (b.toString('latin1', 0, 4) === 'OggS') return 'audio/ogg';
+    if (b.toString('latin1', 0, 3) === 'ID3' || (b[0] === 0xff && (b[1] & 0xe0) === 0xe0)) return 'audio/mpeg';
+    if (b.toString('latin1', 0, 4) === 'RIFF' && b.toString('latin1', 8, 12) === 'WAVE') return 'audio/wav';
+    if (b.toString('latin1', 4, 8) === 'ftyp' && !/^(heic|heix|mif1|msf1|avif|avis)$/.test(b.toString('latin1', 8, 12))) return 'audio/mp4';
+  } catch (e) { /* không đọc được thì coi như không phải âm thanh */ }
+  finally { if (fd !== undefined) { try { fs.closeSync(fd); } catch (e) { /* bỏ qua */ } } }
+  return '';
+}
+// Tin nhắn ảnh/âm thanh chỉ được gửi khi tệp đã nằm trên máy chủ
+function roomMediaOk(text) {
+  const mm = ROOM_MEDIA_TEXT.exec(text);
+  return !!mm && fs.existsSync(path.join(ROOM_MEDIA_DIR, mm[2]));
+}
+const roomPublic = r => ({ id: r.id, name: r.name, locked: roomLocked(r), capacity: r.capacity || 0, theme: r.theme || 'gold', track: r.track, playing: r.playing, pos: roomNow(r), now: Date.now(), chat: r.chat, listeners: roomListeners(r.id), voice: voiceList(r.id), people: roomPeople(r.id), at: r.at });
 function roomPush(id) {
   const r = db.rooms[id], set = roomClients.get(id);
   if (!r || !set) return;
@@ -1352,7 +1401,7 @@ async function handleApi(req, res, url) {
   }
 
   if (m === 'GET' && p === '/api/rooms') {
-    return send(res, 200, { rooms: Object.values(db.rooms).map(r => ({ id: r.id, name: r.name, track: r.track, playing: r.playing, listeners: roomListeners(r.id) })) });
+    return send(res, 200, { rooms: Object.values(db.rooms).map(r => ({ id: r.id, name: r.name, track: r.track, playing: r.playing, listeners: roomListeners(r.id), locked: roomLocked(r), capacity: r.capacity || 0, theme: r.theme || 'gold' })) });
   }
   if (m === 'POST' && p === '/api/rooms') {
     const me = authUser(req);
@@ -1361,13 +1410,19 @@ async function handleApi(req, res, url) {
     const name = clean(b.name, 40);
     if (name.length < 2) return fail(res, 400, 'Tên phòng cần ít nhất 2 ký tự.');
     const id = crypto.randomBytes(5).toString('hex');
-    db.rooms[id] = { id, name, createdBy: me, created: Date.now(), track: null, playing: false, pos: 0, at: Date.now(), chat: [] };
+    const pw = String(b.password ?? '').trim().slice(0, 40);
+    const cap = b.capacity === undefined || b.capacity === '' ? ROOM_CAP_DEFAULT : Math.floor(Number(b.capacity));
+    if (!Number.isFinite(cap) || cap < ROOM_CAP_MIN || cap > ROOM_CAP_MAX) return fail(res, 400, 'Số người trong phòng cần từ ' + ROOM_CAP_MIN + ' đến ' + ROOM_CAP_MAX + '.');
+    const room = { id, name, createdBy: me, created: Date.now(), track: null, playing: false, pos: 0, at: Date.now(), chat: [], capacity: cap, theme: ROOM_THEMES.includes(b.theme) ? b.theme : 'gold' };
+    if (pw) room.pw = hashPassword(pw);
+    db.rooms[id] = room;
     save();
     return send(res, 201, { id });
   }
   if (m === 'GET' && /^\/api\/rooms\/[\w-]+\/events$/.test(p)) {
     const id = roomIdOf(p), r = db.rooms[id];
     if (!r) return fail(res, 404, 'Không tìm thấy phòng.');
+    if (roomLocked(r)) { const kk = roomKeys.get(url.searchParams.get('k') || ''); if (!kk || kk.room !== id || kk.exp < Date.now()) return fail(res, 403, 'Phòng có mật khẩu. Hãy nhập mật khẩu trước.'); }
     res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
     if (!roomClients.has(id)) roomClients.set(id, new Set());
     roomClients.get(id).add(res);
@@ -1387,6 +1442,7 @@ async function handleApi(req, res, url) {
     if (!me) return fail(res, 401, 'Cần đăng nhập để điều khiển phát nhạc.');
     const r = db.rooms[roomIdOf(p)];
     if (!r) return fail(res, 404, 'Không tìm thấy phòng.');
+    if (!roomCanEnter(me, r)) return fail(res, 403, 'Bạn cần nhập mật khẩu phòng trước.');
     const b = await readBody(req);
     const act = String(b.action || '');
     if (act === 'track') {
@@ -1411,11 +1467,13 @@ async function handleApi(req, res, url) {
     if (!me) return fail(res, 401, 'Cần đăng nhập để chat.');
     const r = db.rooms[roomIdOf(p)];
     if (!r) return fail(res, 404, 'Không tìm thấy phòng.');
+    if (!roomCanEnter(me, r)) return fail(res, 403, 'Bạn cần nhập mật khẩu phòng trước.');
     const now = Date.now();
     if (now - (roomLastChat.get(me) || 0) < ROOM_CHAT_GAP) return fail(res, 429, 'Chờ 2 giây giữa các tin nhắn.');
     const b = await readBody(req);
     const text = clean(b.text, 200);
     if (!text) return fail(res, 400, 'Tin nhắn trống.');
+    if (text.startsWith('[[media:') && !roomMediaOk(text)) return fail(res, 400, 'Tệp không hợp lệ hoặc đã mất.');
     roomLastChat.set(me, now);
     r.chat.push({ id: crypto.randomBytes(4).toString('hex'), author: me, text, t: now });
     r.chat = r.chat.slice(-ROOM_CHAT_MAX);
@@ -1432,6 +1490,123 @@ async function handleApi(req, res, url) {
     save(); roomPush(r.id);
     return send(res, 200, { ok: true });
   }
+  // ----- Phòng có mật khẩu: nhập mật khẩu để vào, nhận khóa mở sự kiện -----
+  if (m === 'POST' && /^\/api\/rooms\/[\w-]+\/join$/.test(p)) {
+    const me = authUser(req);
+    if (!me) return fail(res, 401, 'Cần đăng nhập để vào phòng.');
+    const id = roomIdOf(p), r = db.rooms[id];
+    if (!r) return fail(res, 404, 'Không tìm thấy phòng.');
+    const b = await readBody(req, 1024);
+    if (!rateOk(roomJoinHits, me + ':' + id, 10, 60000)) return fail(res, 429, 'Nhập sai quá nhiều lần, chờ một phút rồi thử lại.');
+    if (roomLocked(r) && !isAdmin(me) && !checkPassword(String(b.password ?? ''), r.pw)) return fail(res, 403, 'Mật khẩu không đúng.');
+    if (r.capacity && !isAdmin(me)) {
+      const cur = (roomPresence.get(id) || new Map()).get(me);
+      const here = !!cur && Date.now() - cur < PRESENCE_TTL;
+      if (!here && roomFreshCount(id, me) >= r.capacity) return fail(res, 409, 'Phòng đã đủ ' + r.capacity + ' người.');
+    }
+    roomGrants.set(id + '|' + me, Date.now() + ROOM_KEY_TTL);
+    const token = crypto.randomBytes(24).toString('base64url');
+    roomKeys.set(token, { room: id, exp: Date.now() + ROOM_KEY_TTL });
+    for (const [t, v] of roomKeys) if (v.exp < Date.now()) roomKeys.delete(t);
+    return send(res, 200, { ok: true, key: token });
+  }
+  // ----- Giao diện phòng (chỉ admin) -----
+  if (m === 'POST' && /^\/api\/rooms\/[\w-]+\/settings$/.test(p)) {
+    const me = authUser(req);
+    if (!me || !isAdmin(me)) return fail(res, 403, 'Chỉ quản trị viên mới đổi được giao diện phòng.');
+    const r = db.rooms[roomIdOf(p)];
+    if (!r) return fail(res, 404, 'Không tìm thấy phòng.');
+    const b = await readBody(req, 1024);
+    if (!ROOM_THEMES.includes(b.theme)) return fail(res, 400, 'Giao diện không hợp lệ.');
+    r.theme = b.theme; save(); roomPush(r.id);
+    return send(res, 200, { ok: true });
+  }
+  // ----- Gửi ảnh từ máy hoặc ghi âm: ghi thẳng ra đĩa như file chat, ảnh không giới hạn dung lượng -----
+  if (m === 'POST' && /^\/api\/rooms\/[\w-]+\/media$/.test(p)) {
+    const me = authUser(req);
+    const stop = (code, msgText) => { res.on('finish', () => req.destroy()); return fail(res, code, msgText); };
+    if (!me) return stop(401, 'Cần đăng nhập để gửi ảnh hoặc ghi âm.');
+    const id = roomIdOf(p), r = db.rooms[id];
+    if (!r) return stop(404, 'Không tìm thấy phòng.');
+    if (!roomCanEnter(me, r)) return stop(403, 'Bạn cần nhập mật khẩu phòng trước.');
+    if (!rateOk(roomMediaHits, me, 20, 60000)) return stop(429, 'Gửi quá nhanh, chờ một phút rồi thử lại.');
+    const len = Number(req.headers['content-length']);
+    if (!Number.isFinite(len) || len <= 0) return stop(400, 'Tệp trống hoặc thiếu thông tin dung lượng.');
+    if (ROOM_IMG_MAX && len > ROOM_IMG_MAX) return stop(413, 'Ảnh quá lớn. Tối đa ' + Math.round(ROOM_IMG_MAX / 1048576) + ' MB.');
+    const fid = crypto.randomBytes(16).toString('hex');
+    const tmp = path.join(ROOM_MEDIA_DIR, fid + '.part'), dest = path.join(ROOM_MEDIA_DIR, fid);
+    let size = 0;
+    try {
+      fs.mkdirSync(ROOM_MEDIA_DIR, { recursive: true });
+      await new Promise((ok, bad) => {
+        const ws = fs.createWriteStream(tmp);
+        req.on('data', c => { size += c.length; });
+        req.on('aborted', () => { bad(new Error('ABORTED')); ws.destroy(); });
+        req.on('error', bad);
+        ws.on('error', bad);
+        ws.on('finish', ok);
+        req.pipe(ws);
+      });
+      if (!size) throw new Error('EMPTY');
+    } catch (e) {
+      try { fs.unlinkSync(tmp); } catch (x) { /* chưa có file tạm thì bỏ qua */ }
+      if (res.writableEnded || res.destroyed) return;
+      if (e.message === 'EMPTY') return fail(res, 400, 'Tệp trống.');
+      console.error('Lỗi nhận file phòng nghe:', e.message);
+      return fail(res, e.code === 'ENOSPC' ? 507 : 500, e.code === 'ENOSPC' ? 'Máy chủ hết dung lượng lưu trữ.' : 'Không nhận được tệp, hãy thử lại.');
+    }
+    const img = chatImgType(tmp), mime = img || audioMime(tmp);
+    if (!mime) { try { fs.unlinkSync(tmp); } catch (x) { /* bỏ qua */ } return fail(res, 415, 'Chỉ nhận ảnh (PNG, JPG, GIF, WEBP) hoặc âm thanh (WebM, MP4, OGG, MP3, WAV).'); }
+    if (!img && size > ROOM_AUDIO_MAX) { try { fs.unlinkSync(tmp); } catch (x) { /* bỏ qua */ } return fail(res, 413, 'Âm thanh tối đa 3 MB.'); }
+    fs.renameSync(tmp, dest);
+    return send(res, 201, { ok: true, id: fid, kind: img ? 'img' : 'aud' });
+  }
+  // Xem ảnh hoặc nghe âm thanh trong phòng: địa chỉ có mã ngẫu nhiên 32 ký tự, file luôn nằm trong khung cách ly
+  const rmMediaMatch = p.match(ROOM_MEDIA_RE);
+  if (m === 'GET' && rmMediaMatch) {
+    if (!db.rooms[rmMediaMatch[1]]) return fail(res, 404, 'Không tìm thấy phòng.');
+    const full = path.join(ROOM_MEDIA_DIR, rmMediaMatch[2]);
+    fs.stat(full, (err, st) => {
+      if (err || !st.isFile()) return fail(res, 404, 'File không còn trên máy chủ.');
+      const mime = chatImgType(full) || audioMime(full) || 'application/octet-stream';
+      res.writeHead(200, {
+        'Content-Type': mime,
+        'Content-Length': st.size,
+        'Content-Disposition': mime === 'application/octet-stream' ? 'attachment' : 'inline',
+        'Cache-Control': 'private, max-age=3600',
+        'X-Content-Type-Options': 'nosniff',
+        'Content-Security-Policy': "default-src 'none'; sandbox",
+      });
+      const rs = fs.createReadStream(full);
+      rs.on('error', () => res.destroy());
+      rs.pipe(res);
+    });
+    return;
+  }
+  // ----- Xóa phòng (chỉ admin): đuổi mọi người ra, dọn voice, file ảnh/voice và quyền vào -----
+  if (m === 'POST' && /^\/api\/rooms\/[\w-]+\/delete$/.test(p)) {
+    const me = authUser(req);
+    if (!me || !isAdmin(me)) return fail(res, 403, 'Chỉ quản trị viên mới xóa được phòng.');
+    const id = roomIdOf(p), r = db.rooms[id];
+    if (!r) return fail(res, 404, 'Không tìm thấy phòng.');
+    await readBody(req, 1024).catch(() => {});
+    for (const msg of r.chat) {
+      const mm = ROOM_MEDIA_TEXT.exec(String(msg.text || ''));
+      if (mm) { try { fs.unlinkSync(path.join(ROOM_MEDIA_DIR, mm[2])); } catch (e) { /* đã mất thì bỏ qua */ } }
+    }
+    delete db.rooms[id];
+    roomPresence.delete(id);
+    const voice = roomVoice.get(id);
+    roomVoice.delete(id);
+    if (voice) for (const v of voice.values()) { try { v.res.end(); } catch (e) { /* đã đóng */ } }
+    const set = roomClients.get(id);
+    roomClients.delete(id);
+    if (set) for (const client of set) { try { client.write('data: ' + JSON.stringify({ deleted: true }) + '\n\n'); client.end(); } catch (e) { /* đã đóng */ } }
+    for (const k of [...roomGrants.keys()]) if (k.startsWith(id + '|')) roomGrants.delete(k);
+    for (const [t, v] of roomKeys) if (v.room === id) roomKeys.delete(t);
+    save();
+    return send(res, 200, { ok: true });
+  }
   // ----- Danh sách người trong phòng -----
   if (m === 'POST' && /^\/api\/rooms\/[\w-]+\/presence$/.test(p)) {
     const me = authUser(req);
@@ -1439,6 +1614,9 @@ async function handleApi(req, res, url) {
     const id = roomIdOf(p);
     if (!db.rooms[id]) return fail(res, 404, 'Không tìm thấy phòng.');
     if (!rateOk(presenceHits, me + ':' + id, 10, 60000)) return fail(res, 429, 'Gửi heartbeat quá nhanh.');
+    if (!roomCanEnter(me, db.rooms[id])) return fail(res, 403, 'Bạn cần nhập mật khẩu phòng trước.');
+    const cur = (roomPresence.get(id) || new Map()).get(me);
+    if (!isAdmin(me) && db.rooms[id].capacity && !(cur && Date.now() - cur < PRESENCE_TTL) && roomFreshCount(id, me) >= db.rooms[id].capacity) return fail(res, 409, 'Phòng đã đủ ' + db.rooms[id].capacity + ' người.');
     await readBody(req, 1024);
     let mem = roomPresence.get(id);
     if (!mem) roomPresence.set(id, mem = new Map());
@@ -1457,6 +1635,7 @@ async function handleApi(req, res, url) {
     if (!me) return fail(res, 401, 'Cần đăng nhập để dùng mic.');
     const id = roomIdOf(p);
     if (!db.rooms[id]) return fail(res, 404, 'Không tìm thấy phòng.');
+    if (!roomCanEnter(me, db.rooms[id])) return fail(res, 403, 'Bạn cần nhập mật khẩu phòng trước.');
     if (!rateOk(voiceHits, me + ':t', 10, 60000)) return fail(res, 429, 'Bạn vào voice quá nhiều lần, chờ một phút rồi thử lại.');
     const watch = (await readBody(req, 1024)).watch === true;
     const mem = voiceMembers(id);
